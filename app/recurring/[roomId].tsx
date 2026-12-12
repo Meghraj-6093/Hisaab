@@ -1,19 +1,20 @@
 import { useAuth } from '@clerk/expo';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  Switch,
-  Text,
-  TextInput,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { Check, Plus, Repeat } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProUpsellSheet } from '@/components/ProUpsellSheet';
+import {
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  ScreenHeader,
+  SegmentedControl,
+  Skeleton,
+  TextField,
+} from '@/components/ui';
 import { dbErrorText, proFeatureFromError, type ProFeature } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
 import { checkExact, formatINR, MAX_BILL_PAISE, parseRupeesToPaise } from '@/lib/money';
@@ -24,7 +25,7 @@ import {
 } from '@/lib/mutations';
 import { useRecurringBills, useRoomPeople } from '@/lib/queries';
 import { makeRecurringStyles } from '@/styles/recurring';
-import { colors } from '@/styles/theme';
+import { useTheme } from '@/styles/theme';
 import type { ExpenseCategory, RecurringBill } from '@/types/db';
 
 const CATEGORIES: { key: ExpenseCategory; label: string }[] = [
@@ -61,20 +62,18 @@ function pausedText(reason: string | null): string {
     case 'paused_by_user':
       return 'Paused';
     case 'error':
-      return "Paused because the bill couldn't be added. Turn it on to try again.";
+      return 'Paused because the bill could not be added. Turn it on to try again.';
     default:
       return reason ? `Paused (${reason})` : 'Paused';
   }
 }
 
 export default function RecurringBillsScreen() {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const c = colors[scheme];
+  const c = useTheme();
   const styles = useMemo(() => makeRecurringStyles(c), [c]);
 
   const { ready } = useGuard();
   const { userId } = useAuth();
-  const router = useRouter();
   const { roomId: rawRoomId } = useLocalSearchParams<{ roomId?: string }>();
   const roomId = typeof rawRoomId === 'string' ? rawRoomId : '';
 
@@ -92,9 +91,9 @@ export default function RecurringBillsScreen() {
   const [formOpen, setFormOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [amountText, setAmountText] = useState('');
-  const [paidBy, setPaidBy] = useState(userId ?? '');
+  const [paidByChoice, setPaidByChoice] = useState<string | null>(null);
   const [splitType, setSplitType] = useState<'equal' | 'exact'>('equal');
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedIdsChoice, setSelectedIdsChoice] = useState<string[] | null>(null);
   const [exactInputs, setExactInputs] = useState<Record<string, string>>({});
   const [dayText, setDayText] = useState('1');
   const [category, setCategory] = useState<ExpenseCategory>('rent');
@@ -103,23 +102,18 @@ export default function RecurringBillsScreen() {
   const [confirmDelete, setConfirmDelete] = useState<RecurringBill | null>(null);
   const [upsellFeature, setUpsellFeature] = useState<ProFeature | null>(null);
 
-  useEffect(() => {
-    if (!paidBy && userId) setPaidBy(userId);
-  }, [paidBy, userId]);
-
-  const equalInitRef = useRef(false);
-  useEffect(() => {
-    if (!equalInitRef.current && members.length > 0) {
-      equalInitRef.current = true;
-      setSelectedIds(members.map((m) => m.user_id));
-    }
-  }, [members]);
+  const paidBy = paidByChoice ?? userId ?? members[0]?.user_id ?? '';
+  const selectedIds = selectedIdsChoice ?? members.map((m) => m.user_id);
 
   const amountPaise = parseRupeesToPaise(amountText);
   const amountValid =
     amountPaise !== null && amountPaise >= 1 && amountPaise <= MAX_BILL_PAISE;
   const dayNum = Number.parseInt(dayText.trim(), 10);
-  const dayValid = Number.isInteger(dayNum) && dayNum >= 1 && dayNum <= 28 && /^\d{1,2}$/.test(dayText.trim());
+  const dayValid =
+    Number.isInteger(dayNum) &&
+    dayNum >= 1 &&
+    dayNum <= 28 &&
+    /^\d{1,2}$/.test(dayText.trim());
 
   const exactMap = useMemo(() => {
     const out: Record<string, number> = {};
@@ -204,297 +198,292 @@ export default function RecurringBillsScreen() {
 
   if (!ready || isLoading) {
     return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.centerBox}>
-          <ActivityIndicator color={c.primary} />
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader title="Monthly bills" />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.skeletonWrap}>
+              <Skeleton width="100%" height={48} />
+              <Card>
+                <Skeleton width="60%" height={20} />
+                <Skeleton width="80%" height={14} />
+              </Card>
+            </View>
+          </View>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.wrapper}>
-        <View style={styles.header}>
-          <Pressable style={styles.backBtn} onPress={() => router.back()}>
-            <Text style={styles.backText}>Back</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Monthly bills</Text>
-        </View>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <ScreenHeader title="Monthly bills" />
 
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          {error ? (
-            <View style={styles.card}>
-              <Text style={styles.errorText}>{dbErrorText(error)}</Text>
-              <Pressable style={styles.outlineBtn} onPress={() => void refetch()}>
-                <Text style={styles.outlineBtnText}>Try again</Text>
-              </Pressable>
-            </View>
-          ) : null}
+      <View style={styles.bodyWrap}>
+        <View style={styles.wrapper}>
+          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+            {error ? (
+              <Card>
+                <Text style={styles.errorText}>{dbErrorText(error)}</Text>
+                <Button
+                  label="Try again"
+                  variant="secondary"
+                  onPress={() => void refetch()}
+                />
+              </Card>
+            ) : null}
 
-          {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
+            {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
 
-          {!formOpen ? (
-            <Pressable style={styles.primaryBtn} onPress={() => setFormOpen(true)}>
-              <Text style={styles.primaryBtnText}>Add monthly bill</Text>
-            </Pressable>
-          ) : (
-            <View style={styles.card}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.billTitle}>New monthly bill</Text>
-                <Pressable onPress={() => setFormOpen(false)}>
-                  <Text style={styles.backText}>Cancel</Text>
-                </Pressable>
-              </View>
+            {!formOpen ? (
+              <Button
+                label="Add monthly bill"
+                variant="primary"
+                icon={<Plus size={20} strokeWidth={2} color={c.onPrimary} />}
+                onPress={() => setFormOpen(true)}
+                fullWidth
+              />
+            ) : (
+              <Card>
+                <View style={styles.rowBetween}>
+                  <Text style={styles.billTitle}>New monthly bill</Text>
+                  <Button label="Cancel" variant="ghost" onPress={() => setFormOpen(false)} />
+                </View>
 
-              <View style={{ gap: 6 }}>
-                <Text style={styles.label}>Title</Text>
-                <TextInput
-                  style={styles.input}
+                <TextField
+                  label="Title"
                   value={title}
                   onChangeText={setTitle}
                   placeholder="Rent"
-                  placeholderTextColor={c.textFaint}
                   maxLength={80}
                 />
-              </View>
 
-              <View style={{ gap: 6 }}>
-                <Text style={styles.label}>Amount (₹)</Text>
-                <TextInput
-                  style={styles.input}
+                <TextField
+                  label="Amount (₹)"
                   value={amountText}
                   onChangeText={setAmountText}
                   placeholder="24000"
-                  placeholderTextColor={c.textFaint}
                   keyboardType="decimal-pad"
                   inputMode="decimal"
                 />
-              </View>
 
-              <View style={{ gap: 6 }}>
-                <Text style={styles.label}>Day of month (1–28)</Text>
-                <TextInput
-                  style={styles.input}
+                <TextField
+                  label="Day of month (1–28)"
                   value={dayText}
                   onChangeText={setDayText}
                   placeholder="1"
-                  placeholderTextColor={c.textFaint}
                   keyboardType="number-pad"
                   maxLength={2}
+                  helper="29–31 are not allowed so every month works."
                 />
-                <Text style={styles.helper}>
-                  29–31 aren't allowed so every month works.
-                </Text>
-              </View>
 
-              <View style={{ gap: 6 }}>
-                <Text style={styles.label}>Paid by</Text>
-                <View style={styles.chipsRow}>
-                  {members.map((m) => {
-                    const selected = paidBy === m.user_id;
-                    return (
-                      <Pressable
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>Paid by</Text>
+                  <View style={styles.chipsRow}>
+                    {members.map((m) => (
+                      <Chip
                         key={m.user_id}
-                        style={[styles.chip, selected && styles.chipSelected]}
-                        onPress={() => setPaidBy(m.user_id)}
-                      >
-                        <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                          {m.display_name}
-                          {m.user_id === userId ? ' (You)' : ''}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
+                        label={`${m.display_name}${m.user_id === userId ? ' (You)' : ''}`}
+                        selected={paidBy === m.user_id}
+                        onPress={() => setPaidByChoice(m.user_id)}
+                      />
+                    ))}
+                  </View>
                 </View>
-              </View>
 
-              <View style={{ gap: 6 }}>
-                <Text style={styles.label}>Category</Text>
-                <View style={styles.chipsRow}>
-                  {CATEGORIES.map((cat) => {
-                    const selected = category === cat.key;
-                    return (
-                      <Pressable
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>Category</Text>
+                  <View style={styles.chipsRow}>
+                    {CATEGORIES.map((cat) => (
+                      <Chip
                         key={cat.key}
-                        style={[styles.chip, selected && styles.chipSelected]}
+                        label={cat.label}
+                        selected={category === cat.key}
                         onPress={() => setCategory(cat.key)}
-                      >
-                        <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                          {cat.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <View style={{ gap: 8 }}>
-                <Text style={styles.label}>Split</Text>
-                <View style={styles.segmented}>
-                  {(['equal', 'exact'] as const).map((t) => (
-                    <Pressable
-                      key={t}
-                      style={[styles.segment, splitType === t && styles.segmentActive]}
-                      onPress={() => setSplitType(t)}
-                    >
-                      <Text
-                        style={[styles.segmentText, splitType === t && styles.segmentTextActive]}
-                      >
-                        {t === 'equal' ? 'Equal' : 'Exact'}
-                      </Text>
-                    </Pressable>
-                  ))}
+                      />
+                    ))}
+                  </View>
                 </View>
 
-                {splitType === 'equal'
-                  ? members.map((m) => {
-                      const picked = selectedIds.includes(m.user_id);
-                      return (
-                        <Pressable
-                          key={m.user_id}
-                          style={styles.personRow}
-                          onPress={() =>
-                            setSelectedIds((prev) =>
-                              prev.includes(m.user_id)
-                                ? prev.filter((x) => x !== m.user_id)
-                                : [...prev, m.user_id]
-                            )
-                          }
-                        >
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>Split</Text>
+                  <SegmentedControl<'equal' | 'exact'>
+                    options={[
+                      { value: 'equal', label: 'Equal' },
+                      { value: 'exact', label: 'Exact' },
+                    ]}
+                    value={splitType}
+                    onChange={setSplitType}
+                  />
+
+                  {splitType === 'equal'
+                    ? members.map((m) => {
+                        const picked = selectedIds.includes(m.user_id);
+                        return (
+                          <Pressable
+                            key={m.user_id}
+                            style={styles.personRow}
+                            onPress={() =>
+                              setSelectedIdsChoice((prev) => {
+                                const cur = prev ?? members.map((x) => x.user_id);
+                                return cur.includes(m.user_id)
+                                  ? cur.filter((x) => x !== m.user_id)
+                                  : [...cur, m.user_id];
+                              })
+                            }
+                          >
+                            <View style={styles.personLeft}>
+                              <View style={[styles.checkbox, picked && styles.checkboxChecked]}>
+                                {picked ? (
+                                  <Check size={16} strokeWidth={2.5} color={c.onPrimary} />
+                                ) : null}
+                              </View>
+                              <Text style={styles.personName}>
+                                {m.display_name}
+                                {m.user_id === userId ? ' (You)' : ''}
+                              </Text>
+                            </View>
+                          </Pressable>
+                        );
+                      })
+                    : members.map((m) => (
+                        <View key={m.user_id} style={styles.personRow}>
                           <Text style={styles.personName}>
-                            {picked ? '✓ ' : '○ '}
                             {m.display_name}
                             {m.user_id === userId ? ' (You)' : ''}
                           </Text>
-                        </Pressable>
-                      );
-                    })
-                  : members.map((m) => (
-                      <View key={m.user_id} style={styles.personRow}>
-                        <Text style={styles.personName}>
-                          {m.display_name}
-                          {m.user_id === userId ? ' (You)' : ''}
-                        </Text>
-                        <TextInput
-                          style={styles.smallInput}
-                          value={exactInputs[m.user_id] ?? ''}
-                          onChangeText={(v) =>
-                            setExactInputs((prev) => ({ ...prev, [m.user_id]: v }))
-                          }
-                          placeholder="0"
-                          placeholderTextColor={c.textFaint}
-                          keyboardType="decimal-pad"
-                          inputMode="decimal"
-                        />
-                      </View>
-                    ))}
+                          <TextInput
+                            style={styles.smallInput}
+                            value={exactInputs[m.user_id] ?? ''}
+                            onChangeText={(v) =>
+                              setExactInputs((prev) => ({ ...prev, [m.user_id]: v }))
+                            }
+                            placeholder="0"
+                            placeholderTextColor={c.textFaint}
+                            keyboardType="decimal-pad"
+                            inputMode="decimal"
+                          />
+                        </View>
+                      ))}
 
-                {splitType === 'exact' && exactCheck && !exactCheck.ok ? (
-                  <Text style={styles.errorText}>
-                    {exactCheck.leftPaise > 0
-                      ? `${formatINR(exactCheck.leftPaise)} left to assign`
-                      : `${formatINR(-exactCheck.leftPaise)} too much`}
-                  </Text>
-                ) : null}
-              </View>
-
-              {formError ? <Text style={styles.errorText}>{formError}</Text> : null}
-
-              <Pressable
-                style={[styles.primaryBtn, (!canSave || createBill.isPending) && styles.disabled]}
-                onPress={() => void handleCreate()}
-                disabled={!canSave || createBill.isPending}
-              >
-                {createBill.isPending ? (
-                  <ActivityIndicator color={c.onPrimary} />
-                ) : (
-                  <Text style={styles.primaryBtnText}>Save monthly bill</Text>
-                )}
-              </Pressable>
-            </View>
-          )}
-
-          {(bills ?? []).length === 0 && !formOpen ? (
-            <View style={styles.card}>
-              <Text style={styles.helper}>
-                No monthly bills in this room yet. Set up rent, Wi-Fi or utilities once and Hisaab adds them automatically.
-              </Text>
-            </View>
-          ) : null}
-
-          {(bills ?? []).map((b) => {
-            const isCreator = b.created_by === userId;
-            return (
-              <View key={b.id} style={styles.card}>
-                <View style={styles.rowBetween}>
-                  <Text style={styles.billTitle}>{b.title}</Text>
-                  <Text style={styles.billAmount}>{formatINR(b.amount_paise)}</Text>
+                  {splitType === 'exact' && exactCheck && !exactCheck.ok ? (
+                    <Text style={styles.errorText}>
+                      {exactCheck.leftPaise > 0
+                        ? `${formatINR(exactCheck.leftPaise)} left to assign`
+                        : `${formatINR(-exactCheck.leftPaise)} too much`}
+                    </Text>
+                  ) : null}
                 </View>
-                <Text style={styles.meta}>
-                  Every month on the {ordinal(b.day_of_month)}
-                  {b.active ? ` · Next: ${b.next_run_on}` : ''}
-                </Text>
-                {!b.active ? (
-                  <Text style={styles.pausedText}>{pausedText(b.paused_reason)}</Text>
-                ) : null}
-                {isCreator ? (
-                  <View style={styles.rowBetween}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Switch
-                        value={b.active}
-                        onValueChange={(val) => void handleToggle(b, val)}
-                      />
-                      <Text style={styles.meta}>{b.active ? 'Active' : 'Paused'}</Text>
-                    </View>
-                    <Pressable onPress={() => setConfirmDelete(b)}>
-                      <Text style={styles.dangerText}>Delete</Text>
-                    </Pressable>
-                  </View>
-                ) : null}
-              </View>
-            );
-          })}
-        </ScrollView>
 
-        <Modal
-          visible={confirmDelete !== null}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setConfirmDelete(null)}
-        >
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>Stop {confirmDelete?.title}?</Text>
-              <Text style={styles.modalBody}>
-                Future monthly bills will stop. Bills already added to the room stay.
-              </Text>
-              <View style={styles.modalActions}>
-                <Pressable
-                  style={styles.outlineBtn}
+                {formError ? <Text style={styles.errorText}>{formError}</Text> : null}
+
+                <Button
+                  label="Save monthly bill"
+                  variant="primary"
+                  loading={createBill.isPending}
+                  disabled={!canSave || createBill.isPending}
+                  onPress={() => void handleCreate()}
+                  fullWidth
+                />
+              </Card>
+            )}
+
+            {(bills ?? []).length === 0 && !formOpen && !error ? (
+              <EmptyState
+                icon={<Repeat size={28} strokeWidth={2} color={c.textMuted} />}
+                title="No monthly bills yet"
+                body="Set up rent, Wi-Fi or utilities once and Hisaab adds them automatically each month."
+                actionLabel="Add monthly bill"
+                onAction={() => setFormOpen(true)}
+              />
+            ) : null}
+
+            {(bills ?? []).map((b) => {
+              const isCreator = b.created_by === userId;
+              return (
+                <Card key={b.id}>
+                  <View style={styles.rowBetween}>
+                    <Text style={styles.billTitle}>{b.title}</Text>
+                    <Text style={styles.billAmount}>{formatINR(b.amount_paise)}</Text>
+                  </View>
+                  <Text style={styles.meta}>
+                    Every month on the {ordinal(b.day_of_month)}
+                    {b.active ? ` · Next: ${b.next_run_on}` : ''}
+                  </Text>
+                  {!b.active ? (
+                    <Text style={styles.pausedText}>{pausedText(b.paused_reason)}</Text>
+                  ) : null}
+                  {isCreator ? (
+                    <View style={styles.rowBetween}>
+                      <View style={styles.switchRow}>
+                        <Switch
+                          value={b.active}
+                          onValueChange={(val) => void handleToggle(b, val)}
+                          trackColor={{ false: c.border, true: c.primary }}
+                          thumbColor={c.surface}
+                        />
+                        <Text style={styles.meta}>{b.active ? 'Active' : 'Paused'}</Text>
+                      </View>
+                      <Button
+                        label="Delete"
+                        variant="danger"
+                        onPress={() => setConfirmDelete(b)}
+                      />
+                    </View>
+                  ) : null}
+                </Card>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </View>
+
+      <Modal
+        visible={confirmDelete !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmDelete(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => setConfirmDelete(null)}
+          />
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Stop {confirmDelete?.title}?</Text>
+            <Text style={styles.modalBody}>
+              Future monthly bills will stop. Bills already added to the room stay.
+            </Text>
+            <View style={styles.modalActions}>
+              <View style={styles.modalSlot}>
+                <Button
+                  label="Keep"
+                  variant="secondary"
+                  disabled={deleteBill.isPending}
                   onPress={() => setConfirmDelete(null)}
+                  fullWidth
+                />
+              </View>
+              <View style={styles.modalSlot}>
+                <Button
+                  label="Stop bill"
+                  variant="dangerSolid"
+                  loading={deleteBill.isPending}
                   disabled={deleteBill.isPending}
-                >
-                  <Text style={styles.outlineBtnText}>Keep</Text>
-                </Pressable>
-                <Pressable
-                  style={styles.outlineBtn}
                   onPress={() => void handleDelete()}
-                  disabled={deleteBill.isPending}
-                >
-                  <Text style={styles.dangerText}>Stop bill</Text>
-                </Pressable>
+                  fullWidth
+                />
               </View>
             </View>
           </View>
-        </Modal>
+        </View>
+      </Modal>
 
-        <ProUpsellSheet
-          open={Boolean(upsellFeature)}
-          feature={upsellFeature}
-          onClose={() => setUpsellFeature(null)}
-        />
-      </View>
+      <ProUpsellSheet
+        open={Boolean(upsellFeature)}
+        feature={upsellFeature}
+        onClose={() => setUpsellFeature(null)}
+      />
     </SafeAreaView>
   );
 }

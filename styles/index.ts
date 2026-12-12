@@ -18,64 +18,21 @@ export function makeIndexStyles(c: ThemeColors) {
       maxWidth: 560,
       gap: spacing.xl,
     },
-    header: {
-      gap: spacing.sm,
-      alignItems: 'flex-start',
+    headerCard: {
+      padding: spacing.xl,
+      borderRadius: radius.card,
+      backgroundColor: c.structure,
+      borderWidth: 1,
+      borderColor: c.border,
+      gap: spacing.xs,
     },
     brand: {
       ...typography.display,
       color: c.primary,
     },
-    title: {
-      ...typography.title,
-      color: c.text,
-    },
     subtitle: {
       ...typography.body,
       color: c.textMuted,
-    },
-    card: {
-      backgroundColor: c.surface,
-      borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      padding: spacing.xl,
-      gap: spacing.lg,
-    },
-    primaryButton: {
-      backgroundColor: c.primary,
-      borderRadius: radius.button,
-      height: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
-    },
-    primaryButtonPressed: {
-      backgroundColor: c.primaryPressed,
-    },
-    primaryButtonText: {
-      ...typography.label,
-      color: c.onPrimary,
-    },
-    secondaryButton: {
-      backgroundColor: c.surface,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.border,
-      height: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
-    },
-    secondaryButtonPressed: {
-      backgroundColor: c.surfaceAlt,
-    },
-    secondaryButtonText: {
-      ...typography.label,
-      color: c.text,
-    },
-    disabled: {
-      opacity: 0.4,
     },
     dividerRow: {
       flexDirection: 'row',
@@ -90,34 +47,6 @@ export function makeIndexStyles(c: ThemeColors) {
     dividerText: {
       ...typography.caption,
       color: c.textMuted,
-    },
-    fieldGroup: {
-      gap: spacing.xs,
-    },
-    label: {
-      ...typography.label,
-      color: c.text,
-    },
-    input: {
-      height: 52,
-      borderRadius: radius.input,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surface,
-      paddingHorizontal: spacing.md,
-      ...typography.body,
-      color: c.text,
-    },
-    inputError: {
-      borderColor: c.danger,
-    },
-    helper: {
-      ...typography.caption,
-      color: c.textMuted,
-    },
-    errorText: {
-      ...typography.caption,
-      color: c.danger,
     },
     linkRow: {
       flexDirection: 'row',

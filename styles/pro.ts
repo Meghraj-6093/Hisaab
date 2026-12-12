@@ -1,9 +1,13 @@
 import { StyleSheet } from 'react-native';
-import { radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
 
 export function makeProStyles(c: ThemeColors) {
   return StyleSheet.create({
     safe: {
+      flex: 1,
+      backgroundColor: c.structure,
+    },
+    bodyWrap: {
       flex: 1,
       backgroundColor: c.bg,
     },
@@ -13,55 +17,15 @@ export function makeProStyles(c: ThemeColors) {
       maxWidth: 560,
       alignSelf: 'center',
     },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
-      backgroundColor: c.surface,
-      gap: spacing.md,
-    },
-    backBtn: {
-      minHeight: 48,
-      minWidth: 48,
-      justifyContent: 'center',
-    },
-    backText: {
-      ...typography.label,
-      color: c.primary,
-    },
-    headerTitle: {
-      ...typography.heading,
-      color: c.text,
-    },
-    centerBox: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: spacing.xxl,
-      gap: spacing.md,
-    },
     scroll: {
       padding: spacing.lg,
       gap: spacing.lg,
-      paddingBottom: spacing.xxxxl,
+      paddingBottom: spacing.xxxl,
     },
-    card: {
-      backgroundColor: c.surface,
-      borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    badge: {
-      alignSelf: 'flex-start',
-      backgroundColor: c.bubbleMine,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs,
-      borderRadius: radius.full,
+    badgeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
     },
     badgeText: {
       ...typography.label,
@@ -79,100 +43,76 @@ export function makeProStyles(c: ThemeColors) {
       flexDirection: 'row',
       alignItems: 'baseline',
       gap: spacing.xs,
+      marginVertical: spacing.xs,
     },
     price: {
       ...typography.display,
+      ...tabularNums,
       color: c.text,
     },
     pricePeriod: {
       ...typography.body,
       color: c.textMuted,
     },
-    tableHeader: {
-      flexDirection: 'row',
+    rowsCard: {
+      padding: 0,
+      overflow: 'hidden',
+    },
+    listHeader: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
       paddingBottom: spacing.sm,
       borderBottomWidth: 1,
       borderBottomColor: c.border,
     },
-    tableRow: {
-      flexDirection: 'row',
-      paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
-      alignItems: 'center',
-    },
-    tableRowLast: {
-      borderBottomWidth: 0,
-    },
-    colFeature: {
-      flex: 2,
-      ...typography.body,
+    sectionHeading: {
+      ...typography.heading,
       color: c.text,
     },
-    colPlan: {
+    featureRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: 52,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+      gap: spacing.md,
+    },
+    featureRowLast: {
+      borderBottomWidth: 0,
+    },
+    featureLeft: {
       flex: 1,
-      textAlign: 'center',
+      minWidth: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    featureCol: {
+      flex: 1,
+      minWidth: 0,
+      gap: 2,
+    },
+    featureName: {
+      ...typography.bodyStrong,
+      color: c.text,
+    },
+    featureSub: {
       ...typography.caption,
       color: c.textMuted,
     },
-    colPlanHeader: {
-      flex: 1,
-      textAlign: 'center',
-      ...typography.label,
-      color: c.text,
-    },
-    colProValue: {
-      flex: 1,
-      textAlign: 'center',
+    featureProValue: {
       ...typography.label,
       color: c.primary,
-    },
-    primaryBtn: {
-      minHeight: 48,
-      borderRadius: radius.button,
-      backgroundColor: c.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
-    },
-    primaryBtnText: {
-      ...typography.label,
-      color: c.onPrimary,
-    },
-    outlineBtn: {
-      minHeight: 48,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
-    },
-    outlineBtnText: {
-      ...typography.label,
-      color: c.text,
-    },
-    dangerOutlineBtn: {
-      minHeight: 48,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.danger,
-      backgroundColor: c.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
-    },
-    dangerOutlineBtnText: {
-      ...typography.label,
-      color: c.danger,
-    },
-    disabled: {
-      opacity: 0.45,
+      flexShrink: 0,
     },
     noticeBox: {
-      backgroundColor: c.surfaceAlt,
+      backgroundColor: c.surface,
       borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: c.border,
       padding: spacing.md,
       flexDirection: 'row',
       alignItems: 'center',
@@ -191,14 +131,23 @@ export function makeProStyles(c: ThemeColors) {
       flex: 1,
       backgroundColor: c.overlay,
       justifyContent: 'center',
+      alignItems: 'center',
       padding: spacing.xl,
+    },
+    modalBackdrop: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
     },
     modalCard: {
       width: '100%',
       maxWidth: 420,
-      alignSelf: 'center',
       backgroundColor: c.surface,
       borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: c.border,
       padding: spacing.xl,
       gap: spacing.md,
     },
@@ -212,9 +161,21 @@ export function makeProStyles(c: ThemeColors) {
     },
     modalActions: {
       flexDirection: 'row',
-      justifyContent: 'flex-end',
       gap: spacing.md,
       marginTop: spacing.xs,
+    },
+    modalSlot: {
+      flex: 1,
+    },
+    skeletonWrap: {
+      padding: spacing.lg,
+      gap: spacing.lg,
+    },
+    centerBox: {
+      flex: 1,
+      justifyContent: 'center',
+      padding: spacing.lg,
+      gap: spacing.md,
     },
   });
 }

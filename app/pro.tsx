@@ -2,6 +2,7 @@ import { useAuth } from '@clerk/expo';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { Check, Crown } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -10,25 +11,25 @@ import {
   RefreshControl,
   ScrollView,
   Text,
-  useColorScheme,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button, Card, ScreenHeader, Skeleton } from '@/components/ui';
 import { ApiError, apiFetch } from '@/lib/api';
 import { dbErrorText } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
 import { useMyPlan } from '@/lib/queries';
 import { makeProStyles } from '@/styles/pro';
-import { colors } from '@/styles/theme';
+import { useTheme } from '@/styles/theme';
 
-const PLAN_ROWS: Array<{ feature: string; free: string; pro: string }> = [
-  { feature: 'Active rooms', free: '3', pro: 'Unlimited' },
-  { feature: 'Bills, chat & UPI pay', free: 'Included', pro: 'Included' },
-  { feature: 'Receipt photo scan', free: '—', pro: '30 / day' },
-  { feature: 'Item-by-item split', free: '—', pro: 'Included' },
-  { feature: 'Monthly recurring bills', free: '—', pro: 'Included' },
-  { feature: 'Auto payment reminders', free: '—', pro: 'Included' },
-  { feature: 'Spending charts & export', free: '—', pro: 'Included' },
+const PLAN_ROWS: { feature: string; free: string; pro: string }[] = [
+  { feature: 'Active rooms', free: 'Free: 3 rooms', pro: 'Unlimited' },
+  { feature: 'Bills, chat & UPI pay', free: 'Free: Included', pro: 'Included' },
+  { feature: 'Receipt photo scan', free: 'Pro only', pro: '30 / day' },
+  { feature: 'Item-by-item split', free: 'Pro only', pro: 'Included' },
+  { feature: 'Monthly recurring bills', free: 'Pro only', pro: 'Included' },
+  { feature: 'Auto payment reminders', free: 'Pro only', pro: 'Included' },
+  { feature: 'Spending charts & export', free: 'Pro only', pro: 'Included' },
 ];
 
 function formatDate(iso: string | null): string {
@@ -46,8 +47,7 @@ export default function ProScreen() {
   const { ready } = useGuard();
   const { getToken } = useAuth();
   const queryClient = useQueryClient();
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const c = colors[scheme];
+  const c = useTheme();
   const styles = useMemo(() => makeProStyles(c), [c]);
 
   const { data: plan, isLoading, isRefetching, refetch, error } = useMyPlan();
@@ -150,9 +150,24 @@ export default function ProScreen() {
 
   if (!ready || isLoading) {
     return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.centerBox}>
-          <ActivityIndicator color={c.primary} />
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader title="Hisaab Pro" />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.skeletonWrap}>
+              <Card tone="structure">
+                <Skeleton width="35%" height={16} />
+                <Skeleton width="65%" height={28} />
+                <Skeleton width="50%" height={18} />
+                <Skeleton width="100%" height={48} />
+              </Card>
+              <Card>
+                <Skeleton width="100%" height={40} />
+                <Skeleton width="100%" height={40} />
+                <Skeleton width="100%" height={40} />
+              </Card>
+            </View>
+          </View>
         </View>
       </SafeAreaView>
     );
@@ -163,182 +178,199 @@ export default function ProScreen() {
   const isCancelling = Boolean(plan?.cancel_at_period_end || plan?.status === 'cancelled');
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.wrapper}>
-        <View style={styles.header}>
-          <Pressable style={styles.backBtn} onPress={() => router.back()}>
-            <Text style={styles.backText}>Back</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Hisaab Pro</Text>
-        </View>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <ScreenHeader title="Hisaab Pro" />
 
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefetching}
-              onRefresh={() => {
-                setTimeoutNotice(false);
-                void refetch();
-              }}
-              tintColor={c.primary}
-            />
-          }
-        >
-          {error ? (
-            <View style={styles.card}>
-              <Text style={styles.subtitle}>
-                Couldn't load your plan. Check your internet and try again.
-              </Text>
-              <Pressable style={styles.outlineBtn} onPress={() => void refetch()}>
-                <Text style={styles.outlineBtnText}>Try again</Text>
-              </Pressable>
-            </View>
-          ) : justActivated && isPro ? (
-            <View style={styles.card}>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>Hisaab Pro</Text>
-              </View>
-              <Text style={styles.title}>You're on Hisaab Pro</Text>
-              <Text style={styles.subtitle}>
-                {endsDate
-                  ? `Your Pro plan is active until ${endsDate}.`
-                  : 'All Pro features are now unlocked.'}
-              </Text>
-              <Pressable style={styles.primaryBtn} onPress={() => router.replace('/rooms')}>
-                <Text style={styles.primaryBtnText}>Back to rooms</Text>
-              </Pressable>
-            </View>
-          ) : isPro ? (
-            <View style={styles.card}>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>Hisaab Pro</Text>
-              </View>
-              <Text style={styles.title}>
-                {isCancelling
-                  ? `Pro ends on ${endsDate || 'period end'}`
-                  : `Pro until ${endsDate || 'active'}`}
-              </Text>
-              <Text style={styles.subtitle}>
-                {isCancelling
-                  ? "You won't be charged again. Your Pro features stay active until this date."
-                  : '₹10/month · Unlimited rooms, receipt scan, item split, monthly bills, reminders, charts and export.'}
-              </Text>
-              {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
-              {!isCancelling ? (
-                <Pressable
-                  style={styles.dangerOutlineBtn}
-                  onPress={() => setConfirmCancel(true)}
-                >
-                  <Text style={styles.dangerOutlineBtnText}>Cancel Pro</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : (
-            <>
-              <View style={styles.card}>
-                <Text style={styles.title}>Unlock everything in Hisaab</Text>
-                <View style={styles.priceRow}>
-                  <Text style={styles.price}>₹10</Text>
-                  <Text style={styles.pricePeriod}>/ month</Text>
-                </View>
+      <View style={styles.bodyWrap}>
+        <View style={styles.wrapper}>
+          <ScrollView
+            contentContainerStyle={styles.scroll}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefetching}
+                onRefresh={() => {
+                  setTimeoutNotice(false);
+                  void refetch();
+                }}
+                tintColor={c.primary}
+              />
+            }
+          >
+            {error ? (
+              <Card>
                 <Text style={styles.subtitle}>
-                  Cancel any time. You are using {plan?.active_rooms ?? 0} of {plan?.room_limit ?? 3}{' '}
-                  free active rooms.
+                  Could not load your plan. Check your internet and try again.
                 </Text>
-
-                {polling ? (
-                  <View style={styles.noticeBox}>
-                    <ActivityIndicator color={c.primary} />
-                    <Text style={styles.noticeText}>Checking your payment…</Text>
-                  </View>
-                ) : null}
-
-                {timeoutNotice ? (
-                  <View style={styles.noticeBox}>
-                    <Text style={styles.noticeText}>
-                      We haven't heard from Razorpay yet. Pull to refresh in a minute.
+                <Button
+                  label="Try again"
+                  variant="secondary"
+                  onPress={() => void refetch()}
+                />
+              </Card>
+            ) : (
+              <>
+                {justActivated && isPro ? (
+                  <Card tone="structure">
+                    <View style={styles.badgeRow}>
+                      <Crown size={18} strokeWidth={2} color={c.primary} />
+                      <Text style={styles.badgeText}>Hisaab Pro</Text>
+                    </View>
+                    <Text style={styles.title}>You&apos;re on Hisaab Pro</Text>
+                    <Text style={styles.subtitle}>
+                      {endsDate
+                        ? `Your Pro plan is active until ${endsDate}.`
+                        : 'All Pro features are now unlocked.'}
                     </Text>
+                    <Button
+                      label="Back to rooms"
+                      variant="primary"
+                      onPress={() => router.replace('/rooms')}
+                      fullWidth
+                    />
+                  </Card>
+                ) : isPro ? (
+                  <Card tone="structure">
+                    <View style={styles.badgeRow}>
+                      <Crown size={18} strokeWidth={2} color={c.primary} />
+                      <Text style={styles.badgeText}>Hisaab Pro · ₹10/month</Text>
+                    </View>
+                    <Text style={styles.title}>
+                      {isCancelling
+                        ? `Pro ends on ${endsDate || 'period end'}`
+                        : `Pro active until ${endsDate || 'renewal'}`}
+                    </Text>
+                    <Text style={styles.subtitle}>
+                      {isCancelling
+                        ? 'You will not be charged again. Your Pro features stay active until this date.'
+                        : 'All Pro features are unlocked across all your rooms.'}
+                    </Text>
+                    {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
+                    {!isCancelling ? (
+                      <Button
+                        label="Cancel Pro"
+                        variant="danger"
+                        onPress={() => setConfirmCancel(true)}
+                        fullWidth
+                      />
+                    ) : null}
+                  </Card>
+                ) : (
+                  <Card tone="structure">
+                    <View style={styles.badgeRow}>
+                      <Crown size={18} strokeWidth={2} color={c.primary} />
+                      <Text style={styles.badgeText}>Hisaab Pro</Text>
+                    </View>
+                    <Text style={styles.title}>Unlock everything in Hisaab</Text>
+                    <View style={styles.priceRow}>
+                      <Text style={styles.price}>₹10</Text>
+                      <Text style={styles.pricePeriod}>/ month</Text>
+                    </View>
+                    <Text style={styles.subtitle}>
+                      Cancel any time. Using {plan?.active_rooms ?? 0} of{' '}
+                      {plan?.room_limit ?? 3} free active rooms.
+                    </Text>
+
+                    {polling ? (
+                      <View style={styles.noticeBox}>
+                        <ActivityIndicator color={c.primary} />
+                        <Text style={styles.noticeText}>Checking your payment…</Text>
+                      </View>
+                    ) : null}
+
+                    {timeoutNotice ? (
+                      <View style={styles.noticeBox}>
+                        <Text style={styles.noticeText}>
+                          We have not heard from Razorpay yet. Pull to refresh in a minute.
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
+
+                    <Button
+                      label="Get Pro · ₹10/month"
+                      variant="primary"
+                      loading={subscribing}
+                      disabled={subscribing || polling}
+                      onPress={() => void handleGetPro()}
+                      fullWidth
+                    />
+                  </Card>
+                )}
+
+                <Card style={styles.rowsCard}>
+                  <View style={styles.listHeader}>
+                    <Text style={styles.sectionHeading}>What is included</Text>
                   </View>
-                ) : null}
+                  {PLAN_ROWS.map((row, idx) => {
+                    const isLast = idx === PLAN_ROWS.length - 1;
+                    return (
+                      <View
+                        key={row.feature}
+                        style={[styles.featureRow, isLast && styles.featureRowLast]}
+                      >
+                        <View style={styles.featureLeft}>
+                          <Check size={18} strokeWidth={2} color={c.primary} />
+                          <View style={styles.featureCol}>
+                            <Text style={styles.featureName}>{row.feature}</Text>
+                            <Text style={styles.featureSub}>{row.free}</Text>
+                          </View>
+                        </View>
+                        <Text style={styles.featureProValue}>{row.pro}</Text>
+                      </View>
+                    );
+                  })}
+                </Card>
+              </>
+            )}
+          </ScrollView>
+        </View>
+      </View>
 
-                {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
-
-                <Pressable
-                  style={[styles.primaryBtn, (subscribing || polling) && styles.disabled]}
-                  onPress={handleGetPro}
-                  disabled={subscribing || polling}
-                >
-                  {subscribing ? (
-                    <ActivityIndicator color={c.onPrimary} />
-                  ) : (
-                    <Text style={styles.primaryBtnText}>Get Pro</Text>
-                  )}
-                </Pressable>
-              </View>
-
-              <View style={styles.card}>
-                <View style={styles.tableHeader}>
-                  <Text style={styles.colFeature}>Feature</Text>
-                  <Text style={styles.colPlanHeader}>Free</Text>
-                  <Text style={styles.colPlanHeader}>Pro</Text>
-                </View>
-                {PLAN_ROWS.map((row, idx) => (
-                  <View
-                    key={row.feature}
-                    style={[
-                      styles.tableRow,
-                      idx === PLAN_ROWS.length - 1 && styles.tableRowLast,
-                    ]}
-                  >
-                    <Text style={styles.colFeature}>{row.feature}</Text>
-                    <Text style={styles.colPlan}>{row.free}</Text>
-                    <Text style={styles.colProValue}>{row.pro}</Text>
-                  </View>
-                ))}
-              </View>
-            </>
-          )}
-        </ScrollView>
-
-        <Modal
-          visible={confirmCancel}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setConfirmCancel(false)}
-        >
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>Cancel Hisaab Pro?</Text>
-              <Text style={styles.modalBody}>
-                {endsDate
-                  ? `You'll keep Pro until ${endsDate}. After that, you'll move back to the Free plan.`
-                  : "You'll keep Pro until the end of this billing month."}
-              </Text>
-              <View style={styles.modalActions}>
-                <Pressable
-                  style={styles.outlineBtn}
+      <Modal
+        visible={confirmCancel}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmCancel(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => {
+              if (!cancelling) setConfirmCancel(false);
+            }}
+          />
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Cancel Hisaab Pro?</Text>
+            <Text style={styles.modalBody}>
+              {endsDate
+                ? `You will keep Pro until ${endsDate}. After that, you move back to the Free plan.`
+                : 'You will keep Pro until the end of this billing month.'}
+            </Text>
+            <View style={styles.modalActions}>
+              <View style={styles.modalSlot}>
+                <Button
+                  label="Keep Pro"
+                  variant="secondary"
+                  disabled={cancelling}
                   onPress={() => setConfirmCancel(false)}
+                  fullWidth
+                />
+              </View>
+              <View style={styles.modalSlot}>
+                <Button
+                  label="Cancel Pro"
+                  variant="dangerSolid"
+                  loading={cancelling}
                   disabled={cancelling}
-                >
-                  <Text style={styles.outlineBtnText}>Keep Pro</Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.dangerOutlineBtn, cancelling && styles.disabled]}
-                  onPress={handleCancelPro}
-                  disabled={cancelling}
-                >
-                  {cancelling ? (
-                    <ActivityIndicator color={c.danger} />
-                  ) : (
-                    <Text style={styles.dangerOutlineBtnText}>Cancel Pro</Text>
-                  )}
-                </Pressable>
+                  onPress={() => void handleCancelPro()}
+                  fullWidth
+                />
               </View>
             </View>
           </View>
-        </Modal>
-      </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

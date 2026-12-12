@@ -1,18 +1,20 @@
 import { useAuth } from '@clerk/expo';
 import { useQuery } from '@tanstack/react-query';
+import { BarChart3, Crown, Download } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Rect, Text as SvgText } from 'react-native-svg';
 import { ProUpsellSheet } from '@/components/ProUpsellSheet';
-import { ScreenHeader } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  ScreenHeader,
+  SegmentedControl,
+  Skeleton,
+} from '@/components/ui';
 import { dbErrorText, proFeatureFromError, type ProFeature } from '@/lib/errors';
 import { exportRoomCsv, exportRoomPdf } from '@/lib/export';
 import { useGuard } from '@/lib/guard';
@@ -20,7 +22,7 @@ import { formatINR } from '@/lib/money';
 import { useMyPlan, useMyRooms } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
 import { makeSpendingStyles } from '@/styles/spending';
-import { colors, fonts, tabularNums } from '@/styles/theme';
+import { fonts, useTheme } from '@/styles/theme';
 
 type RangeKey = '1m' | '3m' | '12m';
 
@@ -65,7 +67,6 @@ function dateRangeFor(range: RangeKey): { from: string; to: string } {
     const start = istDateParts(-2);
     return { from: fmtIso(start.y, start.m, 1), to };
   }
-  // Last 12 months, capped at 365 days so p_to - p_from <= 366 always holds.
   const istNow = new Date(Date.now() + 330 * 60 * 1000);
   const yearAgo = new Date(istNow.getTime() - 365 * 86_400_000);
   const from = fmtIso(yearAgo.getUTCFullYear(), yearAgo.getUTCMonth(), yearAgo.getUTCDate());
@@ -78,8 +79,7 @@ function monthLabel(isoMonth: string): string {
 }
 
 export default function SpendingScreen() {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const c = colors[scheme];
+  const c = useTheme();
   const styles = useMemo(() => makeSpendingStyles(c), [c]);
 
   const { ready } = useGuard();
@@ -187,8 +187,20 @@ export default function SpendingScreen() {
   if (!ready || planLoading) {
     return (
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
-        <View style={styles.centerBox}>
-          <ActivityIndicator color={c.primary} />
+        <ScreenHeader title="Spending" showBack={false} />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.skeletonWrap}>
+              <Card>
+                <Skeleton width="100%" height={44} />
+                <Skeleton width="70%" height={32} />
+              </Card>
+              <Card>
+                <Skeleton width="55%" height={22} />
+                <Skeleton width="100%" height={120} />
+              </Card>
+            </View>
+          </View>
         </View>
       </SafeAreaView>
     );
@@ -199,206 +211,184 @@ export default function SpendingScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
-      <View style={styles.wrapper}>
-        <ScreenHeader title="Spending" showBack={false} />
+      <ScreenHeader title="Spending" showBack={false} />
 
-        <ScrollView contentContainerStyle={styles.scroll}>
-          {!isPro ? (
-            <View style={styles.card}>
-              <Text style={styles.sectionHeading}>Hisaab Pro feature</Text>
-              <Text style={styles.helper}>
-                See your monthly spending by category and export room history as CSV or PDF.
-              </Text>
-              <Pressable
-                style={styles.secondaryBtn}
-                onPress={() => setUpsellFeature('charts')}
-              >
-                <Text style={styles.secondaryBtnText}>Unlock with Pro · ₹10/month</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <>
-              <View style={styles.card}>
-                <View style={styles.chipsRow}>
-                  {(
-                    [
-                      { key: '1m', label: 'This month' },
-                      { key: '3m', label: 'Last 3 months' },
-                      { key: '12m', label: 'Last 12 months' },
-                    ] as const
-                  ).map((opt) => {
-                    const active = range === opt.key;
-                    return (
-                      <Pressable
-                        key={opt.key}
-                        style={[styles.chip, active && styles.chipSelected]}
-                        onPress={() => setRange(opt.key)}
-                      >
-                        <Text style={[styles.chipText, active && styles.chipTextSelected]}>
-                          {opt.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+      <View style={styles.bodyWrap}>
+        <View style={styles.wrapper}>
+          <ScrollView contentContainerStyle={styles.scroll}>
+            {!isPro ? (
+              <EmptyState
+                icon={<Crown size={28} strokeWidth={2} color={c.primary} />}
+                title="Hisaab Pro feature"
+                body="See your monthly spending by category and export room history as CSV or PDF."
+                actionLabel="Unlock with Pro · ₹10/month"
+                onAction={() => setUpsellFeature('charts')}
+              />
+            ) : (
+              <>
+                <Card>
+                  <SegmentedControl<RangeKey>
+                    options={[
+                      { value: '1m', label: '1 month' },
+                      { value: '3m', label: '3 months' },
+                      { value: '12m', label: '12 months' },
+                    ]}
+                    value={range}
+                    onChange={setRange}
+                  />
 
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View style={styles.chipsRow}>
-                    <Pressable
-                      style={[styles.chip, selectedRoomId === null && styles.chipSelected]}
-                      onPress={() => setSelectedRoomId(null)}
-                    >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          selectedRoomId === null && styles.chipTextSelected,
-                        ]}
-                      >
-                        All rooms
-                      </Text>
-                    </Pressable>
-                    {(rooms ?? []).map((r) => {
-                      const active = selectedRoomId === r.room_id;
-                      return (
-                        <Pressable
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <View style={styles.chipsRow}>
+                      <Chip
+                        label="All rooms"
+                        selected={selectedRoomId === null}
+                        onPress={() => setSelectedRoomId(null)}
+                      />
+                      {(rooms ?? []).map((r) => (
+                        <Chip
                           key={r.room_id}
-                          style={[styles.chip, active && styles.chipSelected]}
+                          label={`${r.emoji} ${r.name}`}
+                          selected={selectedRoomId === r.room_id}
                           onPress={() => setSelectedRoomId(r.room_id)}
+                        />
+                      ))}
+                    </View>
+                  </ScrollView>
+                </Card>
+
+                {isLoading ? (
+                  <Card>
+                    <Skeleton width="65%" height={24} />
+                    <Skeleton width="100%" height={130} />
+                  </Card>
+                ) : error ? (
+                  <Card>
+                    <Text style={styles.errorText}>{dbErrorText(error)}</Text>
+                    <Button
+                      label="Try again"
+                      variant="secondary"
+                      onPress={() => void refetch()}
+                    />
+                  </Card>
+                ) : totalBills === 0 ? (
+                  <EmptyState
+                    icon={<BarChart3 size={28} strokeWidth={2} color={c.textMuted} />}
+                    title="No spending yet"
+                    body="No bills match this date range. Try picking 12 months or All rooms."
+                    actionLabel={range !== '12m' ? 'Show last 12 months' : undefined}
+                    onAction={range !== '12m' ? () => setRange('12m') : undefined}
+                  />
+                ) : (
+                  <>
+                    <Card>
+                      <Text style={styles.totalText}>
+                        You spent {formatINR(totalPaise)} across {totalBills}{' '}
+                        {totalBills === 1 ? 'bill' : 'bills'}
+                      </Text>
+
+                      {byMonth.length > 0 ? (
+                        <Svg
+                          width="100%"
+                          height={140}
+                          viewBox={`0 0 ${Math.max(240, byMonth.length * 48)} 140`}
                         >
-                          <Text style={[styles.chipText, active && styles.chipTextSelected]}>
-                            {r.emoji} {r.name}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </ScrollView>
-              </View>
+                          {byMonth.map((m, i) => {
+                            const barH = Math.max(4, Math.round((m.paise / maxMonth) * 90));
+                            const x = i * 48 + 12;
+                            const y = 108 - barH;
+                            return (
+                              <G key={m.month}>
+                                <Rect
+                                  x={x}
+                                  y={y}
+                                  width={24}
+                                  height={barH}
+                                  rx={4}
+                                  fill={c.primary}
+                                />
+                                <SvgText
+                                  x={x + 12}
+                                  y={128}
+                                  fontSize={11}
+                                  fontFamily={fonts.medium}
+                                  fill={c.textMuted}
+                                  textAnchor="middle"
+                                >
+                                  {m.label}
+                                </SvgText>
+                              </G>
+                            );
+                          })}
+                        </Svg>
+                      ) : null}
+                    </Card>
 
-              {isLoading ? (
-                <View style={styles.card}>
-                  <ActivityIndicator color={c.primary} />
-                </View>
-              ) : error ? (
-                <View style={styles.card}>
-                  <Text style={styles.errorText}>{dbErrorText(error)}</Text>
-                  <Pressable style={styles.secondaryBtn} onPress={() => void refetch()}>
-                    <Text style={styles.secondaryBtnText}>Try again</Text>
-                  </Pressable>
-                </View>
-              ) : totalBills === 0 ? (
-                <View style={styles.card}>
-                  <Text style={styles.sectionHeading}>No spending yet</Text>
-                  <Text style={styles.helper}>
-                    No bills match this date range. Try picking Last 12 months or All rooms.
-                  </Text>
-                </View>
-              ) : (
-                <>
-                  <View style={styles.card}>
-                    <Text style={styles.totalText}>
-                      You spent {formatINR(totalPaise)} across {totalBills}{' '}
-                      {totalBills === 1 ? 'bill' : 'bills'}
-                    </Text>
-
-                    {byMonth.length > 0 ? (
-                      <Svg
-                        width="100%"
-                        height={140}
-                        viewBox={`0 0 ${Math.max(240, byMonth.length * 48)} 140`}
-                      >
-                        {byMonth.map((m, i) => {
-                          const barH = Math.max(4, Math.round((m.paise / maxMonth) * 90));
-                          const x = i * 48 + 12;
-                          const y = 108 - barH;
-                          return (
-                            <G key={m.month}>
-                              <Rect
-                                x={x}
-                                y={y}
-                                width={24}
-                                height={barH}
-                                rx={4}
-                                fill={c.primary}
+                    <Card>
+                      <Text style={styles.sectionHeading}>By category</Text>
+                      {byCategory.map((cat) => {
+                        const pct = Math.max(4, Math.round((cat.paise / maxCat) * 100));
+                        return (
+                          <View key={cat.category} style={styles.catRow}>
+                            <View style={styles.catHeader}>
+                              <Text style={styles.catLabel}>{cat.meta.label}</Text>
+                              <Text style={styles.catAmount}>{formatINR(cat.paise)}</Text>
+                            </View>
+                            <View style={styles.barTrack}>
+                              <View
+                                style={[
+                                  styles.barFill,
+                                  { width: `${pct}%`, backgroundColor: cat.meta.color },
+                                ]}
                               />
-                              <SvgText
-                                x={x + 12}
-                                y={128}
-                                fontSize={11}
-                                fontFamily={fonts.medium}
-                                fill={c.textMuted}
-                                textAnchor="middle"
-                              >
-                                {m.label}
-                              </SvgText>
-                            </G>
-                          );
-                        })}
-                      </Svg>
-                    ) : null}
-                  </View>
-
-                  <View style={styles.card}>
-                    <Text style={styles.sectionHeading}>By category</Text>
-                    {byCategory.map((cat) => {
-                      const pct = Math.max(4, Math.round((cat.paise / maxCat) * 100));
-                      return (
-                        <View key={cat.category} style={styles.catRow}>
-                          <View style={styles.catHeader}>
-                            <Text style={styles.catLabel}>{cat.meta.label}</Text>
-                            <Text style={[styles.catAmount, tabularNums]}>{formatINR(cat.paise)}</Text>
+                            </View>
                           </View>
-                          <View style={styles.barTrack}>
-                            <View
-                              style={[
-                                styles.barFill,
-                                { width: `${pct}%`, backgroundColor: cat.meta.color },
-                              ]}
-                            />
-                          </View>
-                        </View>
-                      );
-                    })}
-                  </View>
-                </>
-              )}
+                        );
+                      })}
+                    </Card>
+                  </>
+                )}
 
-              {selectedRoom ? (
-                <View style={styles.card}>
-                  <Text style={styles.sectionHeading}>Export {selectedRoom.name}</Text>
-                  {exportError ? <Text style={styles.errorText}>{exportError}</Text> : null}
-                  <View style={styles.rowBtns}>
-                    <Pressable
-                      style={styles.secondaryBtn}
-                      onPress={() => void handleExport('csv')}
-                      disabled={exporting !== null}
-                    >
-                      <Text style={styles.secondaryBtnText}>
-                        {exporting === 'csv' ? 'Exporting…' : 'Export CSV'}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      style={styles.secondaryBtn}
-                      onPress={() => void handleExport('pdf')}
-                      disabled={exporting !== null}
-                    >
-                      <Text style={styles.secondaryBtnText}>
-                        {exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              ) : null}
-            </>
-          )}
-        </ScrollView>
-
-        <ProUpsellSheet
-          open={Boolean(upsellFeature)}
-          feature={upsellFeature}
-          onClose={() => setUpsellFeature(null)}
-        />
+                {selectedRoom ? (
+                  <Card>
+                    <Text style={styles.sectionHeading}>Export {selectedRoom.name}</Text>
+                    {exportError ? <Text style={styles.errorText}>{exportError}</Text> : null}
+                    <View style={styles.rowBtns}>
+                      <View style={styles.rowBtnSlot}>
+                        <Button
+                          label={exporting === 'csv' ? 'Exporting…' : 'Export CSV'}
+                          variant="secondary"
+                          icon={<Download size={18} strokeWidth={2} color={c.text} />}
+                          loading={exporting === 'csv'}
+                          disabled={exporting !== null}
+                          onPress={() => void handleExport('csv')}
+                          fullWidth
+                        />
+                      </View>
+                      <View style={styles.rowBtnSlot}>
+                        <Button
+                          label={exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}
+                          variant="secondary"
+                          icon={<Download size={18} strokeWidth={2} color={c.text} />}
+                          loading={exporting === 'pdf'}
+                          disabled={exporting !== null}
+                          onPress={() => void handleExport('pdf')}
+                          fullWidth
+                        />
+                      </View>
+                    </View>
+                  </Card>
+                ) : null}
+              </>
+            )}
+          </ScrollView>
+        </View>
       </View>
+
+      <ProUpsellSheet
+        open={Boolean(upsellFeature)}
+        feature={upsellFeature}
+        onClose={() => setUpsellFeature(null)}
+      />
     </SafeAreaView>
   );
 }

@@ -3,20 +3,18 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   Text,
-  TextInput,
-  useColorScheme,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button, Card, Skeleton, TextField } from '@/components/ui';
 import { useAuthScreenRedirect } from '@/lib/guard';
 import { makeIndexStyles } from '@/styles/index';
-import { colors } from '@/styles/theme';
+import { useTheme } from '@/styles/theme';
 
 type EmailStep = 'email' | 'code';
 type AuthMode = 'signIn' | 'signUp';
@@ -25,7 +23,7 @@ function clerkErrorMessage(err: unknown, fallback: string): string {
   if (isClerkAPIResponseError(err)) {
     const first = err.errors?.[0];
     if (first?.code === 'form_code_incorrect' || first?.code === 'verification_failed') {
-      return "That code isn't right. Check the email and try again.";
+      return 'That code is not right. Check the email and try again.';
     }
     if (first?.code === 'verification_expired') {
       return 'That code expired. Tap Resend code for a new one.';
@@ -34,10 +32,12 @@ function clerkErrorMessage(err: unknown, fallback: string): string {
     if (first?.message) return first.message;
   }
   if (err && typeof err === 'object' && 'errors' in err) {
-    const errors = (err as { errors?: Array<{ code?: string; longMessage?: string; message?: string }> }).errors;
+    const errors = (
+      err as { errors?: { code?: string; longMessage?: string; message?: string }[] }
+    ).errors;
     const first = errors?.[0];
     if (first?.code === 'form_code_incorrect' || first?.code === 'verification_failed') {
-      return "That code isn't right. Check the email and try again.";
+      return 'That code is not right. Check the email and try again.';
     }
     if (first?.code === 'verification_expired') {
       return 'That code expired. Tap Resend code for a new one.';
@@ -50,8 +50,7 @@ function clerkErrorMessage(err: unknown, fallback: string): string {
 }
 
 export default function SignInScreen() {
-  const scheme = useColorScheme();
-  const c = scheme === 'dark' ? colors.dark : colors.light;
+  const c = useTheme();
   const styles = useMemo(() => makeIndexStyles(c), [c]);
 
   const { checking } = useAuthScreenRedirect('index');
@@ -150,7 +149,7 @@ export default function SignInScreen() {
         return;
       }
 
-      const code0 = (siErr as { errors?: Array<{ code?: string }> }).errors?.[0]?.code;
+      const code0 = (siErr as { errors?: { code?: string }[] }).errors?.[0]?.code;
       if (code0 === 'form_identifier_not_found') {
         const { error: suCreateErr } = await signUp.create({ emailAddress: trimmed });
         if (suCreateErr) {
@@ -189,7 +188,9 @@ export default function SignInScreen() {
       if (authMode === 'signIn') {
         const { error: vErr } = await signIn.emailCode.verifyCode({ code: trimmedCode });
         if (vErr) {
-          setError(clerkErrorMessage(vErr, "That code isn't right. Check the email and try again."));
+          setError(
+            clerkErrorMessage(vErr, 'That code is not right. Check the email and try again.')
+          );
           return;
         }
         if (signIn.status === 'complete') {
@@ -200,7 +201,9 @@ export default function SignInScreen() {
       } else {
         const { error: vErr } = await signUp.verifications.verifyEmailCode({ code: trimmedCode });
         if (vErr) {
-          setError(clerkErrorMessage(vErr, "That code isn't right. Check the email and try again."));
+          setError(
+            clerkErrorMessage(vErr, 'That code is not right. Check the email and try again.')
+          );
           return;
         }
         if (signUp.status === 'complete') {
@@ -210,7 +213,9 @@ export default function SignInScreen() {
         }
       }
     } catch (err) {
-      setError(clerkErrorMessage(err, "That code isn't right. Check the email and try again."));
+      setError(
+        clerkErrorMessage(err, 'That code is not right. Check the email and try again.')
+      );
     } finally {
       setLoadingEmail(false);
     }
@@ -218,8 +223,19 @@ export default function SignInScreen() {
 
   if (checking) {
     return (
-      <SafeAreaView style={[styles.safe, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator color={c.primary} />
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.scroll}>
+          <View style={styles.container}>
+            <Card tone="structure">
+              <Skeleton width="40%" height={32} />
+              <Skeleton width="75%" height={18} />
+            </Card>
+            <Card>
+              <Skeleton width="100%" height={48} />
+              <Skeleton width="100%" height={48} />
+            </Card>
+          </View>
+        </View>
       </SafeAreaView>
     );
   }
@@ -235,31 +251,22 @@ export default function SignInScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.container}>
-            <View style={styles.header}>
+            <View style={styles.headerCard}>
               <Text style={styles.brand}>Hisaab</Text>
               <Text style={styles.subtitle}>
                 Split bills with friends. Pay back with UPI.
               </Text>
             </View>
 
-            <View style={styles.card}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.primaryButton,
-                  pressed && styles.primaryButtonPressed,
-                  busy && styles.disabled,
-                ]}
-                onPress={handleGoogle}
+            <Card>
+              <Button
+                label="Continue with Google"
+                variant="primary"
+                loading={loadingGoogle}
                 disabled={busy}
-                accessibilityRole="button"
-                accessibilityLabel="Continue with Google"
-              >
-                {loadingGoogle ? (
-                  <ActivityIndicator color={c.onPrimary} />
-                ) : (
-                  <Text style={styles.primaryButtonText}>Continue with Google</Text>
-                )}
-              </Pressable>
+                onPress={() => void handleGoogle()}
+                fullWidth
+              />
 
               <View style={styles.dividerRow}>
                 <View style={styles.dividerLine} />
@@ -269,99 +276,62 @@ export default function SignInScreen() {
 
               {emailStep === 'email' ? (
                 <>
-                  <View style={styles.fieldGroup}>
-                    <Text style={styles.label}>Email</Text>
-                    <TextInput
-                      style={[styles.input, error ? styles.inputError : null]}
-                      value={email}
-                      onChangeText={(t) => {
-                        setEmail(t);
-                        if (error) setError(null);
-                      }}
-                      placeholder="you@example.com"
-                      placeholderTextColor={c.textFaint}
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      autoComplete="email"
-                      editable={!busy}
-                      returnKeyType="done"
-                      onSubmitEditing={() => void sendEmailCode(false)}
-                    />
-                    {error ? (
-                      <Text style={styles.errorText} accessibilityLiveRegion="polite">
-                        {error}
-                      </Text>
-                    ) : (
-                      <Text style={styles.helper}>
-                        We will send a 6-digit code. No password needed.
-                      </Text>
-                    )}
-                  </View>
+                  <TextField
+                    label="Email"
+                    value={email}
+                    onChangeText={(t) => {
+                      setEmail(t);
+                      if (error) setError(null);
+                    }}
+                    placeholder="you@example.com"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="email"
+                    editable={!busy}
+                    returnKeyType="done"
+                    onSubmitEditing={() => void sendEmailCode(false)}
+                    error={error}
+                    helper={error ? undefined : 'We will send a 6-digit code. No password needed.'}
+                  />
 
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.secondaryButton,
-                      pressed && styles.secondaryButtonPressed,
-                      (busy || !email.trim()) && styles.disabled,
-                    ]}
-                    onPress={() => void sendEmailCode(false)}
+                  <Button
+                    label="Send code"
+                    variant="secondary"
+                    loading={loadingEmail}
                     disabled={busy || !email.trim()}
-                    accessibilityRole="button"
-                    accessibilityLabel="Send code"
-                  >
-                    {loadingEmail ? (
-                      <ActivityIndicator color={c.text} />
-                    ) : (
-                      <Text style={styles.secondaryButtonText}>Send code</Text>
-                    )}
-                  </Pressable>
+                    onPress={() => void sendEmailCode(false)}
+                    fullWidth
+                  />
                 </>
               ) : (
                 <>
-                  <View style={styles.fieldGroup}>
-                    <Text style={styles.label}>6-digit code</Text>
-                    <Text style={styles.helper}>Sent to {email.trim().toLowerCase()}</Text>
-                    <TextInput
-                      style={[styles.input, error ? styles.inputError : null]}
-                      value={code}
-                      onChangeText={(t) => {
-                        setCode(t.replace(/\D/g, '').slice(0, 6));
-                        if (error) setError(null);
-                      }}
-                      placeholder="123456"
-                      placeholderTextColor={c.textFaint}
-                      keyboardType="number-pad"
-                      maxLength={6}
-                      autoComplete="one-time-code"
-                      editable={!busy}
-                      returnKeyType="done"
-                      onSubmitEditing={() => void verifyCode()}
-                    />
-                    {error ? (
-                      <Text style={styles.errorText} accessibilityLiveRegion="polite">
-                        {error}
-                      </Text>
-                    ) : null}
-                  </View>
+                  <TextField
+                    label="6-digit code"
+                    value={code}
+                    onChangeText={(t) => {
+                      setCode(t.replace(/\D/g, '').slice(0, 6));
+                      if (error) setError(null);
+                    }}
+                    placeholder="123456"
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    autoComplete="one-time-code"
+                    editable={!busy}
+                    returnKeyType="done"
+                    onSubmitEditing={() => void verifyCode()}
+                    helper={`Sent to ${email.trim().toLowerCase()}`}
+                    error={error}
+                  />
 
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.primaryButton,
-                      pressed && styles.primaryButtonPressed,
-                      (busy || code.length < 6) && styles.disabled,
-                    ]}
-                    onPress={() => void verifyCode()}
+                  <Button
+                    label="Verify code"
+                    variant="primary"
+                    loading={loadingEmail}
                     disabled={busy || code.length < 6}
-                    accessibilityRole="button"
-                    accessibilityLabel="Verify code"
-                  >
-                    {loadingEmail ? (
-                      <ActivityIndicator color={c.onPrimary} />
-                    ) : (
-                      <Text style={styles.primaryButtonText}>Verify code</Text>
-                    )}
-                  </Pressable>
+                    onPress={() => void verifyCode()}
+                    fullWidth
+                  />
 
                   <View style={styles.linkRow}>
                     <Pressable
@@ -369,9 +339,7 @@ export default function SignInScreen() {
                       onPress={() => void sendEmailCode(true)}
                       disabled={busy || cooldown > 0}
                     >
-                      <Text
-                        style={cooldown > 0 ? styles.linkTextMuted : styles.linkText}
-                      >
+                      <Text style={cooldown > 0 ? styles.linkTextMuted : styles.linkText}>
                         {cooldown > 0 ? `Resend code (${cooldown}s)` : 'Resend code'}
                       </Text>
                     </Pressable>
@@ -392,7 +360,7 @@ export default function SignInScreen() {
                 </>
               )}
               <View nativeID="clerk-captcha" />
-            </View>
+            </Card>
 
             <Text style={styles.footerNote}>
               For you and your friends. Not on the Play Store or App Store.

@@ -1,9 +1,13 @@
-import { StyleSheet } from 'react-native';
-import { radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { Platform, StyleSheet } from 'react-native';
+import { radius, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
 
 export function makePayStyles(c: ThemeColors) {
   return StyleSheet.create({
     safe: {
+      flex: 1,
+      backgroundColor: c.structure,
+    },
+    bodyWrap: {
       flex: 1,
       backgroundColor: c.bg,
     },
@@ -13,57 +17,25 @@ export function makePayStyles(c: ThemeColors) {
       maxWidth: 560,
       alignSelf: 'center',
     },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
-      backgroundColor: c.surface,
-      gap: spacing.sm,
-      minHeight: 56,
-    },
-    backBtn: {
-      minHeight: 48,
-      minWidth: 48,
-      justifyContent: 'center',
-    },
-    backText: {
-      ...typography.label,
-      color: c.primary,
-    },
-    headerTitle: {
-      ...typography.title,
-      color: c.text,
-    },
     scroll: {
       padding: spacing.lg,
       gap: spacing.lg,
       paddingBottom: spacing.xxxl,
     },
     amountCard: {
-      backgroundColor: c.surface,
-      borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      padding: spacing.xl,
       alignItems: 'center',
       gap: spacing.sm,
+      paddingVertical: spacing.xl,
     },
-    amountBig: {
-      ...typography.display,
-      color: c.text,
-      fontVariant: ['tabular-nums'],
-    },
-    changeLink: {
-      ...typography.label,
-      color: c.primary,
+    amountEyebrow: {
+      ...typography.caption,
+      color: c.textMuted,
     },
     amountEditRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.xs,
+      justifyContent: 'center',
+      gap: 4,
     },
     rupeePrefix: {
       ...typography.display,
@@ -71,20 +43,41 @@ export function makePayStyles(c: ThemeColors) {
     },
     amountInput: {
       ...typography.display,
+      ...tabularNums,
       color: c.text,
-      minWidth: 120,
-      textAlign: 'center',
       borderBottomWidth: 1,
       borderBottomColor: c.primary,
-      fontVariant: ['tabular-nums'],
+      paddingVertical: 2,
+      textAlign: 'left',
+      ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}),
     },
-    card: {
-      backgroundColor: c.surface,
-      borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      padding: spacing.lg,
+    amountLinksRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
       gap: spacing.md,
+    },
+    linkBtn: {
+      minHeight: 40,
+      paddingHorizontal: spacing.sm,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    linkText: {
+      ...typography.label,
+      color: c.primary,
+    },
+
+    // Single Payee block
+    payeeTopRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    payeeTextCol: {
+      flex: 1,
+      minWidth: 0,
+      gap: 2,
     },
     payeeName: {
       ...typography.heading,
@@ -94,42 +87,19 @@ export function makePayStyles(c: ThemeColors) {
       ...typography.body,
       color: c.textMuted,
     },
+    payeeBankName: {
+      ...typography.caption,
+      color: c.textMuted,
+    },
     checkNameNote: {
       ...typography.caption,
       color: c.textMuted,
-      backgroundColor: c.surfaceAlt,
+      backgroundColor: c.structure,
       padding: spacing.sm,
       borderRadius: radius.input,
     },
-    primaryButton: {
-      backgroundColor: c.primary,
-      borderRadius: radius.button,
-      height: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
-    },
-    primaryButtonPressed: {
-      backgroundColor: c.primaryPressed,
-    },
-    primaryButtonText: {
-      ...typography.label,
-      color: c.onPrimary,
-    },
-    secondaryButton: {
-      backgroundColor: c.surface,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.border,
-      height: 48,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
-    },
-    secondaryButtonText: {
-      ...typography.label,
-      color: c.text,
-    },
+
+    // UPI actions
     appsGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -138,27 +108,43 @@ export function makePayStyles(c: ThemeColors) {
     appBtn: {
       width: '48%',
       flexGrow: 1,
-      height: 48,
+      minHeight: 48,
       borderRadius: radius.button,
       borderWidth: 1,
       borderColor: c.border,
       backgroundColor: c.surfaceAlt,
       alignItems: 'center',
       justifyContent: 'center',
+      paddingHorizontal: spacing.md,
+    },
+    appBtnPressed: {
+      backgroundColor: c.structure,
     },
     appBtnText: {
       ...typography.label,
       color: c.text,
     },
+    disabled: {
+      opacity: 0.45,
+    },
+
+    // QR and copy
     qrWrap: {
       alignItems: 'center',
-      gap: spacing.sm,
+      gap: spacing.md,
     },
     qrBox: {
       backgroundColor: c.qrBg,
-      padding: 16,
+      padding: spacing.lg,
       borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: c.border,
     },
+    qrActions: {
+      width: '100%',
+      gap: spacing.sm,
+    },
+
     helper: {
       ...typography.caption,
       color: c.textMuted,
@@ -169,20 +155,23 @@ export function makePayStyles(c: ThemeColors) {
       color: c.danger,
       textAlign: 'center',
     },
-    toast: {
-      ...typography.caption,
-      color: c.positive,
-      textAlign: 'center',
-    },
-    disabled: {
-      opacity: 0.4,
+    toastOverlay: {
+      position: 'absolute',
+      bottom: spacing.xl,
+      left: 0,
+      right: 0,
+      alignItems: 'center',
+      pointerEvents: 'none',
     },
     centerBox: {
       flex: 1,
       justifyContent: 'center',
-      alignItems: 'center',
-      padding: spacing.xl,
+      padding: spacing.lg,
       gap: spacing.md,
+    },
+    skeletonWrap: {
+      padding: spacing.lg,
+      gap: spacing.lg,
     },
   });
 }

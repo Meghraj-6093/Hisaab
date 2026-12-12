@@ -5,6 +5,10 @@ export function makeRoomStyles(c: ThemeColors) {
   return StyleSheet.create({
     safe: {
       flex: 1,
+      backgroundColor: c.structure,
+    },
+    bodyWrap: {
+      flex: 1,
       backgroundColor: c.bg,
     },
     wrapper: {
@@ -13,71 +17,78 @@ export function makeRoomStyles(c: ThemeColors) {
       maxWidth: 560,
       alignSelf: 'center',
     },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
+    balanceStripOuter: {
+      width: '100%',
+      backgroundColor: c.structure,
       borderBottomWidth: 1,
       borderBottomColor: c.border,
-      backgroundColor: c.surface,
-      gap: spacing.sm,
-      minHeight: 60,
-    },
-    headerBtn: {
-      minHeight: 48,
-      minWidth: 48,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingHorizontal: spacing.xs,
-    },
-    headerBtnText: {
-      ...typography.label,
-      color: c.primary,
-    },
-    headerCenter: {
-      flex: 1,
-      gap: 1,
-    },
-    headerTitle: {
-      ...typography.heading,
-      color: c.text,
-    },
-    headerSub: {
-      ...typography.caption,
-      color: c.textMuted,
     },
     balanceStrip: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      flexWrap: 'wrap',
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.sm,
-      backgroundColor: c.surface,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
-      minHeight: 44,
+      gap: spacing.sm,
+      minHeight: 48,
     },
-    balanceTextPositive: {
+    balanceLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      flexWrap: 'wrap',
+      flexShrink: 1,
+    },
+    balanceWordsPositive: {
       ...typography.label,
       color: c.positive,
-      fontVariant: ['tabular-nums'],
     },
-    balanceTextNegative: {
+    balanceWordsNegative: {
       ...typography.label,
       color: c.negative,
-      fontVariant: ['tabular-nums'],
     },
-    balanceTextSettled: {
+    balanceWordsSettled: {
       ...typography.label,
       color: c.textMuted,
     },
+    balanceAction: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 2,
+      flexShrink: 0,
+    },
     balanceLink: {
-      ...typography.caption,
+      ...typography.label,
       color: c.primary,
     },
+    pendingBanner: {
+      width: '100%',
+      backgroundColor: c.surfaceAlt,
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+    },
+    pendingInner: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+      minHeight: 48,
+    },
+    pendingText: {
+      ...typography.caption,
+      color: c.warning,
+      flex: 1,
+    },
     listContent: {
-      paddingHorizontal: spacing.md,
+      paddingHorizontal: spacing.lg,
       paddingVertical: spacing.md,
       gap: spacing.xs,
       flexGrow: 1,
@@ -87,7 +98,7 @@ export function makeRoomStyles(c: ThemeColors) {
       marginVertical: spacing.sm,
     },
     dayPill: {
-      backgroundColor: c.surfaceAlt,
+      backgroundColor: c.structure,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.xs,
       borderRadius: radius.full,
@@ -102,7 +113,7 @@ export function makeRoomStyles(c: ThemeColors) {
       paddingHorizontal: spacing.md,
     },
     systemPill: {
-      backgroundColor: c.surfaceAlt,
+      backgroundColor: c.structure,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.xs,
       borderRadius: radius.card,
@@ -173,13 +184,27 @@ export function makeRoomStyles(c: ThemeColors) {
       marginTop: 2,
       marginHorizontal: spacing.xs,
     },
-    composerWrap: {
+
+    // Composer near thumb
+    composerOuter: {
+      width: '100%',
       borderTopWidth: 1,
       borderTopColor: c.border,
       backgroundColor: c.surface,
+    },
+    composerWrap: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
       gap: spacing.xs,
+    },
+    archivedNotice: {
+      minHeight: 44,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: spacing.md,
     },
     counterText: {
       ...typography.caption,
@@ -191,86 +216,83 @@ export function makeRoomStyles(c: ThemeColors) {
       alignItems: 'flex-end',
       gap: spacing.sm,
     },
+    addBillBtn: {
+      minHeight: 48,
+      borderRadius: radius.button,
+      backgroundColor: c.primary,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: spacing.md,
+      gap: spacing.xs,
+    },
+    addBillBtnPressed: {
+      backgroundColor: c.primaryPressed,
+    },
+    addBillBtnText: {
+      ...typography.label,
+      color: c.onPrimary,
+    },
     input: {
       flex: 1,
-      minHeight: 44,
+      minHeight: 48,
       maxHeight: 120,
       borderRadius: radius.card,
       borderWidth: 1,
       borderColor: c.border,
       backgroundColor: c.bg,
       paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
+      paddingVertical: spacing.md,
       ...typography.body,
       color: c.text,
     },
-    sendBtn: {
-      height: 44,
-      minWidth: 64,
+    sendIconBtn: {
+      width: 48,
+      height: 48,
       borderRadius: radius.button,
-      backgroundColor: c.primary,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: spacing.md,
+      backgroundColor: c.structure,
     },
-    sendBtnPressed: {
-      backgroundColor: c.primaryPressed,
+    sendIconBtnDisabled: {
+      backgroundColor: c.surfaceAlt,
+      opacity: 0.6,
     },
-    sendBtnDisabled: {
-      opacity: 0.4,
-    },
-    sendBtnText: {
-      ...typography.label,
-      color: c.onPrimary,
-    },
-    addBillBtn: {
-      height: 44,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.primary,
-      backgroundColor: c.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.md,
-    },
-    addBillBtnText: {
-      ...typography.label,
-      color: c.primary,
-    },
-    toast: {
+    toastOverlay: {
       position: 'absolute',
-      bottom: 76,
-      alignSelf: 'center',
-      backgroundColor: c.text,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs,
-      borderRadius: radius.full,
-    },
-    toastText: {
-      ...typography.caption,
-      color: c.bg,
+      bottom: 84,
+      left: 0,
+      right: 0,
+      alignItems: 'center',
+      pointerEvents: 'none',
     },
     centerBox: {
       flex: 1,
       justifyContent: 'center',
-      alignItems: 'center',
-      padding: spacing.xl,
+      padding: spacing.lg,
       gap: spacing.md,
     },
-    notMemberTitle: {
-      ...typography.heading,
-      color: c.text,
-      textAlign: 'center',
+    skeletonList: {
+      padding: spacing.lg,
+      gap: spacing.md,
+      flex: 1,
     },
-    backCardBtn: {
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.border,
-      borderRadius: radius.button,
-      height: 48,
-      paddingHorizontal: spacing.xl,
-      justifyContent: 'center',
-      alignItems: 'center',
+    skeletonBubbleLeft: {
+      alignSelf: 'flex-start',
+      width: '72%',
+      gap: spacing.xs,
+    },
+    skeletonBubbleRight: {
+      alignSelf: 'flex-end',
+      width: '68%',
+      gap: spacing.xs,
+    },
+    errorCard: {
+      gap: spacing.md,
+    },
+    errorText: {
+      ...typography.body,
+      color: c.danger,
     },
   });
 }

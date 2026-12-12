@@ -1,17 +1,11 @@
+import { Banknote, Smartphone } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Button } from '@/components/ui';
 import { dbErrorText } from '@/lib/errors';
 import { formatINR } from '@/lib/money';
 import { useCancelPayment, useConfirmPayment } from '@/lib/mutations';
-import { colors, radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, tabularNums, typography, useTheme, type ThemeColors } from '@/styles/theme';
 import type { Payment } from '@/types/db';
 
 type Props = {
@@ -28,7 +22,7 @@ function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     wrap: {
       marginVertical: spacing.xs,
-      maxWidth: '86%',
+      maxWidth: '88%',
     },
     wrapFull: {
       maxWidth: '100%',
@@ -57,6 +51,12 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: spacing.sm,
+      flexWrap: 'wrap',
+    },
+    methodRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
     },
     methodText: {
       ...typography.caption,
@@ -66,7 +66,7 @@ function makeStyles(c: ThemeColors) {
       paddingHorizontal: 8,
       paddingVertical: 3,
       borderRadius: radius.full,
-      backgroundColor: c.surfaceAlt,
+      backgroundColor: c.structure,
     },
     chipPending: {
       ...typography.micro,
@@ -86,41 +86,16 @@ function makeStyles(c: ThemeColors) {
     },
     title: {
       ...typography.bodyStrong,
+      ...tabularNums,
       color: c.text,
-      fontVariant: ['tabular-nums'],
     },
     actionsRow: {
       flexDirection: 'row',
       gap: spacing.sm,
       marginTop: 2,
     },
-    gotItBtn: {
+    actionSlot: {
       flex: 1,
-      height: 40,
-      borderRadius: radius.button,
-      backgroundColor: c.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.md,
-    },
-    gotItText: {
-      ...typography.label,
-      color: c.onPrimary,
-    },
-    secondaryBtn: {
-      flex: 1,
-      height: 40,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.md,
-    },
-    secondaryText: {
-      ...typography.label,
-      color: c.text,
     },
     errorText: {
       ...typography.caption,
@@ -133,11 +108,20 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center',
       padding: spacing.lg,
     },
+    dialogBackdrop: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    },
     dialogCard: {
       width: '100%',
       maxWidth: 420,
       backgroundColor: c.surface,
       borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: c.border,
       padding: spacing.xl,
       gap: spacing.lg,
     },
@@ -153,18 +137,6 @@ function makeStyles(c: ThemeColors) {
       flexDirection: 'row',
       gap: spacing.md,
     },
-    dialogDangerBtn: {
-      flex: 1,
-      height: 48,
-      borderRadius: radius.button,
-      backgroundColor: c.danger,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    dialogDangerText: {
-      ...typography.label,
-      color: c.onDanger,
-    },
   });
 }
 
@@ -177,8 +149,7 @@ export function PaymentCard({
   mine = false,
   fullWidth = false,
 }: Props) {
-  const scheme = useColorScheme();
-  const c = scheme === 'dark' ? colors.dark : colors.light;
+  const c = useTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
 
   const confirmPayment = useConfirmPayment(payment?.room_id ?? '');
@@ -258,6 +229,8 @@ export function PaymentCard({
     }
   }
 
+  const MethodIcon = payment.method === 'cash' ? Banknote : Smartphone;
+
   return (
     <View
       style={[
@@ -267,9 +240,12 @@ export function PaymentCard({
     >
       <View style={[styles.card, mine && !fullWidth && styles.cardMine]}>
         <View style={styles.topRow}>
-          <Text style={styles.methodText}>
-            {payment.method === 'cash' ? 'Cash' : 'UPI'}
-          </Text>
+          <View style={styles.methodRow}>
+            <MethodIcon size={16} strokeWidth={2} color={c.textMuted} />
+            <Text style={styles.methodText}>
+              {payment.method === 'cash' ? 'Cash' : 'UPI'}
+            </Text>
+          </View>
           <View style={styles.chip}>
             <Text style={statusStyle}>{statusText}</Text>
           </View>
@@ -285,36 +261,39 @@ export function PaymentCard({
 
         {isPending && isReceiver ? (
           <View style={styles.actionsRow}>
-            <Pressable
-              style={styles.secondaryBtn}
-              onPress={() => setConfirmDialog('reject')}
-              disabled={busy}
-            >
-              <Text style={styles.secondaryText}>Not received</Text>
-            </Pressable>
-            <Pressable
-              style={styles.gotItBtn}
-              onPress={() => void handleGotIt()}
-              disabled={busy}
-            >
-              {confirmPayment.isPending ? (
-                <ActivityIndicator color={c.onPrimary} />
-              ) : (
-                <Text style={styles.gotItText}>Got it</Text>
-              )}
-            </Pressable>
+            <View style={styles.actionSlot}>
+              <Button
+                label="Not received"
+                variant="secondary"
+                disabled={busy}
+                onPress={() => setConfirmDialog('reject')}
+                fullWidth
+              />
+            </View>
+            <View style={styles.actionSlot}>
+              <Button
+                label="Got it"
+                variant="primary"
+                loading={confirmPayment.isPending}
+                disabled={busy}
+                onPress={() => void handleGotIt()}
+                fullWidth
+              />
+            </View>
           </View>
         ) : null}
 
         {isPending && isPayer ? (
           <View style={styles.actionsRow}>
-            <Pressable
-              style={styles.secondaryBtn}
-              onPress={() => setConfirmDialog('cancel')}
-              disabled={busy}
-            >
-              <Text style={styles.secondaryText}>Cancel</Text>
-            </Pressable>
+            <View style={styles.actionSlot}>
+              <Button
+                label="Cancel payment"
+                variant="secondary"
+                disabled={busy}
+                onPress={() => setConfirmDialog('cancel')}
+                fullWidth
+              />
+            </View>
           </View>
         ) : null}
       </View>
@@ -326,6 +305,10 @@ export function PaymentCard({
         onRequestClose={() => setConfirmDialog(null)}
       >
         <View style={styles.dialogOverlay}>
+          <Pressable
+            style={styles.dialogBackdrop}
+            onPress={() => setConfirmDialog(null)}
+          />
           <View style={styles.dialogCard}>
             <Text style={styles.dialogTitle}>
               {confirmDialog === 'reject'
@@ -338,26 +321,25 @@ export function PaymentCard({
                 : `This marks your ${amtText} payment to ${toName} as cancelled.`}
             </Text>
             <View style={styles.dialogBtns}>
-              <Pressable
-                style={[styles.secondaryBtn, { height: 48 }]}
-                onPress={() => setConfirmDialog(null)}
-                disabled={busy}
-              >
-                <Text style={styles.secondaryText}>Keep</Text>
-              </Pressable>
-              <Pressable
-                style={styles.dialogDangerBtn}
-                onPress={() => void handleConfirmDialog()}
-                disabled={busy}
-              >
-                {busy ? (
-                  <ActivityIndicator color={c.onDanger} />
-                ) : (
-                  <Text style={styles.dialogDangerText}>
-                    {confirmDialog === 'reject' ? 'Not received' : 'Cancel payment'}
-                  </Text>
-                )}
-              </Pressable>
+              <View style={styles.actionSlot}>
+                <Button
+                  label="Keep"
+                  variant="secondary"
+                  disabled={busy}
+                  onPress={() => setConfirmDialog(null)}
+                  fullWidth
+                />
+              </View>
+              <View style={styles.actionSlot}>
+                <Button
+                  label={confirmDialog === 'reject' ? 'Not received' : 'Cancel payment'}
+                  variant="dangerSolid"
+                  loading={busy}
+                  disabled={busy}
+                  onPress={() => void handleConfirmDialog()}
+                  fullWidth
+                />
+              </View>
             </View>
           </View>
         </View>

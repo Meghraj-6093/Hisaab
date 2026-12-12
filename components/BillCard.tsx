@@ -1,19 +1,33 @@
-import { useMemo } from 'react';
-import { Pressable, type StyleProp, StyleSheet, Text, type TextStyle, useColorScheme, View } from 'react-native';
+import {
+  Bed,
+  Car,
+  Home,
+  PartyPopper,
+  ShoppingBag,
+  ShoppingBasket,
+  Tag,
+  Utensils,
+  Zap,
+} from 'lucide-react-native';
+import type { ComponentType } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Money } from '@/components/ui';
 import { formatINR } from '@/lib/money';
-import { colors, radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { fonts, radius, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
 import type { Expense, ExpenseCategory } from '@/types/db';
 
-const CATEGORY_META: Record<ExpenseCategory, { icon: string; label: string }> = {
-  food: { icon: '🍽️', label: 'Food' },
-  travel: { icon: '🚗', label: 'Travel' },
-  stay: { icon: '🛏️', label: 'Stay' },
-  rent: { icon: '🏠', label: 'Rent' },
-  utilities: { icon: '⚡', label: 'Bills & utilities' },
-  groceries: { icon: '🧺', label: 'Groceries' },
-  shopping: { icon: '🛍️', label: 'Shopping' },
-  fun: { icon: '🎉', label: 'Fun' },
-  other: { icon: '🏷️', label: 'Other' },
+type IconComponent = ComponentType<{ size?: number; strokeWidth?: number; color?: string }>;
+
+const CATEGORY_META: Record<ExpenseCategory, { Icon: IconComponent; label: string }> = {
+  food: { Icon: Utensils, label: 'Food' },
+  travel: { Icon: Car, label: 'Travel' },
+  stay: { Icon: Bed, label: 'Stay' },
+  rent: { Icon: Home, label: 'Rent' },
+  utilities: { Icon: Zap, label: 'Bills & utilities' },
+  groceries: { Icon: ShoppingBasket, label: 'Groceries' },
+  shopping: { Icon: ShoppingBag, label: 'Shopping' },
+  fun: { Icon: PartyPopper, label: 'Fun' },
+  other: { Icon: Tag, label: 'Other' },
 };
 
 type Props = {
@@ -29,7 +43,7 @@ function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     wrap: {
       marginVertical: spacing.xs,
-      maxWidth: '86%',
+      maxWidth: '88%',
     },
     wrapMine: {
       alignSelf: 'flex-end',
@@ -44,7 +58,7 @@ function makeStyles(c: ThemeColors) {
       borderColor: c.border,
       padding: spacing.md,
       gap: spacing.xs,
-      minWidth: 220,
+      minWidth: 230,
     },
     cardMine: {
       borderColor: c.primary,
@@ -61,19 +75,26 @@ function makeStyles(c: ThemeColors) {
     catRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
+      gap: spacing.xs,
+      flexShrink: 1,
     },
     catText: {
       ...typography.caption,
       color: c.textMuted,
     },
-    editedTag: {
+    tagsRow: {
+      flexDirection: 'row',
+      gap: spacing.xs,
+      alignItems: 'center',
+    },
+    tag: {
       ...typography.micro,
       color: c.textMuted,
-      backgroundColor: c.surfaceAlt,
+      backgroundColor: c.structure,
       paddingHorizontal: 6,
       paddingVertical: 2,
       borderRadius: 4,
+      overflow: 'hidden',
     },
     title: {
       ...typography.heading,
@@ -87,28 +108,36 @@ function makeStyles(c: ThemeColors) {
       flexDirection: 'row',
       alignItems: 'baseline',
       justifyContent: 'space-between',
-      gap: spacing.md,
-    },
-    total: {
-      ...typography.title,
-      color: c.text,
-      fontVariant: ['tabular-nums'],
+      flexWrap: 'wrap',
+      gap: spacing.sm,
     },
     paidBy: {
       ...typography.caption,
       color: c.textMuted,
+      flexShrink: 1,
     },
-    myLinePositive: {
+    shareRow: {
+      marginTop: 2,
+      paddingTop: spacing.xs,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: spacing.xs,
+    },
+    shareLabelPositive: {
       ...typography.label,
+      fontFamily: fonts.semibold,
       color: c.positive,
-      fontVariant: ['tabular-nums'],
     },
-    myLineOwe: {
+    shareLabelNegative: {
       ...typography.label,
+      fontFamily: fonts.semibold,
       color: c.negative,
-      fontVariant: ['tabular-nums'],
     },
-    myLineMuted: {
+    mutedLine: {
       ...typography.caption,
       color: c.textMuted,
     },
@@ -123,16 +152,22 @@ export function BillCard({
   mine,
   onPress,
 }: Props) {
-  const scheme = useColorScheme();
-  const c = scheme === 'dark' ? colors.dark : colors.light;
-  const styles = useMemo(() => makeStyles(c), [c]);
+  const c = useTheme();
+  const styles = makeStyles(c);
 
   if (!expense) {
     return (
       <View style={[styles.wrap, mine ? styles.wrapMine : styles.wrapOther]}>
-        <Pressable style={[styles.card, mine && styles.cardMine]} onPress={onPress}>
+        <Pressable
+          style={[
+            styles.card,
+            mine && styles.cardMine,
+            Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+          ]}
+          onPress={onPress}
+        >
           <Text style={styles.title}>{fallbackTitle}</Text>
-          <Text style={styles.myLineMuted}>Loading bill…</Text>
+          <Text style={styles.mutedLine}>Loading bill…</Text>
         </Pressable>
       </View>
     );
@@ -143,29 +178,22 @@ export function BillCard({
     !deleted &&
     new Date(expense.updated_at).getTime() - new Date(expense.created_at).getTime() > 1000;
   const cat = CATEGORY_META[expense.category] ?? CATEGORY_META.other;
+  const CategoryIcon = cat.Icon;
   const shares = expense.expense_shares ?? [];
   const myShareRow = shares.find((s) => s.user_id === myUserId);
   const myShare = myShareRow ? Number(myShareRow.share_paise) : 0;
   const iPaid = expense.paid_by === myUserId;
 
-  let myLineText = 'Not in this bill';
-  let myLineStyle: StyleProp<TextStyle> = styles.myLineMuted;
-
+  const lent = iPaid ? expense.amount_paise - myShare : 0;
+  let accessibilitySummary = 'Not in this bill';
   if (deleted) {
-    myLineText = 'Bill deleted';
-    myLineStyle = styles.myLineMuted;
+    accessibilitySummary = 'Bill deleted';
+  } else if (iPaid && lent > 0) {
+    accessibilitySummary = `You lent ${formatINR(lent)}`;
   } else if (iPaid) {
-    const lent = expense.amount_paise - myShare;
-    if (lent > 0) {
-      myLineText = `You lent ${formatINR(lent)}`;
-      myLineStyle = styles.myLinePositive;
-    } else {
-      myLineText = 'Paid for yourself';
-      myLineStyle = styles.myLineMuted;
-    }
+    accessibilitySummary = 'Paid for yourself';
   } else if (myShare > 0) {
-    myLineText = `Your share ${formatINR(myShare)}`;
-    myLineStyle = styles.myLineOwe;
+    accessibilitySummary = `Your share ${formatINR(myShare)}`;
   }
 
   return (
@@ -175,19 +203,24 @@ export function BillCard({
           styles.card,
           mine && styles.cardMine,
           pressed && styles.cardPressed,
+          Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
         ]}
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`Bill, ${expense.title}, ${formatINR(expense.amount_paise)}, Paid by ${iPaid ? 'you' : payerName}, ${myLineText}`}
+        accessibilityLabel={`Bill, ${expense.title}, ${formatINR(expense.amount_paise)}, Paid by ${
+          iPaid ? 'you' : payerName
+        }, ${accessibilitySummary}`}
       >
         <View style={styles.topRow}>
           <View style={styles.catRow}>
-            <Text>{cat.icon}</Text>
-            <Text style={styles.catText}>{cat.label}</Text>
+            <CategoryIcon size={16} strokeWidth={2} color={c.textMuted} />
+            <Text style={styles.catText} numberOfLines={1}>
+              {cat.label}
+            </Text>
           </View>
-          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-            {expense.recurring_bill_id ? <Text style={styles.editedTag}>Monthly</Text> : null}
-            {edited ? <Text style={styles.editedTag}>Edited</Text> : null}
+          <View style={styles.tagsRow}>
+            {expense.recurring_bill_id ? <Text style={styles.tag}>Monthly</Text> : null}
+            {edited ? <Text style={styles.tag}>Edited</Text> : null}
           </View>
         </View>
 
@@ -197,12 +230,32 @@ export function BillCard({
 
         {!deleted ? (
           <View style={styles.totalRow}>
-            <Text style={styles.total}>{formatINR(expense.amount_paise)}</Text>
-            <Text style={styles.paidBy}>Paid by {iPaid ? 'you' : payerName}</Text>
+            <Money paise={expense.amount_paise} tone="neutral" size="title" />
+            <Text style={styles.paidBy} numberOfLines={1}>
+              Paid by {iPaid ? 'you' : payerName}
+            </Text>
           </View>
         ) : null}
 
-        <Text style={myLineStyle}>{myLineText}</Text>
+        <View style={styles.shareRow}>
+          {deleted ? (
+            <Text style={styles.mutedLine}>Bill deleted</Text>
+          ) : iPaid && lent > 0 ? (
+            <>
+              <Text style={styles.shareLabelPositive}>You lent</Text>
+              <Money paise={lent} tone="positive" direction="getBack" size="label" />
+            </>
+          ) : iPaid ? (
+            <Text style={styles.mutedLine}>Paid for yourself</Text>
+          ) : myShare > 0 ? (
+            <>
+              <Text style={styles.shareLabelNegative}>Your share</Text>
+              <Money paise={myShare} tone="negative" direction="owe" size="label" />
+            </>
+          ) : (
+            <Text style={styles.mutedLine}>Not in this bill</Text>
+          )}
+        </View>
       </Pressable>
     </View>
   );

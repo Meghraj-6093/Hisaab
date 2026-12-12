@@ -1,6 +1,6 @@
 import { useAuth } from '@clerk/expo';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -332,15 +332,12 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
     }
   }
 
-  useEffect(() => {
-    if (room) {
-      setNameInput(room.name);
-      setEmojiInput(room.emoji);
-    }
+  function handleClose() {
     setEditing(false);
     setError(null);
     setNotice(null);
-  }, [room, open]);
+    onClose();
+  }
 
   if (!room) return null;
 
@@ -402,16 +399,16 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
   }
 
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={open} transparent animationType="slide" onRequestClose={handleClose}>
       <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
+        <Pressable style={styles.backdrop} onPress={handleClose} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.headerRow}>
             <Text style={styles.title} numberOfLines={1}>
               {room.emoji} {room.name}
             </Text>
-            <Pressable style={styles.closeBtn} onPress={onClose}>
+            <Pressable style={styles.closeBtn} onPress={handleClose}>
               <Text style={styles.closeText}>Close</Text>
             </Pressable>
           </View>
@@ -454,7 +451,13 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
                 <View style={styles.rowBetween}>
                   <Text style={styles.sectionTitle}>Room settings</Text>
                   {!editing ? (
-                    <Pressable onPress={() => setEditing(true)}>
+                    <Pressable
+                      onPress={() => {
+                        setNameInput(room.name);
+                        setEmojiInput(room.emoji);
+                        setEditing(true);
+                      }}
+                    >
                       <Text style={{ ...typography.label, color: c.primary }}>Rename</Text>
                     </Pressable>
                   ) : null}

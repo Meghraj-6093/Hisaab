@@ -1,43 +1,100 @@
+import { Platform, useColorScheme } from 'react-native';
+
+export const fonts = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+} as const;
+
 export const colors = {
   light: {
-    primary: '#0E7C66',
-    primaryPressed: '#0A6553',
-    onPrimary: '#FFFFFF',
-    bg: '#F7F7F5',
+    bg: '#F7F7FB',
+    structure: '#E8E7F6',
     surface: '#FFFFFF',
-    surfaceAlt: '#F0F0EC',
-    border: '#E3E3DE',
-    text: '#1A1A1A',
-    textMuted: '#5F5F5A',
-    textFaint: '#6F6F69',
-    positive: '#12805C',
-    negative: '#C2410C',
-    warning: '#B45309',
+    surfaceAlt: '#F1F0F9',
+    border: '#DEDDEC',
+    primary: '#4F46E5',
+    primaryPressed: '#4338CA',
+    onPrimary: '#FFFFFF',
+    text: '#17162B',
+    textMuted: '#55546B',
+    textFaint: '#66657A',
+    positive: '#0D7250',
+    negative: '#B93E0A',
+    warning: '#9A4A06',
     danger: '#B91C1C',
+    onDanger: '#FFFFFF',
     info: '#1D4ED8',
-    bubbleMine: '#DCF3EC',
+    bubbleMine: '#E4E2FB',
     bubbleOther: '#FFFFFF',
     overlay: 'rgba(0,0,0,0.4)',
+    qrBg: '#FFFFFF',
+    categories: {
+      food: '#C2410C',
+      travel: '#1D4ED8',
+      stay: '#6D28D9',
+      rent: '#4F46E5',
+      utilities: '#B45309',
+      groceries: '#0D7250',
+      shopping: '#BE185D',
+      fun: '#7C3AED',
+      other: '#55546B',
+    },
+    avatarPalette: [
+      '#E8E7F6',
+      '#E0E7FF',
+      '#E2F2EA',
+      '#FCE8DF',
+      '#F3E8FF',
+      '#E0F2FE',
+      '#FEF3C7',
+      '#FCE7F3',
+    ],
   },
   dark: {
-    primary: '#3FC1A5',
-    primaryPressed: '#2FA88E',
-    onPrimary: '#0B1F1A',
-    bg: '#121413',
-    surface: '#1C1F1D',
-    surfaceAlt: '#252927',
-    border: '#313633',
-    text: '#F2F2EE',
-    textMuted: '#A3A39D',
-    textFaint: '#8E8E88',
+    bg: '#101017',
+    structure: '#232236',
+    surface: '#1A1A25',
+    surfaceAlt: '#2A2940',
+    border: '#34334A',
+    primary: '#A5A0FF',
+    primaryPressed: '#8F89F5',
+    onPrimary: '#17153B',
+    text: '#F1F0F8',
+    textMuted: '#ABAAC0',
+    textFaint: '#9291A8',
     positive: '#4ADE9A',
     negative: '#FB923C',
     warning: '#FBBF24',
     danger: '#F87171',
+    onDanger: '#2A0A0A',
     info: '#93B4FF',
-    bubbleMine: '#16352E',
-    bubbleOther: '#1C1F1D',
+    bubbleMine: '#2C2A55',
+    bubbleOther: '#1A1A25',
     overlay: 'rgba(0,0,0,0.6)',
+    qrBg: '#FFFFFF',
+    categories: {
+      food: '#FB923C',
+      travel: '#93B4FF',
+      stay: '#C4B5FD',
+      rent: '#A5A0FF',
+      utilities: '#FBBF24',
+      groceries: '#4ADE9A',
+      shopping: '#F472B6',
+      fun: '#C084FC',
+      other: '#ABAAC0',
+    },
+    avatarPalette: [
+      '#232236',
+      '#2C2A55',
+      '#1C332B',
+      '#3B251E',
+      '#312445',
+      '#1D2F40',
+      '#382E1C',
+      '#3B2233',
+    ],
   },
 } as const;
 
@@ -63,14 +120,86 @@ export const radius = {
 } as const;
 
 export const typography = {
-  display: { fontSize: 34, lineHeight: 40, fontWeight: '700' as const },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '700' as const },
-  heading: { fontSize: 17, lineHeight: 22, fontWeight: '600' as const },
-  body: { fontSize: 16, lineHeight: 22, fontWeight: '400' as const },
-  bodyStrong: { fontSize: 16, lineHeight: 22, fontWeight: '600' as const },
-  label: { fontSize: 14, lineHeight: 18, fontWeight: '500' as const },
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' as const },
-  micro: { fontSize: 11, lineHeight: 14, fontWeight: '600' as const },
+  display: {
+    fontSize: 34,
+    lineHeight: 40,
+    fontWeight: '700' as const,
+    fontFamily: fonts.bold,
+  },
+  title: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '700' as const,
+    fontFamily: fonts.bold,
+  },
+  heading: {
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '600' as const,
+    fontFamily: fonts.semibold,
+  },
+  body: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '400' as const,
+    fontFamily: fonts.regular,
+  },
+  bodyStrong: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600' as const,
+    fontFamily: fonts.semibold,
+  },
+  label: {
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '500' as const,
+    fontFamily: fonts.medium,
+  },
+  caption: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '400' as const,
+    fontFamily: fonts.regular,
+  },
+  micro: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '600' as const,
+    fontFamily: fonts.semibold,
+  },
+} as const;
+
+export const tabularNums = {
+  fontVariant: ['tabular-nums'] as ('tabular-nums')[],
+};
+
+export const shadows = {
+  floating: Platform.select({
+    android: { elevation: 6 },
+    web: { boxShadow: '0 4px 16px rgba(0, 0, 0, 0.12)' } as object,
+    default: {
+      shadowColor: '#000',
+      shadowOpacity: 0.12,
+      shadowRadius: 16,
+      shadowOffset: { width: 0, height: 4 },
+    },
+  }),
+  sheet: Platform.select({
+    android: { elevation: 6 },
+    web: { boxShadow: '0 -4px 16px rgba(0, 0, 0, 0.12)' } as object,
+    default: {
+      shadowColor: '#000',
+      shadowOpacity: 0.12,
+      shadowRadius: 16,
+      shadowOffset: { width: 0, height: -4 },
+    },
+  }),
 } as const;
 
 export type ThemeColors = (typeof colors)['light'] | (typeof colors)['dark'];
+
+export function useTheme(): ThemeColors {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  return colors[scheme];
+}

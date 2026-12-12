@@ -31,23 +31,25 @@ Every text and background pair below passes WCAG AA contrast (4.5:1 for body tex
 
 | Token | Light | Dark | Used for |
 | --- | --- | --- | --- |
-| primary | #0E7C66 | #3FC1A5 | Main buttons, links, selected tab, your chat bubbles' border |
-| primaryPressed | #0A6553 | #2FA88E | Pressed state of primary |
-| onPrimary | #FFFFFF | #0B1F1A | Text and icons on a primary button |
-| bg | #F7F7F5 | #121413 | Screen background |
-| surface | #FFFFFF | #1C1F1D | Cards, sheets, input fields |
-| surfaceAlt | #F0F0EC | #252927 | Chips, segmented control track, skeletons |
-| border | #E3E3DE | #313633 | Dividers and input borders |
-| text | #1A1A1A | #F2F2EE | Main text |
-| textMuted | #5F5F5A | #A3A39D | Secondary text, timestamps |
-| textFaint | #6F6F69 | #8E8E88 | Placeholders, disabled labels |
-| positive | #12805C | #4ADE9A | "You get back", confirmed payments |
-| negative | #C2410C | #FB923C | "You owe" (orange, not red, because owing isn't an error) |
-| warning | #B45309 | #FBBF24 | Pending payment, Pro ending soon |
+| bg | #F7F7FB | #101017 | Screen background (60%) |
+| structure | #E8E7F6 | #232236 | Header, balance hero, tab bar, avatar fills, selected chips (30%) |
+| surface | #FFFFFF | #1A1A25 | Cards, sheets, input fields |
+| surfaceAlt | #F1F0F9 | #2A2940 | Unselected chips, segmented control track, skeletons |
+| border | #DEDDEC | #34334A | Dividers, 1px card & input borders |
+| primary | #4F46E5 | #A5A0FF | Main buttons, links, active tab, focus ring (10%) |
+| primaryPressed | #4338CA | #8F89F5 | Pressed state of primary |
+| onPrimary | #FFFFFF | #17153B | Text and icons on a primary button |
+| text | #17162B | #F1F0F8 | Main text |
+| textMuted | #55546B | #ABAAC0 | Secondary text, timestamps |
+| textFaint | #66657A | #9291A8 | Placeholders, disabled labels |
+| positive | #0D7250 | #4ADE9A | "You get back", confirmed payments |
+| negative | #B93E0A | #FB923C | "You owe" (with arrow) |
+| warning | #9A4A06 | #FBBF24 | Pending payment, Pro ending soon |
 | danger | #B91C1C | #F87171 | Delete, leave, real errors |
+| onDanger | #FFFFFF | #2A0A0A | Text and icons on filled danger confirm buttons |
 | info | #1D4ED8 | #93B4FF | Info banners, system message icon |
-| bubbleMine | #DCF3EC | #16352E | Your chat messages (text on it: text / #E8F2EF) |
-| bubbleOther | #FFFFFF | #1C1F1D | Other people's chat messages |
+| bubbleMine | #E4E2FB | #2C2A55 | Your chat messages |
+| bubbleOther | #FFFFFF | #1A1A25 | Other people's chat messages |
 | overlay | rgba(0,0,0,0.4) | rgba(0,0,0,0.6) | Behind sheets and dialogs |
 
 Never show money state by colour alone: "You owe" and "You get back" are always written out, and the arrow icon (up for owe, down for get back) goes with the colour.

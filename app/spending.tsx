@@ -20,7 +20,7 @@ import { formatINR } from '@/lib/money';
 import { useMyPlan, useMyRooms } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
 import { makeSpendingStyles } from '@/styles/spending';
-import { colors } from '@/styles/theme';
+import { colors, fonts, tabularNums } from '@/styles/theme';
 
 type RangeKey = '1m' | '3m' | '12m';
 
@@ -31,16 +31,16 @@ type SummaryRow = {
   bills: number;
 };
 
-const CATEGORY_META: Record<string, { label: string; color: string }> = {
-  food: { label: 'Food', color: '#E07A5F' },
-  travel: { label: 'Travel', color: '#3D5A80' },
-  stay: { label: 'Stay', color: '#6D597A' },
-  rent: { label: 'Rent', color: '#0E7C66' },
-  utilities: { label: 'Bills & utilities', color: '#D97706' },
-  groceries: { label: 'Groceries', color: '#16A34A' },
-  shopping: { label: 'Shopping', color: '#DB2777' },
-  fun: { label: 'Fun', color: '#7C3AED' },
-  other: { label: 'Other', color: '#64748B' },
+const CATEGORY_LABELS: Record<string, string> = {
+  food: 'Food',
+  travel: 'Travel',
+  stay: 'Stay',
+  rent: 'Rent',
+  utilities: 'Bills & utilities',
+  groceries: 'Groceries',
+  shopping: 'Shopping',
+  fun: 'Fun',
+  other: 'Other',
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -141,14 +141,20 @@ export default function SpendingScreen() {
 
     const categories = [...cMap.entries()]
       .sort(([, a], [, b]) => b - a)
-      .map(([category, paise]) => ({
-        category,
-        paise,
-        meta: CATEGORY_META[category] ?? CATEGORY_META.other,
-      }));
+      .map(([category, paise]) => {
+        const key = (category in c.categories ? category : 'other') as keyof typeof c.categories;
+        return {
+          category,
+          paise,
+          meta: {
+            label: CATEGORY_LABELS[category] ?? CATEGORY_LABELS.other,
+            color: c.categories[key],
+          },
+        };
+      });
 
     return { totalPaise: tPaise, totalBills: tBills, byMonth: months, byCategory: categories };
-  }, [summary]);
+  }, [summary, c]);
 
   const selectedRoom = (rooms ?? []).find((r) => r.room_id === selectedRoomId) ?? null;
 
@@ -324,6 +330,7 @@ export default function SpendingScreen() {
                                 x={x + 12}
                                 y={128}
                                 fontSize={11}
+                                fontFamily={fonts.medium}
                                 fill={c.textMuted}
                                 textAnchor="middle"
                               >
@@ -344,7 +351,7 @@ export default function SpendingScreen() {
                         <View key={cat.category} style={styles.catRow}>
                           <View style={styles.catHeader}>
                             <Text style={styles.catLabel}>{cat.meta.label}</Text>
-                            <Text style={styles.catAmount}>{formatINR(cat.paise)}</Text>
+                            <Text style={[styles.catAmount, tabularNums]}>{formatINR(cat.paise)}</Text>
                           </View>
                           <View style={styles.barTrack}>
                             <View

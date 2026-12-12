@@ -273,7 +273,7 @@ function makeStyles(c: ThemeColors) {
     },
     dialogDangerText: {
       ...typography.label,
-      color: '#FFFFFF',
+      color: c.onDanger,
     },
   });
 }
@@ -654,7 +654,7 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
                 disabled={busy}
               >
                 {busy ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={c.onDanger} />
                 ) : (
                   <Text style={styles.dialogDangerText}>
                     {confirm?.kind === 'rotate'

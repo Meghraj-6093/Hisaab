@@ -155,7 +155,7 @@ export function makePayStyles(c: ThemeColors) {
       gap: spacing.sm,
     },
     qrBox: {
-      backgroundColor: '#FFFFFF',
+      backgroundColor: c.qrBg,
       padding: 16,
       borderRadius: radius.card,
     },

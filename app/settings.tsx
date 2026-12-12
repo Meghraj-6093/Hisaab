@@ -484,7 +484,7 @@ export default function SettingsScreen() {
                 disabled={deleteConfirmText.trim() !== 'DELETE' || deleting}
               >
                 {deleting ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={c.onDanger} />
                 ) : (
                   <Text style={styles.dialogDangerText}>Delete account</Text>
                 )}

@@ -118,17 +118,28 @@ export default function BillDetailScreen() {
         <View
           style={{
             flex: 1,
-            backgroundColor: 'rgba(0,0,0,0.92)',
+            backgroundColor: c.overlay,
             justifyContent: 'center',
             alignItems: 'center',
             padding: 16,
           }}
         >
           <Pressable
-            style={{ position: 'absolute', top: 48, right: 20, padding: 12, zIndex: 2 }}
+            style={{
+              position: 'absolute',
+              top: 48,
+              right: 20,
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+              borderRadius: 12,
+              backgroundColor: c.surface,
+              borderWidth: 1,
+              borderColor: c.border,
+              zIndex: 2,
+            }}
             onPress={() => setReceiptOpen(false)}
           >
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Close</Text>
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Close</Text>
           </Pressable>
           {receiptUrl ? (
             <Image
@@ -161,17 +172,28 @@ export default function BillDetailScreen() {
         <View
           style={{
             flex: 1,
-            backgroundColor: 'rgba(0,0,0,0.92)',
+            backgroundColor: c.overlay,
             justifyContent: 'center',
             alignItems: 'center',
             padding: 16,
           }}
         >
           <Pressable
-            style={{ position: 'absolute', top: 48, right: 20, padding: 12, zIndex: 2 }}
+            style={{
+              position: 'absolute',
+              top: 48,
+              right: 20,
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+              borderRadius: 12,
+              backgroundColor: c.surface,
+              borderWidth: 1,
+              borderColor: c.border,
+              zIndex: 2,
+            }}
             onPress={() => setReceiptOpen(false)}
           >
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Close</Text>
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Close</Text>
           </Pressable>
           {receiptUrl ? (
             <Image
@@ -380,7 +402,7 @@ export default function BillDetailScreen() {
                 disabled={deleteExpense.isPending}
               >
                 {deleteExpense.isPending ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={c.onDanger} />
                 ) : (
                   <Text style={styles.dialogDeleteText}>Delete bill</Text>
                 )}
@@ -398,17 +420,28 @@ export default function BillDetailScreen() {
         <View
           style={{
             flex: 1,
-            backgroundColor: 'rgba(0,0,0,0.92)',
+            backgroundColor: c.overlay,
             justifyContent: 'center',
             alignItems: 'center',
             padding: 16,
           }}
         >
           <Pressable
-            style={{ position: 'absolute', top: 48, right: 20, padding: 12, zIndex: 2 }}
+            style={{
+              position: 'absolute',
+              top: 48,
+              right: 20,
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+              borderRadius: 12,
+              backgroundColor: c.surface,
+              borderWidth: 1,
+              borderColor: c.border,
+              zIndex: 2,
+            }}
             onPress={() => setReceiptOpen(false)}
           >
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Close</Text>
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Close</Text>
           </Pressable>
           {receiptUrl ? (
             <Image

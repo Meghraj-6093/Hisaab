@@ -166,7 +166,7 @@ export function makeSettingsStyles(c: ThemeColors) {
     },
     dialogDangerText: {
       ...typography.label,
-      color: '#FFFFFF',
+      color: c.onDanger,
     },
     centerBox: {
       flex: 1,

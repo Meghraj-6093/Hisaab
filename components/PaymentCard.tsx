@@ -163,7 +163,7 @@ function makeStyles(c: ThemeColors) {
     },
     dialogDangerText: {
       ...typography.label,
-      color: '#FFFFFF',
+      color: c.onDanger,
     },
   });
 }
@@ -351,7 +351,7 @@ export function PaymentCard({
                 disabled={busy}
               >
                 {busy ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={c.onDanger} />
                 ) : (
                   <Text style={styles.dialogDangerText}>
                     {confirmDialog === 'reject' ? 'Not received' : 'Cancel payment'}

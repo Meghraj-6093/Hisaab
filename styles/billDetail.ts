@@ -213,7 +213,7 @@ export function makeBillDetailStyles(c: ThemeColors) {
     },
     dialogDeleteText: {
       ...typography.label,
-      color: '#FFFFFF',
+      color: c.onDanger,
     },
   });
 }

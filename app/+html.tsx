@@ -18,6 +18,7 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/manifest.json" />
         <ScrollViewStyleReset />
+        <style>{':root { color-scheme: light dark; }'}</style>
       </head>
       <body>{children}</body>
     </html>

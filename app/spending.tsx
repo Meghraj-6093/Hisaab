@@ -82,7 +82,7 @@ export default function SpendingScreen() {
   const c = colors[scheme];
   const styles = useMemo(() => makeSpendingStyles(c), [c]);
 
-  const ready = useGuard();
+  const { ready } = useGuard();
   const { isSignedIn } = useAuth();
   const supabase = useSupabase();
   const { data: plan, isLoading: planLoading } = useMyPlan();

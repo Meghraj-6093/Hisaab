@@ -2,7 +2,7 @@ import { useAuth } from '@clerk/expo';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -279,11 +279,13 @@ export default function NewBillScreen() {
     if (!paidBy && userId) setPaidBy(userId);
   }, [paidBy, userId]);
 
+  const equalInitRef = useRef(false);
   useEffect(() => {
-    if (!isEdit && members.length > 0 && selectedIds.length === 0) {
+    if (!isEdit && !equalInitRef.current && members.length > 0) {
+      equalInitRef.current = true;
       setSelectedIds(members.map((m) => m.user_id));
     }
-  }, [isEdit, members, selectedIds.length]);
+  }, [isEdit, members]);
 
   useEffect(() => {
     if (!isEdit || prefilled || !existing) return;
@@ -376,7 +378,12 @@ export default function NewBillScreen() {
   const trimmedTitle = title.trim();
   const titleValid = trimmedTitle.length >= 1 && trimmedTitle.length <= 80;
   const todayStr = todayIST();
-  const dateValid = /^\d{4}-\d{2}-\d{2}$/.test(spentOn) && spentOn <= todayStr;
+  const dateValid = useMemo(() => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(spentOn) || spentOn > todayStr) return false;
+    const [y, m, d] = spentOn.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+  }, [spentOn, todayStr]);
 
   const amountError =
     amountPaise !== null && amountPaise > MAX_BILL_PAISE

@@ -35,11 +35,18 @@ export const POST = handle(async (request) => {
   }
 
   const { data: sub } = await db.from('subscriptions').select('*').eq('user_id', userId).maybeSingle();
-  if (sub && ['active', 'authenticated', 'pending'].includes(sub.status)) {
-    await rzp(`/subscriptions/${sub.razorpay_subscription_id}/cancel`, {
-      method: 'POST',
-      body: { cancel_at_cycle_end: 0 },
-    });
+  if (
+    sub &&
+    ['created', 'authenticated', 'active', 'pending', 'halted'].includes(sub.status)
+  ) {
+    try {
+      await rzp(`/subscriptions/${sub.razorpay_subscription_id}/cancel`, {
+        method: 'POST',
+        body: { cancel_at_cycle_end: 0 },
+      });
+    } catch (e) {
+      console.warn('[delete] cancel sub', e);
+    }
     await db
       .from('subscriptions')
       .update({ status: 'cancelled', cancel_at_period_end: false, updated_at: new Date().toISOString() })

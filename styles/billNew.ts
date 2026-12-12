@@ -55,6 +55,7 @@ export function makeBillNewStyles(c: ThemeColors) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
+      width: '100%',
       gap: spacing.xs,
     },
     rupeePrefix: {
@@ -64,7 +65,9 @@ export function makeBillNewStyles(c: ThemeColors) {
     amountInput: {
       ...typography.display,
       color: c.text,
-      minWidth: 120,
+      minWidth: 80,
+      maxWidth: 240,
+      flexShrink: 1,
       textAlign: 'center',
       fontVariant: ['tabular-nums'],
     },

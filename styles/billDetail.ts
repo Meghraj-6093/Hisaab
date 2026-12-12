@@ -119,6 +119,7 @@ export function makeBillDetailStyles(c: ThemeColors) {
       ...typography.bodyStrong,
       color: c.text,
       minWidth: 88,
+      flexShrink: 0,
       textAlign: 'right',
       fontVariant: ['tabular-nums'],
     },

@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { radius, spacing, typography, type ThemeColors } from '@/styles/theme';
 
 export function makeRoomStyles(c: ThemeColors) {
@@ -135,6 +135,8 @@ export function makeRoomStyles(c: ThemeColors) {
       paddingVertical: spacing.sm,
       borderRadius: radius.bubble,
       borderWidth: 1,
+      maxWidth: '100%',
+      flexShrink: 1,
     },
     bubbleMine: {
       backgroundColor: c.bubbleMine,
@@ -155,6 +157,9 @@ export function makeRoomStyles(c: ThemeColors) {
     bubbleText: {
       ...typography.body,
       color: c.text,
+      ...(Platform.OS === 'web'
+        ? ({ wordBreak: 'break-word', overflowWrap: 'anywhere' } as object)
+        : {}),
     },
     bubbleTime: {
       ...typography.micro,

@@ -43,7 +43,7 @@ function formatDate(iso: string | null): string {
 }
 
 export default function ProScreen() {
-  const ready = useGuard();
+  const { ready } = useGuard();
   const { getToken } = useAuth();
   const queryClient = useQueryClient();
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';

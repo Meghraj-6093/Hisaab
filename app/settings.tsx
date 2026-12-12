@@ -28,7 +28,7 @@ import {
   SETTLED_THRESHOLD_PAISE,
 } from '@/lib/money';
 import { useUpdateProfile } from '@/lib/mutations';
-import { canUsePush, getPushPermissionStatus } from '@/lib/push';
+import { canUsePush, getPushPermissionStatus, unregisterPush } from '@/lib/push';
 import { useMyPlan, useMyProfile, useMyRooms } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
 import { makeSettingsStyles } from '@/styles/settings';
@@ -292,7 +292,9 @@ export default function SettingsScreen() {
           <View style={styles.card}>
             <Text style={styles.sectionHeading}>Plan</Text>
             <View style={styles.rowBetween}>
-              <Text style={styles.helper}>Hisaab Pro (₹10/month)</Text>
+              <Text style={styles.helper}>
+                {isPro ? 'Hisaab Pro (₹10/month)' : 'Free plan · ₹10/month for Pro'}
+              </Text>
               <Pressable
                 style={styles.secondaryBtn}
                 onPress={() => router.push('/pro')}
@@ -381,6 +383,7 @@ export default function SettingsScreen() {
             <Pressable
               style={styles.secondaryBtn}
               onPress={async () => {
+                await unregisterPush(supabase);
                 await signOut();
                 queryClient.clear();
                 router.replace('/');

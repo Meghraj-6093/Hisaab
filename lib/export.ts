@@ -25,7 +25,10 @@ function paiseToDecimal(paise: number): string {
 }
 
 function csvCell(value: string | number | null | undefined): string {
-  const s = value === null || value === undefined ? '' : String(value);
+  let s = value === null || value === undefined ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
   if (/[",\r\n]/.test(s)) {
     return `"${s.replace(/"/g, '""')}"`;
   }
@@ -105,7 +108,7 @@ export async function exportRoomCsv(
         .join(',')
     ),
   ];
-  const csv = lines.join('\r\n');
+  const csv = '\uFEFF' + lines.join('\r\n');
   const filename = `hisaab-${safeSlug(roomName)}-${todayDateStr()}.csv`;
 
   if (Platform.OS === 'web') {
@@ -237,7 +240,28 @@ export async function exportRoomPdf(
 </html>`;
 
   if (Platform.OS === 'web') {
-    await Print.printAsync({ html });
+    await new Promise<void>((resolve) => {
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.onload = () => {
+        try {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+        } finally {
+          setTimeout(() => {
+            iframe.remove();
+            resolve();
+          }, 500);
+        }
+      };
+      iframe.srcdoc = html;
+      document.body.appendChild(iframe);
+    });
     return;
   }
 

@@ -137,6 +137,8 @@ export function makeBalancesStyles(c: ThemeColors) {
     personName: {
       ...typography.bodyStrong,
       color: c.text,
+      flex: 1,
+      flexShrink: 1,
     },
     netPositive: {
       ...typography.label,

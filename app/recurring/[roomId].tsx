@@ -1,6 +1,6 @@
 import { useAuth } from '@clerk/expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -105,11 +105,13 @@ export default function RecurringBillsScreen() {
     if (!paidBy && userId) setPaidBy(userId);
   }, [paidBy, userId]);
 
+  const equalInitRef = useRef(false);
   useEffect(() => {
-    if (members.length > 0 && selectedIds.length === 0) {
+    if (!equalInitRef.current && members.length > 0) {
+      equalInitRef.current = true;
       setSelectedIds(members.map((m) => m.user_id));
     }
-  }, [members, selectedIds.length]);
+  }, [members]);
 
   const amountPaise = parseRupeesToPaise(amountText);
   const amountValid =
@@ -428,10 +430,10 @@ export default function RecurringBillsScreen() {
                   <Text style={styles.billAmount}>{formatINR(b.amount_paise)}</Text>
                 </View>
                 <Text style={styles.meta}>
-                  Every month on the {ordinal(b.day_of_month)} ·{' '}
-                  {b.active ? `Next: ${b.next_run_on}` : pausedText(b.paused_reason)}
+                  Every month on the {ordinal(b.day_of_month)}
+                  {b.active ? ` · Next: ${b.next_run_on}` : ''}
                 </Text>
-                {!b.active && b.paused_reason ? (
+                {!b.active ? (
                   <Text style={styles.pausedText}>{pausedText(b.paused_reason)}</Text>
                 ) : null}
                 {isCreator ? (

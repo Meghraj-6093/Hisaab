@@ -52,3 +52,19 @@ export async function registerForPush(supabase: SupabaseClient): Promise<boolean
   }
   return true;
 }
+
+export async function unregisterPush(supabase: SupabaseClient): Promise<void> {
+  if (!canUsePush()) return;
+  try {
+    const projectId =
+      Constants.expoConfig?.extra?.eas?.projectId ??
+      Constants.easConfig?.projectId;
+    if (!projectId) return;
+    const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+    if (token) {
+      await supabase.from('push_tokens').delete().eq('token', token);
+    }
+  } catch (e) {
+    console.warn('[push] unregister', e);
+  }
+}

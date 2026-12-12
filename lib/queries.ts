@@ -292,25 +292,35 @@ export function usePending(roomId: string) {
   });
 }
 
+type MessageCursor = { created_at: string; id: number };
+
 export function useMessages(roomId: string) {
   const { isSignedIn } = useAuth();
   const supabase = useSupabase();
 
-  return useInfiniteQuery<UiMessage[]>({
+  return useInfiniteQuery<UiMessage[], Error, { pages: UiMessage[][]; pageParams: (MessageCursor | null)[] }, readonly ['messages', string], MessageCursor | null>({
     queryKey: ['messages', roomId],
     enabled: Boolean(isSignedIn && roomId),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage, allPages) =>
-      lastPage.length === MESSAGES_PAGE_SIZE ? allPages.length * MESSAGES_PAGE_SIZE : undefined,
+    initialPageParam: null,
+    getNextPageParam: (lastPage) => {
+      if (lastPage.length < MESSAGES_PAGE_SIZE) return undefined;
+      const tail = lastPage[lastPage.length - 1];
+      return tail ? { created_at: tail.created_at, id: tail.id } : undefined;
+    },
     queryFn: async ({ pageParam }) => {
-      const from = Number(pageParam);
-      const { data, error } = await supabase
+      let query = supabase
         .from('messages')
         .select('*')
-        .eq('room_id', roomId)
+        .eq('room_id', roomId);
+      if (pageParam) {
+        query = query.or(
+          `created_at.lt.${pageParam.created_at},and(created_at.eq.${pageParam.created_at},id.lt.${pageParam.id})`
+        );
+      }
+      const { data, error } = await query
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
-        .range(from, from + MESSAGES_PAGE_SIZE - 1);
+        .limit(MESSAGES_PAGE_SIZE);
       if (error) throw error;
       return (data ?? []) as UiMessage[];
     },

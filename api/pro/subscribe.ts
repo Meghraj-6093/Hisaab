@@ -39,6 +39,20 @@ export const POST = handle(async (request) => {
     }
   }
 
+  if (
+    sub &&
+    ['created', 'authenticated', 'active', 'pending', 'halted'].includes(sub.status)
+  ) {
+    try {
+      await rzp(`/subscriptions/${sub.razorpay_subscription_id}/cancel`, {
+        method: 'POST',
+        body: { cancel_at_cycle_end: 0 },
+      });
+    } catch (e) {
+      console.warn('[subscribe] cancel previous sub', e);
+    }
+  }
+
   const created = await rzp<RzpSubscription>('/subscriptions', {
     method: 'POST',
     body: {

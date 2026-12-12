@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { dbErrorText } from '@/lib/errors';
 import { consumePendingJoinCode, useAuthScreenRedirect } from '@/lib/guard';
 import { isValidUpiId, normaliseUpiId } from '@/lib/money';
+import { unregisterPush } from '@/lib/push';
 import { useSupabase } from '@/lib/supabase';
 import { makeOnboardingStyles } from '@/styles/onboarding';
 import { colors } from '@/styles/theme';
@@ -95,6 +96,7 @@ export default function OnboardingScreen() {
   }
 
   async function handleSignOut() {
+    await unregisterPush(supabase);
     await signOut();
     router.replace('/');
   }

@@ -2,21 +2,49 @@ import { useAuth } from '@clerk/expo';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bed,
+  Calendar,
+  Camera,
+  Car,
+  Check,
+  ChevronRight,
+  Home,
+  PartyPopper,
+  Plus,
+  ShoppingBag,
+  ShoppingBasket,
+  Tag,
+  Users,
+  Utensils,
+  Wallet,
+  Zap,
+} from 'lucide-react-native';
+import type { ComponentType } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
   Text,
   TextInput,
-  useColorScheme,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProUpsellSheet } from '@/components/ProUpsellSheet';
+import {
+  BottomSheet,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  ScreenHeader,
+  SegmentedControl,
+  Skeleton,
+  TextField,
+} from '@/components/ui';
 import { ApiError, apiFetch } from '@/lib/api';
 import { dbErrorText, proFeatureFromError, type ProFeature } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
@@ -35,8 +63,10 @@ import { useCreateExpense, useUpdateExpense, type ShareInput } from '@/lib/mutat
 import { useExpense, useMyPlan, useRoomPeople } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
 import { makeBillNewStyles } from '@/styles/billNew';
-import { colors } from '@/styles/theme';
-import type { ExpenseCategory } from '@/types/db';
+import { useTheme } from '@/styles/theme';
+import type { Expense, ExpenseCategory, RoomPerson } from '@/types/db';
+
+type IconComponent = ComponentType<{ size?: number; strokeWidth?: number; color?: string }>;
 
 type ScanResult = {
   merchant: string | null;
@@ -55,6 +85,24 @@ type DraftItem = {
   userIds: string[];
 };
 
+type Participant = RoomPerson & {
+  isFormer: boolean;
+};
+
+const CATEGORIES: { key: ExpenseCategory; label: string; Icon: IconComponent }[] = [
+  { key: 'food', label: 'Food', Icon: Utensils },
+  { key: 'travel', label: 'Travel', Icon: Car },
+  { key: 'stay', label: 'Stay', Icon: Bed },
+  { key: 'rent', label: 'Rent', Icon: Home },
+  { key: 'utilities', label: 'Bills & utilities', Icon: Zap },
+  { key: 'groceries', label: 'Groceries', Icon: ShoppingBasket },
+  { key: 'shopping', label: 'Shopping', Icon: ShoppingBag },
+  { key: 'fun', label: 'Fun', Icon: PartyPopper },
+  { key: 'other', label: 'Other', Icon: Tag },
+];
+
+const CATEGORY_BY_KEY = new Map(CATEGORIES.map((cat) => [cat.key, cat]));
+
 function parseSignedRupeesToPaise(input: string): number | null {
   const s = input.trim();
   if (!s) return 0;
@@ -71,18 +119,6 @@ function formatSignedRupees(paise: number): string {
     ? `-${toUpiAmount(-paise).replace(/\.00$/, '')}`
     : toUpiAmount(paise).replace(/\.00$/, '');
 }
-
-const CATEGORIES: { key: ExpenseCategory; label: string }[] = [
-  { key: 'food', label: 'Food' },
-  { key: 'travel', label: 'Travel' },
-  { key: 'stay', label: 'Stay' },
-  { key: 'rent', label: 'Rent' },
-  { key: 'utilities', label: 'Bills & utilities' },
-  { key: 'groceries', label: 'Groceries' },
-  { key: 'shopping', label: 'Shopping' },
-  { key: 'fun', label: 'Fun' },
-  { key: 'other', label: 'Other' },
-];
 
 function todayIST(offsetDays = 0): string {
   const ist = new Date(Date.now() + 330 * 60 * 1000 + offsetDays * 86_400_000);
@@ -112,56 +148,225 @@ function guessCategory(title: string): ExpenseCategory | null {
   return null;
 }
 
-export default function NewBillScreen() {
-  const scheme = useColorScheme();
-  const c = scheme === 'dark' ? colors.dark : colors.light;
-  const styles = useMemo(() => makeBillNewStyles(c), [c]);
+function computeItemsSplit(items: DraftItem[], extraText: string) {
+  const extraPaise = parseSignedRupeesToPaise(extraText);
+  if (extraPaise === null) {
+    return {
+      ok: false as const,
+      error: 'Enter a valid tax, service, or discount amount.',
+      total: 0,
+      shares: {},
+      parsedItems: [],
+    };
+  }
+  if (items.length === 0) {
+    return {
+      ok: false as const,
+      error: 'Add at least one item.',
+      total: 0,
+      shares: {},
+      parsedItems: [],
+    };
+  }
+  const parsedItems: { name: string; amount_paise: number; user_ids: string[] }[] = [];
+  for (const it of items) {
+    const itemName = it.name.trim();
+    if (!itemName || itemName.length > 80) {
+      return {
+        ok: false as const,
+        error: 'Every item needs a name.',
+        total: 0,
+        shares: {},
+        parsedItems: [],
+      };
+    }
+    const amt = parseRupeesToPaise(it.amountText);
+    if (amt === null || amt <= 0) {
+      return {
+        ok: false as const,
+        error: `Enter an amount for "${itemName}".`,
+        total: 0,
+        shares: {},
+        parsedItems: [],
+      };
+    }
+    if (it.userIds.length === 0) {
+      return {
+        ok: false as const,
+        error: `Pick who shared "${itemName}".`,
+        total: 0,
+        shares: {},
+        parsedItems: [],
+      };
+    }
+    parsedItems.push({ name: itemName, amount_paise: amt, user_ids: it.userIds });
+  }
+  try {
+    const res = splitItems(
+      parsedItems.map((i) => ({ name: i.name, amountPaise: i.amount_paise, userIds: i.user_ids })),
+      extraPaise
+    );
+    if (res.total > MAX_BILL_PAISE) {
+      return {
+        ok: false as const,
+        error: 'Total must be ₹10,00,000 or less.',
+        total: 0,
+        shares: {},
+        parsedItems: [],
+      };
+    }
+    return {
+      ok: true as const,
+      error: null,
+      total: res.total,
+      shares: res.shares,
+      extraPaise,
+      parsedItems,
+    };
+  } catch (e) {
+    return {
+      ok: false as const,
+      error: e instanceof Error ? e.message : 'Check the items.',
+      total: 0,
+      shares: {},
+      parsedItems: [],
+    };
+  }
+}
 
-  const { ready } = useGuard();
-  const { userId, getToken } = useAuth();
+type FormProps = {
+  roomId: string;
+  editId: string;
+  isEdit: boolean;
+  existing: Expense | null;
+  people: RoomPerson[];
+  userId: string;
+  isPro: boolean;
+};
+
+function BillForm({
+  roomId,
+  editId,
+  isEdit,
+  existing,
+  people,
+  userId,
+  isPro,
+}: FormProps) {
+  const c = useTheme();
+  const styles = useMemo(() => makeBillNewStyles(c), [c]);
+  const { getToken } = useAuth();
   const supabase = useSupabase();
-  const { roomId: rawRoomId, editId: rawEditId } = useLocalSearchParams<{
-    roomId?: string;
-    editId?: string;
-  }>();
-  const roomId = typeof rawRoomId === 'string' ? rawRoomId : '';
-  const editId = typeof rawEditId === 'string' ? rawEditId : '';
-  const isEdit = Boolean(editId);
   const router = useRouter();
 
-  const { data: people, isLoading: peopleLoading } = useRoomPeople(roomId);
-  const { data: existing, isLoading: existingLoading } = useExpense(editId);
-  const { data: plan } = useMyPlan();
-  const isPro = Boolean(plan?.is_pro);
   const createExpense = useCreateExpense(roomId);
   const updateExpense = useUpdateExpense(editId, roomId);
   const saving = createExpense.isPending || updateExpense.isPending;
 
   const members = useMemo(
-    () => (people ?? []).filter((p) => p.is_member),
+    () => people.filter((p) => p.is_member),
     [people]
   );
 
+  // When editing an older bill, include departed members who appear on the bill so edits keep their shares.
+  const participants = useMemo<Participant[]>(() => {
+    const out: Participant[] = members.map((m) => ({ ...m, isFormer: false }));
+    if (!isEdit || !existing) return out;
+    const seen = new Set(out.map((p) => p.user_id));
+    const needed = new Set<string>([
+      existing.paid_by,
+      ...(existing.expense_shares ?? []).map((s) => s.user_id),
+    ]);
+    for (const p of people) {
+      if (!seen.has(p.user_id) && needed.has(p.user_id)) {
+        seen.add(p.user_id);
+        out.push({ ...p, isFormer: true });
+      }
+    }
+    return out;
+  }, [members, isEdit, existing, people]);
+
+  const [todayStr] = useState(() => todayIST());
+  const [yesterdayStr] = useState(() => todayIST(-1));
   const [requestId] = useState(() => newRequestId());
-  const [amountText, setAmountText] = useState('');
-  const [title, setTitle] = useState('');
-  const [paidBy, setPaidBy] = useState(userId ?? '');
-  const [payerSheetOpen, setPayerSheetOpen] = useState(false);
-  const [category, setCategory] = useState<ExpenseCategory>('other');
-  const [categoryManual, setCategoryManual] = useState(false);
-  const [spentOn, setSpentOn] = useState(() => todayIST());
-  const [note, setNote] = useState('');
-  const [splitType, setSplitType] = useState<SplitTab>('equal');
 
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [exactInputs, setExactInputs] = useState<Record<string, string>>({});
-  const [percentInputs, setPercentInputs] = useState<Record<string, string>>({});
-  const [items, setItems] = useState<DraftItem[]>([]);
-  const [extraText, setExtraText] = useState('');
-  const [prefilled, setPrefilled] = useState(false);
+  const [amountText, setAmountText] = useState(() =>
+    isEdit && existing ? toUpiAmount(existing.amount_paise).replace(/\.00$/, '') : ''
+  );
+  const [title, setTitle] = useState(() => (isEdit && existing ? existing.title : ''));
+  const [paidBy, setPaidBy] = useState(() =>
+    isEdit && existing ? existing.paid_by : userId || members[0]?.user_id || ''
+  );
+  const [category, setCategory] = useState<ExpenseCategory>(() =>
+    isEdit && existing ? existing.category : 'other'
+  );
+  const [categoryManual, setCategoryManual] = useState(() => isEdit && Boolean(existing));
+  const [spentOn, setSpentOn] = useState(() =>
+    isEdit && existing ? existing.spent_on : todayStr
+  );
+  const [note, setNote] = useState(() => (isEdit && existing ? existing.note ?? '' : ''));
+  const [splitType, setSplitType] = useState<SplitTab>(() =>
+    isEdit && existing ? existing.split_type : 'equal'
+  );
+
+  const [selectedIds, setSelectedIds] = useState<string[]>(() => {
+    if (isEdit && existing && existing.split_type === 'equal') {
+      return (existing.expense_shares ?? [])
+        .filter((s) => s.share_paise > 0)
+        .map((s) => s.user_id);
+    }
+    return members.map((m) => m.user_id);
+  });
+
+  const [exactInputs, setExactInputs] = useState<Record<string, string>>(() => {
+    if (isEdit && existing && existing.split_type === 'exact') {
+      const next: Record<string, string> = {};
+      for (const s of existing.expense_shares ?? []) {
+        next[s.user_id] = toUpiAmount(s.share_paise).replace(/\.00$/, '');
+      }
+      return next;
+    }
+    return {};
+  });
+
+  const [percentInputs, setPercentInputs] = useState<Record<string, string>>(() => {
+    if (isEdit && existing && existing.split_type === 'percent') {
+      const next: Record<string, string> = {};
+      for (const s of existing.expense_shares ?? []) {
+        if (s.percent_bp !== null) {
+          next[s.user_id] = String(s.percent_bp / 100);
+        }
+      }
+      return next;
+    }
+    return {};
+  });
+
+  const [items, setItems] = useState<DraftItem[]>(() => {
+    if (isEdit && existing && existing.split_type === 'items') {
+      return (existing.expense_items ?? []).map((it) => ({
+        id: it.id,
+        name: it.name,
+        amountText: toUpiAmount(it.amount_paise).replace(/\.00$/, ''),
+        userIds: (it.expense_item_people ?? []).map((p) => p.user_id),
+      }));
+    }
+    return [];
+  });
+
+  const [extraText, setExtraText] = useState(() =>
+    isEdit && existing && existing.split_type === 'items'
+      ? formatSignedRupees(existing.items_extra_paise ?? 0)
+      : ''
+  );
+
   const [submitError, setSubmitError] = useState<string | null>(null);
-
+  const [payerSheetOpen, setPayerSheetOpen] = useState(false);
+  const [categorySheetOpen, setCategorySheetOpen] = useState(false);
+  const [dateSheetOpen, setDateSheetOpen] = useState(false);
+  const [splitSheetOpen, setSplitSheetOpen] = useState(false);
   const [scanSourceOpen, setScanSourceOpen] = useState(false);
+
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
@@ -275,97 +480,10 @@ export default function NewBillScreen() {
     }
   }
 
-  useEffect(() => {
-    if (!paidBy && userId) setPaidBy(userId);
-  }, [paidBy, userId]);
-
-  const equalInitRef = useRef(false);
-  useEffect(() => {
-    if (!isEdit && !equalInitRef.current && members.length > 0) {
-      equalInitRef.current = true;
-      setSelectedIds(members.map((m) => m.user_id));
-    }
-  }, [isEdit, members]);
-
-  useEffect(() => {
-    if (!isEdit || prefilled || !existing) return;
-    setAmountText(toUpiAmount(existing.amount_paise).replace(/\.00$/, ''));
-    setTitle(existing.title);
-    setPaidBy(existing.paid_by);
-    setCategory(existing.category);
-    setCategoryManual(true);
-    setSpentOn(existing.spent_on);
-    setNote(existing.note ?? '');
-    const st = existing.split_type;
-    setSplitType(st);
-
-    const shares = existing.expense_shares ?? [];
-    if (st === 'equal') {
-      setSelectedIds(shares.filter((s) => s.share_paise > 0).map((s) => s.user_id));
-    } else if (st === 'exact') {
-      const nextExact: Record<string, string> = {};
-      for (const s of shares) {
-        nextExact[s.user_id] = toUpiAmount(s.share_paise).replace(/\.00$/, '');
-      }
-      setExactInputs(nextExact);
-    } else if (st === 'percent') {
-      const nextPct: Record<string, string> = {};
-      for (const s of shares) {
-        if (s.percent_bp !== null) {
-          nextPct[s.user_id] = String(s.percent_bp / 100);
-        }
-      }
-      setPercentInputs(nextPct);
-    } else if (st === 'items') {
-      setItems(
-        (existing.expense_items ?? []).map((it) => ({
-          id: it.id,
-          name: it.name,
-          amountText: toUpiAmount(it.amount_paise).replace(/\.00$/, ''),
-          userIds: (it.expense_item_people ?? []).map((p) => p.user_id),
-        }))
-      );
-      setExtraText(formatSignedRupees(existing.items_extra_paise ?? 0));
-    }
-    setPrefilled(true);
-  }, [isEdit, prefilled, existing]);
-
-  const itemsComputed = useMemo(() => {
-    const extraPaise = parseSignedRupeesToPaise(extraText);
-    if (extraPaise === null) {
-      return { ok: false as const, error: 'Enter a valid tax, service, or discount amount.', total: 0, shares: {}, parsedItems: [] };
-    }
-    if (items.length === 0) {
-      return { ok: false as const, error: 'Add at least one item.', total: 0, shares: {}, parsedItems: [] };
-    }
-    const parsedItems: { name: string; amount_paise: number; user_ids: string[] }[] = [];
-    for (const it of items) {
-      const name = it.name.trim();
-      if (!name || name.length > 80) {
-        return { ok: false as const, error: 'Every item needs a name.', total: 0, shares: {}, parsedItems: [] };
-      }
-      const amt = parseRupeesToPaise(it.amountText);
-      if (amt === null || amt <= 0) {
-        return { ok: false as const, error: `Enter an amount for "${name}".`, total: 0, shares: {}, parsedItems: [] };
-      }
-      if (it.userIds.length === 0) {
-        return { ok: false as const, error: `Pick who shared "${name}".`, total: 0, shares: {}, parsedItems: [] };
-      }
-      parsedItems.push({ name, amount_paise: amt, user_ids: it.userIds });
-    }
-    try {
-      const res = splitItems(
-        parsedItems.map((i) => ({ name: i.name, amountPaise: i.amount_paise, userIds: i.user_ids })),
-        extraPaise
-      );
-      if (res.total > MAX_BILL_PAISE) {
-        return { ok: false as const, error: 'Total must be ₹10,00,000 or less.', total: 0, shares: {}, parsedItems: [] };
-      }
-      return { ok: true as const, error: null, total: res.total, shares: res.shares, extraPaise, parsedItems };
-    } catch (e) {
-      return { ok: false as const, error: e instanceof Error ? e.message : 'Check the items.', total: 0, shares: {}, parsedItems: [] };
-    }
-  }, [items, extraText]);
+  const itemsComputed = useMemo(
+    () => computeItemsSplit(items, extraText),
+    [items, extraText]
+  );
 
   const amountPaise =
     splitType === 'items'
@@ -377,7 +495,6 @@ export default function NewBillScreen() {
     amountPaise !== null && amountPaise >= 1 && amountPaise <= MAX_BILL_PAISE;
   const trimmedTitle = title.trim();
   const titleValid = trimmedTitle.length >= 1 && trimmedTitle.length <= 80;
-  const todayStr = todayIST();
   const dateValid = useMemo(() => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(spentOn) || spentOn > todayStr) return false;
     const [y, m, d] = spentOn.split('-').map(Number);
@@ -386,7 +503,11 @@ export default function NewBillScreen() {
   }, [spentOn, todayStr]);
 
   const amountError =
-    amountPaise !== null && amountPaise > MAX_BILL_PAISE
+    splitType === 'items'
+      ? itemsComputed.ok
+        ? null
+        : itemsComputed.error
+      : amountPaise !== null && amountPaise > MAX_BILL_PAISE
       ? 'Enter an amount up to ₹10,00,000'
       : amountText.trim().length > 0 && !amountValid
       ? 'Enter an amount from ₹0.01 to ₹10,00,000'
@@ -399,12 +520,12 @@ export default function NewBillScreen() {
 
   const exactSharesMap = useMemo(() => {
     const out: Record<string, number> = {};
-    for (const m of members) {
-      const p = parseRupeesToPaise(exactInputs[m.user_id] ?? '');
-      out[m.user_id] = p ?? 0;
+    for (const p of participants) {
+      const paise = parseRupeesToPaise(exactInputs[p.user_id] ?? '');
+      out[p.user_id] = paise ?? 0;
     }
     return out;
-  }, [members, exactInputs]);
+  }, [participants, exactInputs]);
 
   const exactCheck = useMemo(() => {
     if (!amountValid || amountPaise === null) return null;
@@ -414,18 +535,18 @@ export default function NewBillScreen() {
   const percentBpMap = useMemo(() => {
     const out: Record<string, number> = {};
     let validAll = true;
-    for (const m of members) {
-      const bp = parsePercentToBp(percentInputs[m.user_id] ?? '');
+    for (const p of participants) {
+      const bp = parsePercentToBp(percentInputs[p.user_id] ?? '');
       if (bp === null) {
         validAll = false;
-        out[m.user_id] = 0;
+        out[p.user_id] = 0;
       } else {
-        out[m.user_id] = bp;
+        out[p.user_id] = bp;
       }
     }
     const totalBp = Object.values(out).reduce((a, b) => a + b, 0);
     return { map: out, totalBp, validAll };
-  }, [members, percentInputs]);
+  }, [participants, percentInputs]);
 
   const percentShares = useMemo(() => {
     if (!amountValid || amountPaise === null || percentBpMap.totalBp !== 10000) return {};
@@ -542,142 +663,140 @@ export default function NewBillScreen() {
     }
   }
 
-  if (!ready || peopleLoading || (isEdit && existingLoading)) {
-    return (
-      <SafeAreaView style={[styles.safe, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator color={c.primary} />
-      </SafeAreaView>
-    );
+  const payerPerson = participants.find((p) => p.user_id === paidBy);
+  const payerName =
+    paidBy === userId ? 'You' : payerPerson?.display_name ?? 'Select payer';
+
+  const catMeta = CATEGORY_BY_KEY.get(category) ?? CATEGORIES[CATEGORIES.length - 1];
+  const CatIcon = catMeta.Icon;
+
+  const dateDisplay = !dateValid
+    ? 'Invalid date'
+    : spentOn === todayStr
+    ? 'Today'
+    : spentOn === yesterdayStr
+    ? 'Yesterday'
+    : spentOn;
+
+  let splitSummary = '';
+  if (splitType === 'equal') {
+    splitSummary =
+      selectedIds.length === 0
+        ? 'Pick people'
+        : `Equal · ${selectedIds.length} ${selectedIds.length === 1 ? 'person' : 'people'}`;
+  } else if (splitType === 'exact') {
+    if (!exactCheck) splitSummary = 'Exact · Enter amount first';
+    else if (exactCheck.ok) splitSummary = 'Exact · Adds up';
+    else if (exactCheck.leftPaise > 0) splitSummary = `Exact · ${formatINR(exactCheck.leftPaise)} left`;
+    else splitSummary = `Exact · ${formatINR(-exactCheck.leftPaise)} over`;
+  } else if (splitType === 'percent') {
+    if (!percentBpMap.validAll) splitSummary = 'Percent · Fix values';
+    else if (percentBpMap.totalBp === 10000) splitSummary = 'Percent · 100%';
+    else if (percentBpMap.totalBp < 10000) {
+      splitSummary = `Percent · ${((10000 - percentBpMap.totalBp) / 100).toFixed(2)}% left`;
+    } else {
+      splitSummary = `Percent · ${((percentBpMap.totalBp - 10000) / 100).toFixed(2)}% over`;
+    }
+  } else {
+    splitSummary = itemsComputed.ok
+      ? `Items · ${items.length} ${items.length === 1 ? 'item' : 'items'}`
+      : 'Items · Needs details';
   }
 
-  const payerName =
-    paidBy === userId
-      ? 'You'
-      : members.find((m) => m.user_id === paidBy)?.display_name ?? 'Select';
+  let saveButtonLabel = isEdit ? 'Save changes' : 'Save bill';
+  if (!amountValid) {
+    saveButtonLabel =
+      splitType === 'items'
+        ? 'Finish items to save'
+        : amountPaise !== null && amountPaise > MAX_BILL_PAISE
+        ? 'Amount over ₹10,00,000'
+        : 'Enter an amount to save';
+  } else if (!titleValid) {
+    saveButtonLabel = 'Add a title to save';
+  } else if (!dateValid) {
+    saveButtonLabel = 'Fix date to save';
+  } else if (!paidBy) {
+    saveButtonLabel = 'Pick who paid to save';
+  } else if (!splitValid) {
+    if (splitType === 'equal') {
+      saveButtonLabel = 'Pick people in Split';
+    } else if (splitType === 'exact' && exactCheck && !exactCheck.ok) {
+      saveButtonLabel =
+        exactCheck.leftPaise > 0
+          ? `${formatINR(exactCheck.leftPaise)} left in Split`
+          : `${formatINR(-exactCheck.leftPaise)} over in Split`;
+    } else if (splitType === 'percent') {
+      saveButtonLabel = !percentBpMap.validAll
+        ? 'Fix split percentages'
+        : percentBpMap.totalBp < 10000
+        ? `${((10000 - percentBpMap.totalBp) / 100).toFixed(2)}% left in Split`
+        : `${((percentBpMap.totalBp - 10000) / 100).toFixed(2)}% over in Split`;
+    } else {
+      saveButtonLabel = 'Finish items to save';
+    }
+  }
+
+  const displayedAmount =
+    splitType === 'items'
+      ? itemsComputed.ok
+        ? toUpiAmount(itemsComputed.total).replace(/\.00$/, '')
+        : '0'
+      : amountText;
+  const inputWidth = Math.max(40, Math.min(260, (displayedAmount.length || 1) * 19 + 14));
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <KeyboardAvoidingView
         style={styles.safe}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.wrapper}>
-          <View style={styles.header}>
-            <Pressable style={styles.backBtn} onPress={() => router.back()}>
-              <Text style={styles.backText}>Cancel</Text>
-            </Pressable>
-            <Text style={styles.headerTitle}>{isEdit ? 'Edit bill' : 'Add bill'}</Text>
-          </View>
+        <ScreenHeader
+          title={isEdit ? 'Edit bill' : 'Add bill'}
+          backLabel="Cancel"
+        />
 
-          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-            {!isEdit ? (
-              <View style={styles.card}>
-                <Pressable
-                  style={styles.pickerRow}
-                  onPress={() => {
-                    if (!isPro) {
-                      setUpsellFeature('receipt_scan');
-                      return;
-                    }
-                    if (!scanning) setScanSourceOpen(true);
-                  }}
-                  disabled={scanning}
-                >
-                  <Text style={styles.pickerValue}>
-                    {scanning ? 'Reading your receipt…' : 'Scan receipt'}
-                  </Text>
-                  {scanning ? (
-                    <ActivityIndicator color={c.primary} />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <ScrollView
+              contentContainerStyle={styles.scroll}
+              keyboardShouldPersistTaps="handled"
+            >
+              {/* 1. Large Amount first with ₹ right beside the number */}
+              <Card style={styles.amountCard}>
+                <Text style={styles.amountLabel}>Amount</Text>
+                <View style={styles.amountRow}>
+                  <Text style={styles.rupeePrefix}>₹</Text>
+                  {splitType === 'items' ? (
+                    <Text style={styles.amountStatic}>{displayedAmount}</Text>
                   ) : (
-                    <Text style={styles.pickerAction}>{isPro ? 'Camera / Photo' : 'Pro'}</Text>
-                  )}
-                </Pressable>
-                {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
-                {scanResult ? (
-                  <View style={{ gap: 6, marginTop: 4 }}>
-                    {scanResult.warnings.includes('totals_differ') ? (
-                      <Text style={styles.errorText}>Totals don't match. Check the items.</Text>
-                    ) : null}
-                    {scanResult.items.map((it, idx) => (
-                      <View
-                        key={`${it.name}-${idx}`}
-                        style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}
-                      >
-                        <Text style={{ flex: 1, color: c.text, fontSize: 13 }} numberOfLines={1}>
-                          {it.qty !== 1 ? `${it.qty} × ` : ''}
-                          {it.name}
-                        </Text>
-                        <Text style={{ color: c.textMuted, fontSize: 13 }}>
-                          {formatINR(it.amount_paise)}
-                        </Text>
-                      </View>
-                    ))}
-                    {scanResult.extra_paise !== 0 ? (
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                        <Text style={{ color: c.textMuted, fontSize: 13 }}>
-                          Tax / service / discount
-                        </Text>
-                        <Text style={{ color: c.textMuted, fontSize: 13 }}>
-                          {formatINR(scanResult.extra_paise)}
-                        </Text>
-                      </View>
-                    ) : null}
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        justifyContent: 'space-between',
-                        paddingTop: 4,
-                        borderTopWidth: 1,
-                        borderTopColor: c.border,
+                    <TextInput
+                      style={[styles.amountInput, { width: inputWidth }]}
+                      value={amountText}
+                      onChangeText={(t) => {
+                        setAmountText(t);
+                        if (submitError) setSubmitError(null);
                       }}
-                    >
-                      <Text style={{ color: c.text, fontWeight: '600', fontSize: 13 }}>
-                        Scanned total
-                      </Text>
-                      <Text style={{ color: c.text, fontWeight: '600', fontSize: 13 }}>
-                        {formatINR(scanResult.total_paise)}
-                      </Text>
-                    </View>
-                  </View>
+                      placeholder="0"
+                      placeholderTextColor={c.textFaint}
+                      keyboardType="decimal-pad"
+                      inputMode="decimal"
+                      editable={!saving}
+                      accessibilityLabel="Bill amount in rupees"
+                    />
+                  )}
+                </View>
+                {splitType === 'items' ? (
+                  <Text style={styles.amountHint}>Calculated from items split</Text>
                 ) : null}
-              </View>
-            ) : null}
+                {amountError ? (
+                  <Text style={styles.errorText}>{amountError}</Text>
+                ) : null}
+              </Card>
 
-            <View style={styles.amountCard}>
-              <Text style={styles.label}>Amount</Text>
-              <View style={styles.amountRow}>
-                <Text style={styles.rupeePrefix}>₹</Text>
-                <TextInput
-                  style={styles.amountInput}
-                  value={
-                    splitType === 'items'
-                      ? itemsComputed.ok
-                        ? toUpiAmount(itemsComputed.total).replace(/\.00$/, '')
-                        : '0'
-                      : amountText
-                  }
-                  onChangeText={(t) => {
-                    if (splitType === 'items') return;
-                    setAmountText(t);
-                    if (submitError) setSubmitError(null);
-                  }}
-                  placeholder="0"
-                  placeholderTextColor={c.textFaint}
-                  keyboardType="decimal-pad"
-                  inputMode="decimal"
-                  editable={!createExpense.isPending && splitType !== 'items'}
-                />
-              </View>
-              {amountError ? (
-                <Text style={styles.errorText}>{amountError}</Text>
-              ) : null}
-            </View>
-
-            <View style={styles.card}>
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>What was it for?</Text>
-                <TextInput
-                  style={styles.input}
+              {/* 2. Title */}
+              <Card>
+                <TextField
+                  label="Title"
                   value={title}
                   onChangeText={(t) => {
                     setTitle(t);
@@ -687,488 +806,637 @@ export default function NewBillScreen() {
                     }
                   }}
                   placeholder="Dinner at Thalassa"
-                  placeholderTextColor={c.textFaint}
                   maxLength={80}
-                  editable={!createExpense.isPending}
+                  editable={!saving}
                 />
-              </View>
+              </Card>
 
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Paid by</Text>
-                <Pressable style={styles.pickerRow} onPress={() => setPayerSheetOpen(true)}>
-                  <Text style={styles.pickerValue}>{payerName}</Text>
-                  <Text style={styles.pickerAction}>Change</Text>
+              {/* 3. Four compact rows: Paid by, Category, Date, Split (each opens a sheet) */}
+              <Card style={styles.rowsCard}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.compactRow,
+                    styles.compactRowBorder,
+                    pressed && { backgroundColor: c.surfaceAlt },
+                    Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+                  ]}
+                  onPress={() => setPayerSheetOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Paid by ${payerName}`}
+                >
+                  <View style={styles.compactLeft}>
+                    <Wallet size={20} strokeWidth={2} color={c.textMuted} />
+                    <Text style={styles.compactLabel}>Paid by</Text>
+                  </View>
+                  <View style={styles.compactRight}>
+                    <Text style={styles.compactValue} numberOfLines={1}>
+                      {payerName}
+                    </Text>
+                    <ChevronRight size={20} strokeWidth={2} color={c.textFaint} />
+                  </View>
                 </Pressable>
-              </View>
 
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Category</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View style={styles.chipsRow}>
-                    {CATEGORIES.map((cat) => {
-                      const selected = category === cat.key;
-                      return (
-                        <Pressable
-                          key={cat.key}
-                          style={[styles.chip, selected && styles.chipSelected]}
-                          onPress={() => {
-                            setCategory(cat.key);
-                            setCategoryManual(true);
-                          }}
-                        >
-                          <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                            {cat.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.compactRow,
+                    styles.compactRowBorder,
+                    pressed && { backgroundColor: c.surfaceAlt },
+                    Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+                  ]}
+                  onPress={() => setCategorySheetOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Category ${catMeta.label}`}
+                >
+                  <View style={styles.compactLeft}>
+                    <CatIcon size={20} strokeWidth={2} color={c.textMuted} />
+                    <Text style={styles.compactLabel}>Category</Text>
                   </View>
-                </ScrollView>
-              </View>
+                  <View style={styles.compactRight}>
+                    <Text style={styles.compactValue} numberOfLines={1}>
+                      {catMeta.label}
+                    </Text>
+                    <ChevronRight size={20} strokeWidth={2} color={c.textFaint} />
+                  </View>
+                </Pressable>
 
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Date</Text>
-                <View style={styles.chipsRow}>
-                  <Pressable
-                    style={[styles.chip, spentOn === todayStr && styles.chipSelected]}
-                    onPress={() => setSpentOn(todayStr)}
-                  >
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.compactRow,
+                    styles.compactRowBorder,
+                    pressed && { backgroundColor: c.surfaceAlt },
+                    Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+                  ]}
+                  onPress={() => setDateSheetOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Date ${dateDisplay}`}
+                >
+                  <View style={styles.compactLeft}>
+                    <Calendar size={20} strokeWidth={2} color={c.textMuted} />
+                    <Text style={styles.compactLabel}>Date</Text>
+                  </View>
+                  <View style={styles.compactRight}>
                     <Text
                       style={[
-                        styles.chipText,
-                        spentOn === todayStr && styles.chipTextSelected,
+                        styles.compactValue,
+                        !dateValid && { color: c.danger },
                       ]}
+                      numberOfLines={1}
                     >
-                      Today
+                      {dateDisplay}
                     </Text>
-                  </Pressable>
-                  <Pressable
-                    style={[styles.chip, spentOn === todayIST(-1) && styles.chipSelected]}
-                    onPress={() => setSpentOn(todayIST(-1))}
-                  >
+                    <ChevronRight size={20} strokeWidth={2} color={c.textFaint} />
+                  </View>
+                </Pressable>
+
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.compactRow,
+                    pressed && { backgroundColor: c.surfaceAlt },
+                    Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+                  ]}
+                  onPress={() => setSplitSheetOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Split ${splitSummary}`}
+                >
+                  <View style={styles.compactLeft}>
+                    <Users size={20} strokeWidth={2} color={c.textMuted} />
+                    <Text style={styles.compactLabel}>Split</Text>
+                  </View>
+                  <View style={styles.compactRight}>
                     <Text
                       style={[
-                        styles.chipText,
-                        spentOn === todayIST(-1) && styles.chipTextSelected,
+                        styles.compactValue,
+                        amountValid && !splitValid && { color: c.warning },
                       ]}
+                      numberOfLines={1}
                     >
-                      Yesterday
+                      {splitSummary}
                     </Text>
-                  </Pressable>
-                </View>
-                <TextInput
-                  style={styles.input}
-                  value={spentOn}
-                  onChangeText={setSpentOn}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor={c.textFaint}
-                  maxLength={10}
-                />
-                {!dateValid ? (
-                  <Text style={styles.errorText}>Use YYYY-MM-DD, not in the future.</Text>
-                ) : null}
-              </View>
-            </View>
+                    <ChevronRight size={20} strokeWidth={2} color={c.textFaint} />
+                  </View>
+                </Pressable>
+              </Card>
 
-            <View style={styles.card}>
-              <Text style={styles.label}>Split</Text>
-              <View style={styles.segmented}>
-                {(['equal', 'exact', 'percent', 'items'] as SplitTab[]).map((tab) => {
-                  const active = splitType === tab;
-                  const label =
-                    tab === 'equal'
-                      ? 'Equal'
-                      : tab === 'exact'
-                      ? 'Exact'
-                      : tab === 'percent'
-                      ? 'Percent'
-                      : isPro
-                      ? 'Items'
-                      : 'Items 🔒';
-                  return (
-                    <Pressable
-                      key={tab}
-                      style={[styles.segment, active && styles.segmentActive]}
-                      onPress={() => {
-                        if (tab === 'items' && !isPro) {
-                          setUpsellFeature('item_split');
-                          return;
-                        }
-                        if (tab === 'items' && items.length === 0) {
-                          addDraftItem();
-                        }
-                        setSplitType(tab);
-                      }}
-                    >
-                      <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
-                        {label}
+              {/* 4. Optional receipt scan + Note */}
+              {!isEdit ? (
+                <Card>
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.compactRow,
+                      { paddingHorizontal: 0, paddingVertical: 0, minHeight: 40 },
+                      pressed && { opacity: 0.8 },
+                      Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+                    ]}
+                    onPress={() => {
+                      if (!isPro) {
+                        setUpsellFeature('receipt_scan');
+                        return;
+                      }
+                      if (!scanning) setScanSourceOpen(true);
+                    }}
+                    disabled={scanning}
+                    accessibilityRole="button"
+                    accessibilityLabel="Scan receipt"
+                  >
+                    <View style={styles.compactLeft}>
+                      <Camera size={20} strokeWidth={2} color={c.textMuted} />
+                      <Text style={[styles.compactValue, { textAlign: 'left' }]}>
+                        {scanning ? 'Reading your receipt…' : 'Scan receipt'}
                       </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+                    </View>
+                    <View style={styles.compactRight}>
+                      {scanning ? (
+                        <ActivityIndicator color={c.primary} />
+                      ) : (
+                        <>
+                          {!isPro ? (
+                            <Text style={styles.scanMetaPill}>Pro</Text>
+                          ) : (
+                            <Text style={styles.helper}>Camera / Photo</Text>
+                          )}
+                          <ChevronRight size={20} strokeWidth={2} color={c.textFaint} />
+                        </>
+                      )}
+                    </View>
+                  </Pressable>
 
-              {splitType === 'equal' ? (
-                <View>
-                  {members.map((m) => {
-                    const checked = selectedIds.includes(m.user_id);
-                    const share = equalShares[m.user_id] ?? 0;
-                    const isMe = m.user_id === userId;
-                    return (
-                      <Pressable
-                        key={m.user_id}
-                        style={styles.personRow}
-                        onPress={() => toggleEqualMember(m.user_id)}
-                      >
-                        <View style={styles.personLeft}>
-                          <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-                            {checked ? <Text style={styles.checkmark}>✓</Text> : null}
-                          </View>
-                          <View>
-                            <Text style={styles.personName}>
-                              {m.display_name}
-                              {isMe ? ' (You)' : ''}
-                            </Text>
-                            {isMe && checked && amountValid ? (
-                              <Text style={styles.personMine}>Your share</Text>
-                            ) : null}
-                          </View>
-                        </View>
-                        <Text style={styles.shareAmount}>
-                          {checked && amountValid ? formatINR(share) : '—'}
+                  {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
+
+                  {scanResult ? (
+                    <View style={styles.scanSummaryBox}>
+                      {scanResult.warnings.includes('totals_differ') ? (
+                        <Text style={styles.errorText}>
+                          Totals differ. Open Split above to double check the items.
                         </Text>
-                      </Pressable>
-                    );
-                  })}
-                  {selectedIds.length === 0 ? (
-                    <Text style={styles.errorText}>Pick at least one person</Text>
-                  ) : null}
-                </View>
-              ) : null}
-
-              {splitType === 'exact' ? (
-                <View>
-                  {members.map((m) => {
-                    const isMe = m.user_id === userId;
-                    return (
-                      <View key={m.user_id} style={styles.personRow}>
-                        <View style={styles.personLeft}>
-                          <View>
-                            <Text style={styles.personName}>
-                              {m.display_name}
-                              {isMe ? ' (You)' : ''}
-                            </Text>
-                            {isMe ? <Text style={styles.personMine}>Your share</Text> : null}
-                          </View>
-                        </View>
-                        <TextInput
-                          style={styles.smallInput}
-                          value={exactInputs[m.user_id] ?? ''}
-                          onChangeText={(t) =>
-                            setExactInputs((prev) => ({ ...prev, [m.user_id]: t }))
-                          }
-                          placeholder="0"
-                          placeholderTextColor={c.textFaint}
-                          keyboardType="decimal-pad"
-                          inputMode="decimal"
-                        />
-                      </View>
-                    );
-                  })}
-                  {exactCheck ? (
-                    <Text
-                      style={exactCheck.ok ? styles.splitStatusOk : styles.splitStatusWarn}
-                    >
-                      {exactCheck.ok
-                        ? 'Adds up'
-                        : exactCheck.leftPaise > 0
-                        ? `${formatINR(exactCheck.leftPaise)} left to assign`
-                        : `${formatINR(-exactCheck.leftPaise)} too much`}
-                    </Text>
-                  ) : null}
-                </View>
-              ) : null}
-
-              {splitType === 'percent' ? (
-                <View>
-                  {members.map((m) => {
-                    const isMe = m.user_id === userId;
-                    const rupeeShare = percentShares[m.user_id];
-                    return (
-                      <View key={m.user_id} style={styles.personRow}>
-                        <View style={styles.personLeft}>
-                          <View>
-                            <Text style={styles.personName}>
-                              {m.display_name}
-                              {isMe ? ' (You)' : ''}
-                            </Text>
-                            {rupeeShare !== undefined ? (
-                              <Text style={isMe ? styles.personMine : styles.helper}>
-                                {isMe ? 'Your share: ' : ''}
-                                {formatINR(rupeeShare)}
-                              </Text>
-                            ) : null}
-                          </View>
-                        </View>
-                        <TextInput
-                          style={styles.smallInput}
-                          value={percentInputs[m.user_id] ?? ''}
-                          onChangeText={(t) =>
-                            setPercentInputs((prev) => ({ ...prev, [m.user_id]: t }))
-                          }
-                          placeholder="0%"
-                          placeholderTextColor={c.textFaint}
-                          keyboardType="decimal-pad"
-                          inputMode="decimal"
-                        />
-                      </View>
-                    );
-                  })}
-                  <Text
-                    style={
-                      percentBpMap.validAll && percentBpMap.totalBp === 10000
-                        ? styles.splitStatusOk
-                        : styles.splitStatusWarn
-                    }
-                  >
-                    {!percentBpMap.validAll
-                      ? 'Enter percentages up to 2 decimals.'
-                      : percentBpMap.totalBp === 10000
-                      ? '100% — adds up'
-                      : percentBpMap.totalBp < 10000
-                      ? `${((10000 - percentBpMap.totalBp) / 100).toFixed(2)}% left`
-                      : `${((percentBpMap.totalBp - 10000) / 100).toFixed(2)}% too much`}
-                  </Text>
-                </View>
-              ) : null}
-
-              {splitType === 'items' ? (
-                <View style={{ gap: 12 }}>
-                  {items.map((it, idx) => (
-                    <View
-                      key={it.id}
-                      style={{
-                        borderWidth: 1,
-                        borderColor: c.border,
-                        borderRadius: 10,
-                        padding: 10,
-                        gap: 8,
-                        backgroundColor: c.surfaceAlt,
-                      }}
-                    >
-                      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-                        <TextInput
-                          style={[styles.input, { flex: 1 }]}
-                          value={it.name}
-                          onChangeText={(t) =>
-                            setItems((prev) =>
-                              prev.map((row) => (row.id === it.id ? { ...row, name: t } : row))
-                            )
-                          }
-                          placeholder={`Item ${idx + 1}`}
-                          placeholderTextColor={c.textFaint}
-                          maxLength={80}
-                        />
-                        <TextInput
-                          style={styles.smallInput}
-                          value={it.amountText}
-                          onChangeText={(t) =>
-                            setItems((prev) =>
-                              prev.map((row) =>
-                                row.id === it.id ? { ...row, amountText: t } : row
-                              )
-                            )
-                          }
-                          placeholder="₹0"
-                          placeholderTextColor={c.textFaint}
-                          keyboardType="decimal-pad"
-                          inputMode="decimal"
-                        />
-                      </View>
-
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                        {members.map((m) => {
-                          const picked = it.userIds.includes(m.user_id);
-                          return (
-                            <Pressable
-                              key={m.user_id}
-                              style={[styles.chip, picked && styles.chipSelected]}
-                              onPress={() => toggleItemMember(it.id, m.user_id)}
-                            >
-                              <Text style={[styles.chipText, picked && styles.chipTextSelected]}>
-                                {m.display_name}
-                                {m.user_id === userId ? ' (You)' : ''}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-
-                      {items.length > 1 ? (
-                        <Pressable
-                          onPress={() =>
-                            setItems((prev) => prev.filter((row) => row.id !== it.id))
-                          }
-                        >
-                          <Text style={{ fontSize: 13, color: c.danger }}>Remove item</Text>
-                        </Pressable>
                       ) : null}
+                      {scanResult.items.map((it, idx) => (
+                        <View key={`${it.name}-${idx}`} style={styles.scanLine}>
+                          <Text style={styles.scanLineText} numberOfLines={1}>
+                            {it.qty !== 1 ? `${it.qty} × ` : ''}
+                            {it.name}
+                          </Text>
+                          <Text style={styles.scanLineAmt}>
+                            {formatINR(it.amount_paise)}
+                          </Text>
+                        </View>
+                      ))}
+                      {scanResult.extra_paise !== 0 ? (
+                        <View style={styles.scanLine}>
+                          <Text style={styles.helper}>Tax / service / discount</Text>
+                          <Text style={styles.scanLineAmt}>
+                            {formatINR(scanResult.extra_paise)}
+                          </Text>
+                        </View>
+                      ) : null}
+                      <View style={styles.scanTotalRow}>
+                        <Text style={styles.scanTotalLabel}>Scanned total</Text>
+                        <Text style={styles.scanLineAmt}>
+                          {formatINR(scanResult.total_paise)}
+                        </Text>
+                      </View>
                     </View>
-                  ))}
-
-                  <Pressable
-                    style={[styles.pickerRow, { justifyContent: 'center' }]}
-                    onPress={addDraftItem}
-                  >
-                    <Text style={styles.pickerAction}>+ Add item</Text>
-                  </Pressable>
-
-                  <View style={styles.fieldGroup}>
-                    <Text style={styles.label}>Tax, service or discount (optional)</Text>
-                    <TextInput
-                      style={styles.input}
-                      value={extraText}
-                      onChangeText={setExtraText}
-                      placeholder="0 (or -50 for discount)"
-                      placeholderTextColor={c.textFaint}
-                      keyboardType="numbers-and-punctuation"
-                    />
-                  </View>
-
-                  {!itemsComputed.ok ? (
-                    <Text style={styles.splitStatusWarn}>{itemsComputed.error}</Text>
-                  ) : (
-                    <View style={{ gap: 4 }}>
-                      <Text style={styles.splitStatusOk}>
-                        Total: {formatINR(itemsComputed.total)}
-                      </Text>
-                      {members.map((m) => {
-                        const share = itemsComputed.shares[m.user_id] ?? 0;
-                        if (share === 0) return null;
-                        return (
-                          <View
-                            key={m.user_id}
-                            style={{ flexDirection: 'row', justifyContent: 'space-between' }}
-                          >
-                            <Text style={styles.helper}>
-                              {m.display_name}
-                              {m.user_id === userId ? ' (You)' : ''}
-                            </Text>
-                            <Text style={styles.helper}>{formatINR(share)}</Text>
-                          </View>
-                        );
-                      })}
-                    </View>
-                  )}
-                </View>
+                  ) : null}
+                </Card>
               ) : null}
-            </View>
 
-            <View style={styles.card}>
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Note (optional)</Text>
-                <TextInput
-                  style={styles.noteInput}
+              <Card>
+                <TextField
+                  label="Note (optional)"
                   value={note}
                   onChangeText={setNote}
                   placeholder="Anything to remember"
-                  placeholderTextColor={c.textFaint}
                   multiline
                   maxLength={500}
                 />
-              </View>
-            </View>
-          </ScrollView>
+              </Card>
+            </ScrollView>
+          </View>
 
-          <View style={styles.footer}>
-            {submitError ? (
-              <Text style={styles.errorText}>{submitError}</Text>
-            ) : !canSave ? (
-              <Text style={styles.helper}>
-                Enter an amount, title, and a valid split to save.
-              </Text>
-            ) : null}
-            <Pressable
-              style={({ pressed }) => [
-                styles.primaryButton,
-                pressed && styles.primaryButtonPressed,
-                (!canSave || saving) && styles.disabled,
-              ]}
-              onPress={() => void handleSave()}
-              disabled={!canSave || saving}
-              accessibilityRole="button"
-              accessibilityLabel="Save bill"
-            >
-              {saving ? (
-                <ActivityIndicator color={c.onPrimary} />
-              ) : (
-                <Text style={styles.primaryButtonText}>Save bill</Text>
-              )}
-            </Pressable>
+          <View style={styles.footerOuter}>
+            <View style={styles.footer}>
+              {submitError ? (
+                <Text style={styles.errorText} accessibilityLiveRegion="polite">
+                  {submitError}
+                </Text>
+              ) : null}
+              <Button
+                label={saveButtonLabel}
+                variant="primary"
+                onPress={() => void handleSave()}
+                disabled={!canSave || saving}
+                loading={saving}
+                fullWidth
+              />
+            </View>
           </View>
         </View>
       </KeyboardAvoidingView>
 
-      <Modal
-        visible={payerSheetOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setPayerSheetOpen(false)}
+      {/* Paid by sheet */}
+      <BottomSheet
+        open={payerSheetOpen}
+        onClose={() => setPayerSheetOpen(false)}
+        title="Who paid?"
+        scrollable
       >
-        <View style={styles.modalOverlay}>
-          <Pressable
-            style={styles.modalBackdrop}
-            onPress={() => setPayerSheetOpen(false)}
+        <View style={styles.sheetList}>
+          {participants.map((p) => {
+            const active = p.user_id === paidBy;
+            return (
+              <Pressable
+                key={p.user_id}
+                style={({ pressed }) => [
+                  styles.sheetRow,
+                  active && styles.sheetRowActive,
+                  pressed && !active && { backgroundColor: c.surfaceAlt },
+                  Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+                ]}
+                onPress={() => {
+                  setPaidBy(p.user_id);
+                  setPayerSheetOpen(false);
+                }}
+              >
+                <View style={styles.sheetRowLeft}>
+                  <Text style={styles.sheetRowTitle} numberOfLines={2}>
+                    {p.display_name}
+                    {p.user_id === userId ? ' (You)' : ''}
+                    {p.isFormer ? ' · Left room' : ''}
+                  </Text>
+                </View>
+                {active ? <Check size={20} strokeWidth={2} color={c.primary} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      </BottomSheet>
+
+      {/* Category sheet */}
+      <BottomSheet
+        open={categorySheetOpen}
+        onClose={() => setCategorySheetOpen(false)}
+        title="Category"
+        scrollable
+      >
+        <View style={styles.sheetList}>
+          {CATEGORIES.map((cat) => {
+            const active = cat.key === category;
+            const RowIcon = cat.Icon;
+            return (
+              <Pressable
+                key={cat.key}
+                style={({ pressed }) => [
+                  styles.sheetRow,
+                  active && styles.sheetRowActive,
+                  pressed && !active && { backgroundColor: c.surfaceAlt },
+                  Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+                ]}
+                onPress={() => {
+                  setCategory(cat.key);
+                  setCategoryManual(true);
+                  setCategorySheetOpen(false);
+                }}
+              >
+                <View style={styles.sheetRowLeft}>
+                  <RowIcon
+                    size={20}
+                    strokeWidth={2}
+                    color={active ? c.primary : c.textMuted}
+                  />
+                  <Text style={styles.sheetRowTitle}>{cat.label}</Text>
+                </View>
+                {active ? <Check size={20} strokeWidth={2} color={c.primary} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      </BottomSheet>
+
+      {/* Date sheet */}
+      <BottomSheet
+        open={dateSheetOpen}
+        onClose={() => setDateSheetOpen(false)}
+        title="Date"
+      >
+        <View style={styles.chipsRow}>
+          <Chip
+            label="Today"
+            selected={spentOn === todayStr}
+            onPress={() => {
+              setSpentOn(todayStr);
+              setDateSheetOpen(false);
+            }}
           />
-          <View style={styles.modalSheet}>
-            <Text style={styles.modalTitle}>Who paid?</Text>
-            {members.map((m) => {
-              const active = m.user_id === paidBy;
+          <Chip
+            label="Yesterday"
+            selected={spentOn === yesterdayStr}
+            onPress={() => {
+              setSpentOn(yesterdayStr);
+              setDateSheetOpen(false);
+            }}
+          />
+        </View>
+        <TextField
+          label="Or enter date (YYYY-MM-DD)"
+          value={spentOn}
+          onChangeText={setSpentOn}
+          placeholder="YYYY-MM-DD"
+          maxLength={10}
+          error={!dateValid ? 'Use YYYY-MM-DD, not in the future.' : undefined}
+        />
+        <Button label="Done" onPress={() => setDateSheetOpen(false)} fullWidth />
+      </BottomSheet>
+
+      {/* Split sheet */}
+      <BottomSheet
+        open={splitSheetOpen}
+        onClose={() => setSplitSheetOpen(false)}
+        title="Split bill"
+        scrollable
+      >
+        <SegmentedControl<SplitTab>
+          options={[
+            { value: 'equal', label: 'Equal' },
+            { value: 'exact', label: 'Exact' },
+            { value: 'percent', label: 'Percent' },
+            { value: 'items', label: 'Items', locked: !isPro },
+          ]}
+          value={splitType}
+          onChange={(tab) => {
+            if (tab === 'items' && !isPro) {
+              setSplitSheetOpen(false);
+              setUpsellFeature('item_split');
+              return;
+            }
+            if (tab === 'items' && items.length === 0) {
+              addDraftItem();
+            }
+            setSplitType(tab);
+          }}
+        />
+
+        {splitType === 'equal' ? (
+          <View>
+            {participants.map((p) => {
+              const checked = selectedIds.includes(p.user_id);
+              const share = equalShares[p.user_id] ?? 0;
+              const isMe = p.user_id === userId;
               return (
                 <Pressable
-                  key={m.user_id}
-                  style={[styles.modalRow, active && styles.modalRowActive]}
-                  onPress={() => {
-                    setPaidBy(m.user_id);
-                    setPayerSheetOpen(false);
-                  }}
+                  key={p.user_id}
+                  style={styles.personRow}
+                  onPress={() => toggleEqualMember(p.user_id)}
                 >
-                  <Text style={styles.personName}>
-                    {m.display_name}
-                    {m.user_id === userId ? ' (You)' : ''}
+                  <View style={styles.personLeft}>
+                    <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
+                      {checked ? <Check size={16} strokeWidth={2.5} color={c.onPrimary} /> : null}
+                    </View>
+                    <View style={styles.personCol}>
+                      <Text style={styles.personName} numberOfLines={2}>
+                        {p.display_name}
+                        {isMe ? ' (You)' : ''}
+                        {p.isFormer ? ' · Left room' : ''}
+                      </Text>
+                      {isMe && checked && amountValid ? (
+                        <Text style={styles.personSub}>Your share</Text>
+                      ) : null}
+                    </View>
+                  </View>
+                  <Text style={styles.shareAmount}>
+                    {checked && amountValid ? formatINR(share) : '—'}
                   </Text>
                 </Pressable>
               );
             })}
+            {selectedIds.length === 0 ? (
+              <Text style={styles.errorText}>Pick at least one person</Text>
+            ) : null}
           </View>
-        </View>
-      </Modal>
+        ) : null}
 
-      <Modal
-        visible={scanSourceOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setScanSourceOpen(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <Pressable
-            style={styles.modalBackdrop}
-            onPress={() => setScanSourceOpen(false)}
-          />
-          <View style={styles.modalSheet}>
-            <Text style={styles.modalTitle}>Scan receipt</Text>
-            <Pressable style={styles.modalRow} onPress={() => void pickAndScan('camera')}>
-              <Text style={styles.personName}>Take photo</Text>
-            </Pressable>
-            <Pressable style={styles.modalRow} onPress={() => void pickAndScan('gallery')}>
-              <Text style={styles.personName}>Choose from library</Text>
-            </Pressable>
-            <Pressable style={styles.modalRow} onPress={() => setScanSourceOpen(false)}>
-              <Text style={[styles.personName, { color: c.textMuted }]}>Cancel</Text>
-            </Pressable>
+        {splitType === 'exact' ? (
+          <View>
+            {participants.map((p) => {
+              const isMe = p.user_id === userId;
+              return (
+                <View key={p.user_id} style={styles.personRow}>
+                  <View style={styles.personLeft}>
+                    <View style={styles.personCol}>
+                      <Text style={styles.personName} numberOfLines={2}>
+                        {p.display_name}
+                        {isMe ? ' (You)' : ''}
+                        {p.isFormer ? ' · Left room' : ''}
+                      </Text>
+                      {isMe ? <Text style={styles.personSub}>Your share</Text> : null}
+                    </View>
+                  </View>
+                  <TextInput
+                    style={styles.smallInput}
+                    value={exactInputs[p.user_id] ?? ''}
+                    onChangeText={(t) =>
+                      setExactInputs((prev) => ({ ...prev, [p.user_id]: t }))
+                    }
+                    placeholder="0"
+                    placeholderTextColor={c.textFaint}
+                    keyboardType="decimal-pad"
+                    inputMode="decimal"
+                  />
+                </View>
+              );
+            })}
+            {exactCheck ? (
+              <Text style={exactCheck.ok ? styles.splitStatusOk : styles.splitStatusWarn}>
+                {exactCheck.ok
+                  ? 'Adds up'
+                  : exactCheck.leftPaise > 0
+                  ? `${formatINR(exactCheck.leftPaise)} left to assign`
+                  : `${formatINR(-exactCheck.leftPaise)} too much`}
+              </Text>
+            ) : (
+              <Text style={styles.helper}>Enter bill amount first to check totals.</Text>
+            )}
           </View>
+        ) : null}
+
+        {splitType === 'percent' ? (
+          <View>
+            {participants.map((p) => {
+              const isMe = p.user_id === userId;
+              const rupeeShare = percentShares[p.user_id];
+              return (
+                <View key={p.user_id} style={styles.personRow}>
+                  <View style={styles.personLeft}>
+                    <View style={styles.personCol}>
+                      <Text style={styles.personName} numberOfLines={2}>
+                        {p.display_name}
+                        {isMe ? ' (You)' : ''}
+                        {p.isFormer ? ' · Left room' : ''}
+                      </Text>
+                      {rupeeShare !== undefined ? (
+                        <Text style={isMe ? styles.personSub : styles.helper}>
+                          {isMe ? 'Your share: ' : ''}
+                          {formatINR(rupeeShare)}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </View>
+                  <TextInput
+                    style={styles.smallInput}
+                    value={percentInputs[p.user_id] ?? ''}
+                    onChangeText={(t) =>
+                      setPercentInputs((prev) => ({ ...prev, [p.user_id]: t }))
+                    }
+                    placeholder="0%"
+                    placeholderTextColor={c.textFaint}
+                    keyboardType="decimal-pad"
+                    inputMode="decimal"
+                  />
+                </View>
+              );
+            })}
+            <Text
+              style={
+                percentBpMap.validAll && percentBpMap.totalBp === 10000
+                  ? styles.splitStatusOk
+                  : styles.splitStatusWarn
+              }
+            >
+              {!percentBpMap.validAll
+                ? 'Enter percentages up to 2 decimals.'
+                : percentBpMap.totalBp === 10000
+                ? '100% — adds up'
+                : percentBpMap.totalBp < 10000
+                ? `${((10000 - percentBpMap.totalBp) / 100).toFixed(2)}% left`
+                : `${((percentBpMap.totalBp - 10000) / 100).toFixed(2)}% too much`}
+            </Text>
+          </View>
+        ) : null}
+
+        {splitType === 'items' ? (
+          <View style={styles.sheetList}>
+            {items.map((it, idx) => (
+              <View key={it.id} style={styles.itemCard}>
+                <View style={styles.itemTopRow}>
+                  <View style={styles.itemNameWrap}>
+                    <TextField
+                      label={`Item ${idx + 1}`}
+                      value={it.name}
+                      onChangeText={(t) =>
+                        setItems((prev) =>
+                          prev.map((row) => (row.id === it.id ? { ...row, name: t } : row))
+                        )
+                      }
+                      placeholder="Item name"
+                      maxLength={80}
+                    />
+                  </View>
+                  <TextInput
+                    style={styles.itemAmtInput}
+                    value={it.amountText}
+                    onChangeText={(t) =>
+                      setItems((prev) =>
+                        prev.map((row) =>
+                          row.id === it.id ? { ...row, amountText: t } : row
+                        )
+                      )
+                    }
+                    placeholder="₹0"
+                    placeholderTextColor={c.textFaint}
+                    keyboardType="decimal-pad"
+                    inputMode="decimal"
+                  />
+                </View>
+
+                <View style={styles.chipsRow}>
+                  {participants.map((p) => {
+                    const picked = it.userIds.includes(p.user_id);
+                    return (
+                      <Chip
+                        key={p.user_id}
+                        label={`${p.display_name}${p.user_id === userId ? ' (You)' : ''}`}
+                        selected={picked}
+                        onPress={() => toggleItemMember(it.id, p.user_id)}
+                      />
+                    );
+                  })}
+                </View>
+
+                {items.length > 1 ? (
+                  <Button
+                    label="Remove item"
+                    variant="danger"
+                    onPress={() =>
+                      setItems((prev) => prev.filter((row) => row.id !== it.id))
+                    }
+                  />
+                ) : null}
+              </View>
+            ))}
+
+            <Button
+              label="Add item"
+              variant="secondary"
+              icon={<Plus size={18} strokeWidth={2} color={c.text} />}
+              onPress={addDraftItem}
+              fullWidth
+            />
+
+            <TextField
+              label="Tax, service or discount (optional)"
+              value={extraText}
+              onChangeText={setExtraText}
+              placeholder="0 (or -50 for discount)"
+              keyboardType="numbers-and-punctuation"
+            />
+
+            {!itemsComputed.ok ? (
+              <Text style={styles.splitStatusWarn}>{itemsComputed.error}</Text>
+            ) : (
+              <View style={styles.scanSummaryBox}>
+                <Text style={styles.splitStatusOk}>
+                  Total: {formatINR(itemsComputed.total)}
+                </Text>
+                {participants.map((p) => {
+                  const share = itemsComputed.shares[p.user_id] ?? 0;
+                  if (share === 0) return null;
+                  return (
+                    <View key={p.user_id} style={styles.scanLine}>
+                      <Text style={styles.helper}>
+                        {p.display_name}
+                        {p.user_id === userId ? ' (You)' : ''}
+                      </Text>
+                      <Text style={styles.scanLineAmt}>{formatINR(share)}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        ) : null}
+
+        <Button label="Done" onPress={() => setSplitSheetOpen(false)} fullWidth />
+      </BottomSheet>
+
+      {/* Receipt scan source sheet */}
+      <BottomSheet
+        open={scanSourceOpen}
+        onClose={() => setScanSourceOpen(false)}
+        title="Scan receipt"
+      >
+        <View style={styles.sheetList}>
+          <Button
+            label="Take photo"
+            variant="secondary"
+            onPress={() => void pickAndScan('camera')}
+            fullWidth
+          />
+          <Button
+            label="Choose from library"
+            variant="secondary"
+            onPress={() => void pickAndScan('gallery')}
+            fullWidth
+          />
         </View>
-      </Modal>
+      </BottomSheet>
 
       <ProUpsellSheet
         open={Boolean(upsellFeature)}
@@ -1176,5 +1444,122 @@ export default function NewBillScreen() {
         onClose={() => setUpsellFeature(null)}
       />
     </SafeAreaView>
+  );
+}
+
+export default function NewBillScreen() {
+  const c = useTheme();
+  const styles = useMemo(() => makeBillNewStyles(c), [c]);
+
+  const { ready } = useGuard();
+  const { userId } = useAuth();
+  const { roomId: rawRoomId, editId: rawEditId } = useLocalSearchParams<{
+    roomId?: string;
+    editId?: string;
+  }>();
+  const roomId = typeof rawRoomId === 'string' ? rawRoomId : '';
+  const editId = typeof rawEditId === 'string' ? rawEditId : '';
+  const isEdit = Boolean(editId);
+  const router = useRouter();
+
+  const {
+    data: people,
+    isLoading: peopleLoading,
+    error: peopleError,
+    refetch: refetchPeople,
+  } = useRoomPeople(roomId);
+  const {
+    data: existing,
+    isLoading: existingLoading,
+    error: existingError,
+    refetch: refetchExpense,
+  } = useExpense(editId);
+  const { data: plan } = useMyPlan();
+
+  if (!ready || peopleLoading || (isEdit && existingLoading)) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader title={isEdit ? 'Edit bill' : 'Add bill'} backLabel="Cancel" />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.skeletonWrap}>
+              <Card style={styles.amountCard}>
+                <Skeleton width={60} height={14} />
+                <Skeleton width={140} height={36} />
+              </Card>
+              <Card>
+                <Skeleton width="35%" height={14} />
+                <Skeleton width="100%" height={48} />
+              </Card>
+              <Card style={{ gap: 16 }}>
+                <Skeleton width="100%" height={32} />
+                <Skeleton width="100%" height={32} />
+                <Skeleton width="100%" height={32} />
+                <Skeleton width="100%" height={32} />
+              </Card>
+            </View>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const loadError = peopleError ?? (isEdit ? existingError : null);
+  if (loadError) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader title={isEdit ? 'Edit bill' : 'Add bill'} backLabel="Cancel" />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.centerBox}>
+              <Card style={{ gap: 12 }}>
+                <Text style={styles.errorText}>{dbErrorText(loadError)}</Text>
+                <Button
+                  label="Try again"
+                  variant="secondary"
+                  onPress={() => {
+                    void refetchPeople();
+                    if (isEdit) void refetchExpense();
+                  }}
+                />
+              </Card>
+            </View>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (isEdit && !existing) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader title="Edit bill" backLabel="Back" />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.centerBox}>
+              <EmptyState
+                title="Bill not found"
+                body="This bill may have been deleted or you no longer have access."
+                actionLabel="Back"
+                onAction={() => router.back()}
+              />
+            </View>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <BillForm
+      key={editId || `new-${roomId}`}
+      roomId={roomId}
+      editId={editId}
+      isEdit={isEdit}
+      existing={existing ?? null}
+      people={people ?? []}
+      userId={userId ?? ''}
+      isPro={Boolean(plan?.is_pro)}
+    />
   );
 }

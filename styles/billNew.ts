@@ -1,9 +1,13 @@
-import { StyleSheet } from 'react-native';
-import { radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { Platform, StyleSheet } from 'react-native';
+import { radius, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
 
 export function makeBillNewStyles(c: ThemeColors) {
   return StyleSheet.create({
     safe: {
+      flex: 1,
+      backgroundColor: c.structure,
+    },
+    bodyWrap: {
       flex: 1,
       backgroundColor: c.bg,
     },
@@ -13,50 +17,25 @@ export function makeBillNewStyles(c: ThemeColors) {
       maxWidth: 560,
       alignSelf: 'center',
     },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
-      backgroundColor: c.surface,
-      gap: spacing.sm,
-      minHeight: 56,
-    },
-    backBtn: {
-      minHeight: 48,
-      minWidth: 48,
-      justifyContent: 'center',
-    },
-    backText: {
-      ...typography.label,
-      color: c.primary,
-    },
-    headerTitle: {
-      ...typography.title,
-      color: c.text,
-    },
     scroll: {
       padding: spacing.lg,
       gap: spacing.lg,
       paddingBottom: spacing.xxxl,
     },
     amountCard: {
-      backgroundColor: c.surface,
-      borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      padding: spacing.lg,
-      gap: spacing.xs,
       alignItems: 'center',
+      gap: spacing.xs,
+      paddingVertical: spacing.xl,
+    },
+    amountLabel: {
+      ...typography.caption,
+      color: c.textMuted,
     },
     amountRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      width: '100%',
-      gap: spacing.xs,
+      gap: 4,
     },
     rupeePrefix: {
       ...typography.display,
@@ -64,120 +43,167 @@ export function makeBillNewStyles(c: ThemeColors) {
     },
     amountInput: {
       ...typography.display,
+      ...tabularNums,
       color: c.text,
-      minWidth: 80,
-      maxWidth: 240,
-      flexShrink: 1,
-      textAlign: 'center',
-      fontVariant: ['tabular-nums'],
+      paddingVertical: spacing.xs,
+      paddingHorizontal: 2,
+      textAlign: 'left',
+      ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}),
     },
-    card: {
-      backgroundColor: c.surface,
-      borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      padding: spacing.lg,
+    amountStatic: {
+      ...typography.display,
+      ...tabularNums,
+      color: c.text,
+    },
+    amountHint: {
+      ...typography.caption,
+      color: c.textMuted,
+    },
+    rowsCard: {
+      padding: 0,
+      overflow: 'hidden',
+    },
+    compactRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: 52,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
       gap: spacing.md,
     },
-    fieldGroup: {
+    compactRowBorder: {
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+    },
+    compactLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      flexShrink: 0,
+    },
+    compactLabel: {
+      ...typography.body,
+      color: c.textMuted,
+    },
+    compactRight: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
       gap: spacing.xs,
+      minWidth: 0,
+    },
+    compactValue: {
+      ...typography.bodyStrong,
+      color: c.text,
+      flexShrink: 1,
+      textAlign: 'right',
+    },
+    scanMetaPill: {
+      ...typography.micro,
+      color: c.warning,
+      backgroundColor: c.structure,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+      borderRadius: radius.full,
+      overflow: 'hidden',
+    },
+    scanSummaryBox: {
+      gap: spacing.xs,
+      paddingTop: spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+    },
+    scanLine: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    scanLineText: {
+      ...typography.caption,
+      color: c.text,
+      flex: 1,
+    },
+    scanLineAmt: {
+      ...typography.caption,
+      ...tabularNums,
+      color: c.textMuted,
+    },
+    scanTotalRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingTop: spacing.xs,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+    },
+    scanTotalLabel: {
+      ...typography.label,
+      color: c.text,
     },
     label: {
       ...typography.label,
       color: c.text,
     },
-    input: {
-      height: 48,
-      borderRadius: radius.input,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surface,
-      paddingHorizontal: spacing.md,
-      ...typography.body,
-      color: c.text,
+    errorText: {
+      ...typography.caption,
+      color: c.danger,
     },
-    noteInput: {
-      minHeight: 72,
-      borderRadius: radius.input,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surface,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      ...typography.body,
-      color: c.text,
-      textAlignVertical: 'top',
+    helper: {
+      ...typography.caption,
+      color: c.textMuted,
     },
-    pickerRow: {
+    footerOuter: {
+      width: '100%',
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+      backgroundColor: c.surface,
+    },
+    footer: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      gap: spacing.xs,
+    },
+
+    // Sheets
+    sheetList: {
+      gap: spacing.xs,
+    },
+    sheetRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       minHeight: 48,
       paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
       borderRadius: radius.input,
       borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surfaceAlt,
+      borderColor: 'transparent',
+      gap: spacing.md,
     },
-    pickerValue: {
+    sheetRowActive: {
+      backgroundColor: c.structure,
+      borderColor: c.primary,
+    },
+    sheetRowLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      flex: 1,
+      minWidth: 0,
+    },
+    sheetRowTitle: {
       ...typography.bodyStrong,
       color: c.text,
-    },
-    pickerAction: {
-      ...typography.label,
-      color: c.primary,
+      flexShrink: 1,
     },
     chipsRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: spacing.sm,
-      paddingVertical: 2,
-    },
-    chip: {
-      height: 36,
-      paddingHorizontal: spacing.md,
-      borderRadius: radius.input,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surface,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    chipSelected: {
-      borderColor: c.primary,
-      backgroundColor: c.bubbleMine,
-    },
-    chipText: {
-      ...typography.label,
-      color: c.textMuted,
-    },
-    chipTextSelected: {
-      color: c.primary,
-    },
-    segmented: {
-      flexDirection: 'row',
-      backgroundColor: c.surfaceAlt,
-      borderRadius: radius.input,
-      padding: 4,
-      gap: 4,
-    },
-    segment: {
-      flex: 1,
-      height: 40,
-      borderRadius: 6,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    segmentActive: {
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.border,
-    },
-    segmentText: {
-      ...typography.label,
-      color: c.textMuted,
-    },
-    segmentTextActive: {
-      color: c.primary,
     },
     personRow: {
       flexDirection: 'row',
@@ -191,9 +217,15 @@ export function makeBillNewStyles(c: ThemeColors) {
     },
     personLeft: {
       flex: 1,
+      minWidth: 0,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.sm,
+      gap: spacing.md,
+    },
+    personCol: {
+      flex: 1,
+      minWidth: 0,
+      gap: 2,
     },
     checkbox: {
       width: 24,
@@ -203,116 +235,88 @@ export function makeBillNewStyles(c: ThemeColors) {
       borderColor: c.border,
       alignItems: 'center',
       justifyContent: 'center',
+      flexShrink: 0,
     },
     checkboxChecked: {
       borderColor: c.primary,
       backgroundColor: c.primary,
     },
-    checkmark: {
-      color: c.onPrimary,
-      fontSize: 14,
-      fontWeight: '700',
-    },
     personName: {
       ...typography.bodyStrong,
       color: c.text,
     },
-    personMine: {
+    personSub: {
       ...typography.caption,
       color: c.primary,
     },
     shareAmount: {
       ...typography.bodyStrong,
+      ...tabularNums,
       color: c.text,
-      fontVariant: ['tabular-nums'],
+      flexShrink: 0,
     },
     smallInput: {
       width: 108,
-      height: 40,
+      height: 44,
       borderRadius: radius.input,
       borderWidth: 1,
       borderColor: c.border,
       backgroundColor: c.bg,
       paddingHorizontal: spacing.sm,
       ...typography.bodyStrong,
+      ...tabularNums,
       color: c.text,
       textAlign: 'right',
-      fontVariant: ['tabular-nums'],
     },
     splitStatusOk: {
       ...typography.label,
       color: c.positive,
+      paddingTop: spacing.xs,
     },
     splitStatusWarn: {
       ...typography.label,
       color: c.warning,
+      paddingTop: spacing.xs,
     },
-    errorText: {
-      ...typography.caption,
-      color: c.danger,
+    itemCard: {
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: radius.card,
+      padding: spacing.md,
+      gap: spacing.sm,
+      backgroundColor: c.surfaceAlt,
     },
-    helper: {
-      ...typography.caption,
-      color: c.textMuted,
+    itemTopRow: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      alignItems: 'flex-start',
     },
-    footer: {
-      padding: spacing.lg,
-      borderTopWidth: 1,
-      borderTopColor: c.border,
-      backgroundColor: c.surface,
-      gap: spacing.xs,
-    },
-    primaryButton: {
-      backgroundColor: c.primary,
-      borderRadius: radius.button,
-      height: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    primaryButtonPressed: {
-      backgroundColor: c.primaryPressed,
-    },
-    primaryButtonText: {
-      ...typography.label,
-      color: c.onPrimary,
-    },
-    disabled: {
-      opacity: 0.4,
-    },
-    modalOverlay: {
+    itemNameWrap: {
       flex: 1,
-      backgroundColor: c.overlay,
-      justifyContent: 'flex-end',
-      alignItems: 'center',
     },
-    modalBackdrop: {
-      position: 'absolute',
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
-    },
-    modalSheet: {
-      width: '100%',
-      maxWidth: 560,
-      backgroundColor: c.surface,
-      borderTopLeftRadius: radius.sheet,
-      borderTopRightRadius: radius.sheet,
-      padding: spacing.xl,
-      gap: spacing.md,
-    },
-    modalTitle: {
-      ...typography.title,
-      color: c.text,
-    },
-    modalRow: {
-      minHeight: 48,
-      justifyContent: 'center',
-      paddingHorizontal: spacing.md,
+    itemAmtInput: {
+      width: 96,
+      height: 48,
+      alignSelf: 'flex-end',
       borderRadius: radius.input,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+      paddingHorizontal: spacing.sm,
+      ...typography.bodyStrong,
+      ...tabularNums,
+      color: c.text,
+      textAlign: 'right',
     },
-    modalRowActive: {
-      backgroundColor: c.bubbleMine,
+    skeletonWrap: {
+      padding: spacing.lg,
+      gap: spacing.lg,
+    },
+    centerBox: {
+      flex: 1,
+      justifyContent: 'center',
+      padding: spacing.lg,
+      gap: spacing.md,
     },
   });
 }

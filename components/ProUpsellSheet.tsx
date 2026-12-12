@@ -5,6 +5,10 @@ import type { ProFeature } from '@/lib/errors';
 import { colors, radius, spacing, typography, type ThemeColors } from '@/styles/theme';
 
 const FEATURE_COPY: Record<ProFeature, { title: string; body: string }> = {
+  general: {
+    title: 'Unlock Hisaab Pro',
+    body: 'Get unlimited rooms, receipt scanning, item splits, monthly bills, reminders, charts and export.',
+  },
   rooms: {
     title: 'Unlimited active rooms',
     body: 'Free includes up to 3 active rooms. Upgrade to Pro to create or join as many rooms as you need.',
@@ -125,7 +129,7 @@ export function ProUpsellSheet({ open, feature, onClose }: Props) {
   const c = colors[scheme];
   const styles = useMemo(() => makeStyles(c), [c]);
 
-  const copy = feature ? FEATURE_COPY[feature] : FEATURE_COPY.rooms;
+  const copy = feature ? FEATURE_COPY[feature] : FEATURE_COPY.general;
 
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>

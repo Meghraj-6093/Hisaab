@@ -60,6 +60,8 @@ function pausedText(reason: string | null): string {
       return 'Paused because the room is archived';
     case 'paused_by_user':
       return 'Paused';
+    case 'error':
+      return "Paused because the bill couldn't be added. Turn it on to try again.";
     default:
       return reason ? `Paused (${reason})` : 'Paused';
   }

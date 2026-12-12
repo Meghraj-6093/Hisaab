@@ -59,6 +59,8 @@ export function useRoomChannel(roomId: string) {
               }
             );
             if (incoming.kind === 'system') {
+              void queryClient.invalidateQueries({ queryKey: ['room', roomId] });
+              void queryClient.invalidateQueries({ queryKey: ['people', roomId] });
               void queryClient.invalidateQueries({ queryKey: ['room', roomId, 'members'] });
               void queryClient.invalidateQueries({ queryKey: ['expenses', roomId] });
               void queryClient.invalidateQueries({ queryKey: ['payments', roomId] });

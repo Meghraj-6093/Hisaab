@@ -1,7 +1,7 @@
 import { adminDb } from '../_lib/admin';
 import { requireUser } from '../_lib/auth';
 import { ApiError, handle, json, mustEnv } from '../_lib/http';
-import { rzp, type RzpSubscription } from '../_lib/razorpay';
+import { cancelPreviousSubscription, rzp, type RzpSubscription } from '../_lib/razorpay';
 
 export const POST = handle(async (request) => {
   const { userId } = await requireUser(request);
@@ -43,14 +43,7 @@ export const POST = handle(async (request) => {
     sub &&
     ['created', 'authenticated', 'active', 'pending', 'halted'].includes(sub.status)
   ) {
-    try {
-      await rzp(`/subscriptions/${sub.razorpay_subscription_id}/cancel`, {
-        method: 'POST',
-        body: { cancel_at_cycle_end: 0 },
-      });
-    } catch (e) {
-      console.warn('[subscribe] cancel previous sub', e);
-    }
+    await cancelPreviousSubscription(sub.razorpay_subscription_id);
   }
 
   const created = await rzp<RzpSubscription>('/subscriptions', {

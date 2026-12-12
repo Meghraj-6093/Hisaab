@@ -14,10 +14,16 @@ export function makeRoomsStyles(c: ThemeColors) {
     innerWrap: {
       flex: 1,
       width: '100%',
+    },
+    bannerWrap: {
+      width: '100%',
       maxWidth: 560,
       alignSelf: 'center',
     },
     listContent: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       padding: spacing.lg,
       gap: spacing.md,
       flexGrow: 1,
@@ -177,6 +183,9 @@ export function makeRoomsStyles(c: ThemeColors) {
       color: c.danger,
     },
     skeletonList: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       padding: spacing.lg,
       gap: spacing.md,
     },

@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   disabled: {
-    opacity: 0.45,
+    opacity: 0.62,
   },
   helper: {
     marginTop: spacing.xs,

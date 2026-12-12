@@ -377,7 +377,9 @@ export default function RoomsScreen() {
 
       <View style={styles.bodyWrap}>
         <View style={styles.innerWrap}>
-          <UpdateBanner />
+          <View style={styles.bannerWrap}>
+            <UpdateBanner />
+          </View>
 
           <FlatList<MyRoom>
             data={activeRooms}

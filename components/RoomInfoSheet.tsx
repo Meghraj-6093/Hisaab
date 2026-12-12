@@ -474,6 +474,8 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
                             emojiInput === em && styles.emojiCellSelected,
                           ]}
                           onPress={() => setEmojiInput(em)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Select ${em}`}
                         >
                           <Text style={{ fontSize: 20 }}>{em}</Text>
                         </Pressable>

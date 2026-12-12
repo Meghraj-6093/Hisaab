@@ -130,6 +130,10 @@ The database error's `message` is the code in the first column. Keep the mapping
 | `all_shares_zero` | Every share is ₹0 | At least one person needs a share. |
 | `bad_share`, `duplicate_share_user`, `share_user_not_member`, `shares_required`, `percent_required`, `items_required`, `item_needs_people` | App bug or stale screen | Something changed in this room. Please check the bill and save again. |
 | `bad_receipt_path` | Receipt saved to the wrong folder | The receipt didn't upload properly. Please scan it again. |
+| `member_left_bill` | Editing or deleting a bill changes a departed member's net | Someone on this bill left the room, so their share cannot change. |
+| `pending_payment` | Leaving, removing a member, or deleting account with pending payment | Wait until pending payments in this room are confirmed or cancelled. |
+| `overpay_former_member` | Payment to/from a former member exceeds what settles them to ₹0 | You can only pay enough to settle their balance to zero. |
+| `scan_limit_reached` | Pro user hits 30 receipt scans in 24 hours | You have used today's 30 receipt scans. Try again tomorrow. |
 | `pro_required` (detail names the feature) | Free user hits a Pro feature | That's a Pro feature. Get Pro for ₹10 a month. |
 | `expense_not_found`, `payment_not_found`, `not_found` | Deleted meanwhile | This was deleted. |
 | `not_receiver`, `not_payer` | Wrong person confirms or cancels | Only the person who got the money can confirm it. / Only the person who paid can cancel it. |
@@ -1517,6 +1521,25 @@ revoke execute on function public.is_member_of(uuid, text) from public, anon, au
 revoke execute on function public.gen_invite_code() from public, anon, authenticated;
 revoke execute on function public.display_name_of(text) from public, anon, authenticated;
 ```
+
+## Migrations 006 and 007: fixes and hardening
+
+Applied on Supabase after migrations `001`–`005` via `supabase/migrations/006_fixes.sql` and `supabase/migrations/007_phase1_fixes.sql`:
+
+- **`006_fixes.sql`:**
+  - `set_recurring_bill_active` and `delete_recurring_bill`: added explicit `if me is null then raise exception 'not_signed_in' using errcode = '28000'` check and revoked execute from `public, anon`.
+  - `recurring_bills`: added `category` `CHECK`, share validation in `create_recurring_bill`, per-bill `begin ... exception` isolation in `run_recurring_bills()`, and paused equal-split recurring bills when a participant leaves (`paused_reason = 'member_left'`).
+  - `delete_expense`: added `is_member_of(e.room_id, me)` guard.
+  - `confirm_payment` and `archive_room`: blocked confirming payments in archived rooms (`room_archived`), and blocked archiving while pending payments exist (`room_not_settled`).
+  - `enforce_message_rate_limit`: forced `new.created_at := now()` inside trigger so backdated `created_at` cannot bypass rate limits.
+  - `_write_expense_parts`: preserved existing shares when `update_expense` targets a bill that includes a departed member.
+- **`007_phase1_fixes.sql`:**
+  - `update_expense` and `delete_expense`: enforce `member_left_bill` whenever a departed member's net (`paid - share`) on the bill would change, while allowing title/category/date/note edits and non-involved departed bills to proceed cleanly.
+  - `remove_member`, `leave_room`, `delete_my_account`: raise `pending_payment` if the target user has sent or received pending payments.
+  - `confirm_payment`: requires both payer and receiver to still be members when accepting (`not_a_member`), unless the payment moves a former member's balance toward zero and not past it (`overpay_former_member` / settled path).
+  - `record_payment` and `record_cash_received`: allow settling a departed member only when the payment moves their room balance toward zero and not past zero (`overpay_former_member`).
+  - `run_recurring_bills`: inserts a system chat message into the room when a recurring bill pauses with `error`.
+  - `assert_room_slot` and new `claim_receipt_scan(p_user, p_room_id, p_limit)`: take a per-user `pg_advisory_xact_lock` to prevent parallel requests from bypassing the 3-room Free limit or 30/day receipt scan cap.
 
 ## Test script and how to run it
 

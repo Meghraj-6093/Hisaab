@@ -430,9 +430,10 @@ Steps:
 2. Load the profile. Missing or `deleted_at` set: 409 `no_profile` (the `subscriptions.user_id` foreign key needs a profile).
 3. Load the user's `subscriptions` row. If `pro_until` is in the future, `status` is `active`, `authenticated` or `pending`, and `cancel_at_period_end` is false: 409 `already_pro`.
 4. If the row has `status = 'created'` and `updated_at` is less than 30 minutes old, `GET /v1/subscriptions/{id}` on Razorpay. If it is still `created` and has a `short_url`, return it (no new subscription).
-5. Otherwise create a subscription: `POST /v1/subscriptions` with `plan_id = RAZORPAY_PLAN_ID`, `total_count = 120` (Razorpay needs a count; 120 months is 10 years), `quantity = 1`, `customer_notify = 1`, `notes = { clerk_user_id, app: 'hisaab' }`.
-6. Upsert `subscriptions` on `user_id` with `plan = 'pro_monthly'`, `status = 'created'`, the new `razorpay_subscription_id`, `cancel_at_period_end = false`, `updated_at = now`. Do not send `pro_until`, so an existing value (someone who cancelled but is still Pro) is kept.
-7. Return `{ short_url, subscription_id }`. The app opens `short_url` with `expo-web-browser` and, when the browser closes, polls `my_plan()` every 3 s for up to 60 s.
+5. If an existing `subscriptions` row is in a non-final state (`created`, `authenticated`, `active`, `pending`, `halted`), cancel it via `cancelPreviousSubscription()` (fetching Razorpay status if cancel fails, and failing cleanly unless Razorpay reports `cancelled`, `completed`, or `expired`).
+6. Otherwise create a subscription: `POST /v1/subscriptions` with `plan_id = RAZORPAY_PLAN_ID`, `total_count = 120` (Razorpay needs a count; 120 months is 10 years), `quantity = 1`, `customer_notify = 1`, `notes = { clerk_user_id, app: 'hisaab' }`.
+7. Upsert `subscriptions` on `user_id` with `plan = 'pro_monthly'`, `status = 'created'`, the new `razorpay_subscription_id`, `cancel_at_period_end = false`, `updated_at = now`. Do not send `pro_until`, so an existing value (someone who cancelled but is still Pro) is kept.
+8. Return `{ short_url, subscription_id }`. The app opens `short_url` with `expo-web-browser` and, when the browser closes, polls `my_plan()` every 3 s for up to 60 s.
 
 ```ts
 // api/pro/subscribe.ts
@@ -594,6 +595,7 @@ Rules:
 - `pro_until` only ever moves forward, so a late or repeated event cannot shorten Pro.
 - For `pending` and `halted`, Razorpay may already show the next (unpaid) month in `current_end`, so it is not used.
 - `cancelled`, `completed` and `expired` are final. Once a row is in one of these, a later non-final event for the same subscription is ignored.
+- A late `subscription.authenticated` event never downgrades a row whose `status` is already `active`.
 - Ignore events whose `plan_id` is not `RAZORPAY_PLAN_ID` (another product on the same Razorpay account).
 - Find the row by `razorpay_subscription_id`. If there is none, take `notes.clerk_user_id`. If that user already has a row with a different subscription id, the event is for an old subscription: ignore it. If the user has no row at all, insert one (this covers a subscribe call that created the Razorpay subscription but failed to save).
 
@@ -733,12 +735,11 @@ Steps:
 2. `room_id` must match `UUID_RE`; `path` must be `{room_id}/{uuid}.jpg|png|webp` (the same rule `create_expense` uses). Else 400 `invalid_input` or `bad_receipt_path`.
 3. Member check in `room_members`: else 403 `not_a_member`. Room `archived_at` set: 409 `room_archived`.
 4. `is_pro(user)` false: 403 `pro_required`.
-5. Count `receipt_scans` rows for this user in the last 24 hours (rolling). 30 or more: 429 `scan_limit_reached`.
-6. Insert a `receipt_scans` row `{ user_id, room_id, ok: false }` first, so failed and parallel scans count too.
-7. Download the file with the service role. Error: 404 `receipt_not_found`. Over 5 MB: 413 `receipt_too_large`.
-8. Send to Gemini (prompt and schema below) with an 18 s timeout.
-9. Parse and validate (below). Nothing usable: 422 `receipt_unreadable`.
-10. Update the `receipt_scans` row to `ok = true`. Return the result.
+5. Atomically claim a scan slot via RPC `claim_receipt_scan(userId, roomId, 30)` (takes a per-user `pg_advisory_xact_lock`, checks rolling 24 h count < 30, inserts `receipt_scans` with `ok = false`). Raises `scan_limit_reached` (429) if 30 or more.
+6. Download the file with the service role. Error: 404 `receipt_not_found`. Over 5 MB: 413 `receipt_too_large`.
+7. Send to Gemini (prompt and schema below) with an 18 s timeout.
+8. Parse and validate (below). Nothing usable: 422 `receipt_unreadable`.
+9. Update the claimed `receipt_scans` row to `ok = true`. Return the result.
 
 **The exact Gemini prompt** (send as the text part, followed by the image part):
 
@@ -955,9 +956,9 @@ App call: `apiFetch('/api/receipt/scan', getToken, { body: { room_id, path }, ti
 Steps:
 
 1. `requireUser()`.
-2. `userDb(token).rpc('delete_my_account')`. This leaves every room (owner handover or archive), deletes push tokens, and blanks the profile to "Deleted user" with `deleted_at`. Error message `not_settled`: 409. Any other error: 500 `db_error`.
+2. `userDb(token).rpc('delete_my_account')`. Refuses with `pending_payment` (409) or `not_settled` (409) if unresolved; otherwise leaves rooms, deletes push tokens, and blanks the profile to "Deleted user" with `deleted_at`.
 3. Confirm with the service role that `profiles.deleted_at` is now set (or that no profile exists, for someone who never finished onboarding). If not: 500 `delete_not_confirmed`, and do not touch Clerk.
-4. If the `subscriptions` row has status `active`, `authenticated` or `pending`, cancel it on Razorpay at once (`cancel_at_cycle_end: 0`) and set its status to `cancelled`, so a deleted account is never charged again.
+4. If the `subscriptions` row has status `created`, `authenticated`, `active`, `pending` or `halted`, cancel it safely via `cancelPreviousSubscription()` before setting `status = 'cancelled'` in Supabase.
 5. Delete the Clerk user. A 404 from Clerk means it is already gone: success. Other failures: 502 `clerk_delete_failed` (a retry runs steps 2 to 5 again harmlessly).
 
 ```ts
@@ -1605,9 +1606,9 @@ const channel = supabase
 
 When a message of kind `expense`, `payment` or `system` arrives, invalidate the bills, payments and balances queries for that room.
 
-### Known gaps found while reading the SQL
+### Fixes applied in 006 and 007
 
-- `set_recurring_bill_active` and `delete_recurring_bill` do not check `not_signed_in`. With no token, `created_by <> null` is not true, so the creator check is skipped. Bill ids are random uuids that only members can read, so the risk is small, but add `if me is null then raise exception 'not_signed_in' using errcode = '28000'; end if;` at the top of both in a later migration.
+- `006_fixes.sql` and `007_phase1_fixes.sql` closed the auth gap in `set_recurring_bill_active` / `delete_recurring_bill`, added departed-member bill safety (`member_left_bill`), blocked leaving/removing/deleting with pending payments (`pending_payment`), allowed settling former members toward zero (`overpay_former_member`), and added `pg_advisory_xact_lock` in `assert_room_slot` and `claim_receipt_scan`.
 - `join_room` in 001 raised `room_not_found`; the 004 version returns null instead. `room_not_found` is never raised after 004.
 - The tested 005 file schedules `run_recurring_bills()` with `'0 1 * * *'` (06:30 IST). The plan says `'30 0 * * *'` (06:00 IST). Either works; change the `cron.schedule` line if you want 06:00.
 

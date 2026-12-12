@@ -14,8 +14,6 @@ export function makeRoomStyles(c: ThemeColors) {
     wrapper: {
       flex: 1,
       width: '100%',
-      maxWidth: 560,
-      alignSelf: 'center',
     },
     balanceStripOuter: {
       width: '100%',
@@ -88,6 +86,9 @@ export function makeRoomStyles(c: ThemeColors) {
       flex: 1,
     },
     listContent: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.md,
       gap: spacing.xs,
@@ -268,11 +269,17 @@ export function makeRoomStyles(c: ThemeColors) {
     },
     centerBox: {
       flex: 1,
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       justifyContent: 'center',
       padding: spacing.lg,
       gap: spacing.md,
     },
     skeletonList: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       padding: spacing.lg,
       gap: spacing.md,
       flex: 1,

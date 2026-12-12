@@ -14,10 +14,11 @@ export function makeJoinStyles(c: ThemeColors) {
     wrapper: {
       flex: 1,
       width: '100%',
-      maxWidth: 560,
-      alignSelf: 'center',
     },
     content: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       padding: spacing.lg,
       gap: spacing.lg,
     },
@@ -49,6 +50,9 @@ export function makeJoinStyles(c: ThemeColors) {
       color: c.danger,
     },
     skeletonWrap: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       padding: spacing.lg,
       gap: spacing.lg,
     },

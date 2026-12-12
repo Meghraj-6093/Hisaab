@@ -94,53 +94,48 @@ Category icons and labels (the same list as the database): food (Utensils, "Food
 
 ## Shared components
 
-Build these in `/components` before any screen. Each takes only the props listed, reads colours from `useTheme()`, and sets `accessibilityRole` and `accessibilityLabel` itself.
+Core UI primitives live in `/components/ui/`, reading tokens from `useTheme()` in `/styles/theme.ts`, and domain cards/sheets live in `/components/`:
 
 | Component | Props | Looks and behaves |
 | --- | --- | --- |
-| Button | label, onPress, variant (primary, secondary, ghost, danger), icon?, loading?, disabled?, fullWidth? | Height 52, radius 12, label style. Primary: primary fill, onPrimary text. Secondary: surface fill with border. Ghost: no fill, primary text. Danger: danger text on surface, filled danger only inside a confirm dialog. Loading shows a spinner in place of the icon and blocks presses. Disabled is 40% opacity and says why in helper text under it. |
-| IconButton | icon, label (for screen readers), onPress, badge? | 48 by 48 touch area, 24 icon. Badge is a small dot or a count in micro style. |
-| TextField | label, value, onChangeText, helper?, error?, keyboardType?, maxLength?, autoCapitalize? | Label always shown above the box (never only a placeholder). Height 52, radius 8, border turns primary on focus and danger on error. Error text replaces helper text under the box, starting with what to do ("Enter a UPI ID like name@okaxis"). |
-| MoneyField | valuePaise, onChange, label, maxPaise | Big centred field with a fixed "₹" prefix, number keypad (`decimal-pad`), at most 2 decimals, parses with `parseRupeesToPaise`. Shows the amount in words under it for amounts over ₹10,000 ("₹12,500: twelve thousand five hundred rupees") so a missing zero is noticed. |
-| Avatar | userId, name, size (28, 36, 56) | Initials on a hashed colour. "Deleted user" shows a grey circle with a dash. |
-| BalanceHero | netPaise, subtitle? | Display-size figure. Uses `netLabel()`: "You get back ₹666.66" in positive with ArrowDownLeft, "You owe ₹333.33" in negative with ArrowUpRight, "All settled up" in textMuted with CheckCircle2. |
-| PersonRow | user, rightText, rightTone (positive, negative, muted), onPress?, action? | 64 tall: avatar, name, small second line (UPI ID or "left the room"), amount on the right. Optional trailing button ("Pay", "Remind"). |
-| RoomCard | room, myNetPaise, lastMessage, unreadCount, archived? | Emoji in a 44 circle, room name (heading), last message preview (caption, one line), your balance on the right, unread badge. Archived rooms are 60% opacity with an Archive icon. |
-| ChatBubble | message, mine, showName, showTime | Text messages. Mine on the right in bubbleMine; others on the left in bubbleOther with the sender's name above the first bubble of a run. Time in caption under the last bubble of a run. Long-press copies the text. |
-| BillCard | expense, myShare, onPress | A chat card for a bill: Receipt icon, title, total, "Paid by Riya", and "Your share ₹450" (or "You're not in this bill"). Edited bills say "Edited". Deleted bills turn into a one-line system message. |
-| PaymentCard | payment, me, onConfirm, onReject, onCancel | A chat card for a payment: Send icon, "Aman paid Riya ₹450 by UPI", status chip (Pending in warning with Clock, Confirmed in positive, Not received in danger, Cancelled in textMuted). The receiver sees "Got it" and "Didn't get it" buttons while pending; the payer sees "Cancel". |
-| SystemMessage | text, icon? | Centred caption in textMuted on a surfaceAlt pill ("Riya joined", "Aman changed their UPI ID"). |
-| Chip | label, selected, onPress, icon? | Height 36, radius 8. Selected: primary border and primary text with a check. Used for categories, split type, date range. |
-| SegmentedControl | options, value, onChange | For Equal / Exact / Percent / Items. The Items segment shows a small Crown for Free users and opens the Pro sheet instead of switching. |
-| BottomSheet | open, onClose, title, children | `@gorhom/bottom-sheet` on Android; on web a fixed panel from the bottom with the same look. Drag handle, title, close button. Closes on back button and on tapping the overlay. |
-| ConfirmDialog | title, body, confirmLabel, danger?, onConfirm | Two buttons: the safe one on the left ("Keep"), the action on the right ("Delete bill"). Used for every delete, leave, archive and account delete. |
-| Banner | tone (info, warning, danger), text, action? | Full-width strip at the top of a screen's content. Used for offline, Pro ending, "Payments to you are waiting". |
-| EmptyState | icon, title, body, action? | Centred, 48 icon in textMuted, heading, one or two lines of body, one button. |
-| Skeleton | width, height, radius | surfaceAlt block that gently fades between 100% and 60% (static when reduce motion is on). |
-| Toast | text, action? | Bottom of screen above the tab area, 3 seconds, one action at most ("Undo" is not used for money; use it only for leaving a draft). |
-| ProBadge | none | "PRO" in micro style on a primary pill. |
-| ProGate | feature, children | If the user isn't Pro, renders a locked row with a Crown and "Get Pro for ₹10 a month" that opens the Pro screen; otherwise renders children. Reads `my_plan()` from the plan context. |
+| Button | label, onPress, variant (`primary`, `secondary`, `ghost`, `danger`, `dangerSolid`), icon?, loading?, disabled?, helperText?, fullWidth? | Min height 48, radius 12. Primary: `primary` fill, `onPrimary` text. Secondary: `surface` fill with 1 px `border`. Ghost: transparent fill, `primary` text. Danger: `danger` text on `surface` border. DangerSolid: `danger` fill with `onDanger` text for destructive confirm dialogs. |
+| IconButton | icon, label, onPress, badge?, disabled? | Min 48 by 48 touch area, 24 dp Lucide icon, required `accessibilityLabel`. |
+| ScreenHeader | title, subtitle?, showBack?, onBack?, backLabel?, onTitlePress?, left?, right? | Centered `maxWidth: 560` header on a `structure` surface with 1 px bottom `border`. Supports optional back button (`showBack`) and tappable title. |
+| Card | children, tone (`surface` \| `structure`), style? | Radius 12, 16 px padding, 1 px `border` on `surface` or `structure` fill. |
+| ListRow | title, subtitle?, left?, right?, onPress?, accessibilityLabel? | Min height 52 grouped list row with optional press feedback and web pointer cursor. |
+| Avatar | userId?, name, size (`28`, `36`, `44`, `56`), emoji? | Circle with room emoji (on `structure` fill) or user initials hashed to one of 8 muted palette colours. |
+| Money | paise, tone (`neutral`, `positive`, `negative`, `muted`), direction? (`owe`, `getBack`, `settled`), prefix?, size? | Tabular INR amount with directional Lucide arrow (`ArrowDownLeft` / `ArrowUpRight` / `CheckCircle2`). Money state colours are always paired with words and arrows. |
+| Chip | label, selected, onPress, icon?, disabled? | Compact selectable filter/option pill (`surface` vs `structure` + `primary` border when selected). |
+| SegmentedControl | options, value, onChange | Tablist track with optional `locked` Crown indicator (used for Equal / Exact / Percent / Items and Spending date ranges). |
+| TextField | label, value, onChangeText, helper?, error?, valid?, ...TextInputProps | Label above input box (`minHeight: 48`, radius 8), `primary` border + 2 px web outline on focus, `danger` border and live error text on error. |
+| BottomSheet | open, onClose, title, children, scrollable? | Centred (`maxWidth: 560`) bottom sheet with handle, close `IconButton`, `shadows.sheet`, backdrop dismiss, and optional `ScrollView`. |
+| EmptyState | icon?, title, body, actionLabel?, onAction? | Centred empty card with icon, heading, body text, and single action button. |
+| Skeleton | width?, height?, borderRadius? | `surfaceAlt` loading placeholder block. |
+| Toast | text, actionLabel?, onAction? | Compact status pill above the bottom edge. |
+
+Domain components in `/components/` (`BillCard`, `PaymentCard`, `CreateRoomSheet`, `InviteSheet`, `RoomInfoSheet`, `PaymentCheckSheet`, `ProUpsellSheet`, `UpdateBanner`) build on these primitives.
 
 ## Navigation and routes
 
-The app is one stack with no bottom tabs, because almost everything happens inside a room. Expo Router files live in `/app`, flat, one file per screen.
+The signed-in home uses a persistent bottom tab bar (`app/(tabs)/_layout.tsx`) with three tabs: **Rooms**, **Spending**, and **Settings**. Expo Router strips the `(tabs)` group segment from URLs, so `/rooms`, `/spending`, and `/settings` routes and deep links work directly alongside the stack screens below. All screens and bottom sheets center within `maxWidth: 560` on desktop web.
 
 | Route (file) | Screen | Opened from | Back goes to |
 | --- | --- | --- | --- |
 | `/` (`app/index.tsx`) | Sign in | App start when signed out | Closes the app |
-| `/onboarding` | Your name and UPI ID | After first sign in, or whenever the profile has no UPI ID | Can't go back until saved (Sign out link instead) |
-| `/rooms` | Your rooms (home) | After sign in and onboarding | Closes the app |
-| `/join?code=AB12CD` | Join a room | "Join with code" on Rooms, an invite link, or a deep link | Rooms |
-| `/room/[id]` | Room chat | Tapping a room card, after creating or joining | Rooms |
-| `/balances/[roomId]` | Balances and settle up | Wallet button in the room header, or tapping the balance strip | Room chat |
-| `/bill/new?roomId=` | Add bill | Floating "Add bill" button in the room | Room chat (asks first if there are unsaved changes) |
-| `/bill/[id]` | Bill details (and Edit) | Tapping a BillCard | Room chat |
-| `/pay?roomId=&to=&amount=` | Pay someone | "Pay" on a PersonRow, a settle-up suggestion, or a reminder notification | Where it was opened from |
-| `/recurring/[roomId]` | Monthly bills (Pro) | Room info sheet, "Monthly bills" | Room chat |
-| `/spending` | My spending (Pro) | BarChart3 button in the Rooms header | Rooms |
-| `/pro` | Hisaab Pro | Any ProGate, Settings, the room limit message | Where it was opened from |
+| `/onboarding` (`app/onboarding.tsx`) | Your name and UPI ID | After first sign in, or if profile has no UPI ID | Sign out action |
+| `/rooms` (`app/(tabs)/rooms.tsx`) | Your rooms (Rooms tab) | After sign in and onboarding | Closes the app |
+| `/spending` (`app/(tabs)/spending.tsx`) | My spending (Spending tab, Pro) | Bottom tab bar | — |
+| `/settings` (`app/(tabs)/settings.tsx`) | Settings (Settings tab) | Bottom tab bar | — |
+| `/join?code=AB12CD` (`app/join.tsx`) | Join a room | "Join with code" on Rooms, invite link, or deep link | Rooms |
+| `/room/[id]` (`app/room/[id].tsx`) | Room chat | Tapping a room card, after creating or joining | Rooms |
+| `/balances/[roomId]` (`app/balances/[roomId].tsx`) | Balances and settle up | Balance strip in Room chat | Room chat |
+| `/bill/new?roomId=` (`app/bill/new.tsx`) | Add or edit bill | "Add bill" in Room chat, or "Edit" in Bill details | Room chat / Bill details |
+| `/bill/[id]` (`app/bill/[id].tsx`) | Bill details | Tapping a `BillCard` | Room chat |
+| `/pay?roomId=&to=&amount=` (`app/pay.tsx`) | Pay someone | "Pay" in Balances | Where it was opened from |
+| `/recurring/[roomId]` (`app/recurring/[roomId].tsx`) | Monthly bills (Pro) | Room info sheet, "Monthly bills" | Room chat |
+| `/pro` (`app/pro.tsx`) | Hisaab Pro | Crown button on Rooms, Pro upsell sheets, or Settings | Where it was opened from |
 
-Two things open as bottom sheets over the current screen instead of as routes: **Settings** (from the Settings button in the Rooms header) and **Room info** (from the room name in the room header: members, invite, rename, monthly bills, export, leave, archive).
+**Room info** (`RoomInfoSheet`) opens as a bottom sheet over Room chat when tapping the room header title (members, invite link, rename, monthly bills, export, leave, archive).
 
 ### Route guards (in `app/_layout.tsx`)
 
@@ -166,119 +161,46 @@ Each screen is described top to bottom. "Calls" names the database function or A
 
 ### Sign in (`/`)
 
-- **Shows:** the Hisaab logo and name, the line "Split bills with friends. Pay back with UPI.", then "Continue with Google" (primary) and "Continue with phone number" (secondary). Small print at the bottom: "For you and your friends. Not on the Play Store or App Store."
-- **Does:** Google uses Clerk's `useSSO()` with the `oauth_google` strategy. Phone uses Clerk's phone code sign in: a TextField for a 10-digit Indian number with a fixed "+91", then a 6-box code field that fills from the SMS on Android and allows paste on web. "Resend code" unlocks after 30 seconds.
-- **Errors:** wrong code shows "That code didn't match. Check the SMS and try again." under the boxes. No internet shows the offline Banner.
-
-### Your name and UPI ID (`/onboarding`)
-
-- **Shows:** title "Set up how friends pay you", then three fields: "Your name" (what friends see, 1 to 40 characters, filled from Google if there is one), "UPI ID" (helper: "Like name@okaxis or 98xxxxxx10@paytm. Find it in your UPI app under your profile."), and "Name on your bank account" (helper: "Shown in the UPI app when friends pay you, so they know it's really you.", 1 to 60 characters).
-- **Checks as you type** (after the field loses focus, not on every key): the UPI ID is lowercased and trimmed, then checked with `isValidUpiId()`. A green "Looks right" appears under a valid ID. Hisaab can't check that the ID really belongs to the person, so the screen also says: "Double-check it. Money sent to a wrong UPI ID is hard to get back."
-- **Button:** "Save and continue" (disabled until all three are valid). Calls: insert into `profiles` (the first time) or update of `display_name, upi_id, upi_name` (later). Then goes to `/rooms`, or to the saved invite link.
-- **Also:** a ghost "Sign out" link at the bottom.
+- **Shows:** a `structure` brand card ("Hisaab" and "Split bills with friends. Pay back with UPI."), then a main card with "Continue with Google" (primary) and Email 6-digit code sign-in ("Email", "Send code", 6-digit verification code, "Resend code" after 30 s, and "Change email").
+- **Does:** Google uses Clerk's `useSSO()` (`oauth_google`); email uses Clerk's `signIn.emailCode` / `signUp.verifications` passwordless OTP flow.
 
 ### Your rooms (`/rooms`)
 
-- **Header:** title "Hisaab", then BarChart3 (My spending, with a small Crown for Free users), and Settings.
-- **Top card:** your total across active rooms: "Overall, you get back ₹1,250" or "Overall, you owe ₹300" or "You're all settled up". This is the sum of `my_net_paise` across active rooms, shown with BalanceHero at heading size.
-- **List:** RoomCards from `my_rooms()`, active rooms first ordered by `last_message_at`, then a collapsed "Archived rooms (2)" section. Each card shows your net in that room on the right ("you owe ₹300" in negative, "you get ₹900" in positive, "settled" in textMuted).
-- **Bottom actions:** two buttons side by side: "New room" (primary) and "Join with code" (secondary).
-- **New room sheet:** emoji picker (a row of 12 common ones: 🏖️ 🏠 🍕 ✈️ 🎉 🏕️ 🚗 🎬 ⚽ 📚 💼 💸, and "More" opens the keyboard), room name field (1 to 40 characters, placeholder "Goa trip"), "Create room". Calls `create_room(name, emoji)`, then opens the new room with the Invite sheet already open.
-- **Room limit:** a Free user with 3 active rooms who taps "New room" or joins a 4th sees a sheet: "Free plan has 3 active rooms", "Archive a settled room, or get Pro for unlimited rooms at ₹10 a month.", buttons "See Pro" and "Not now". The same sheet appears if the database answers `room_limit_reached`.
-- **Empty:** EmptyState with Users icon, "No rooms yet", "Make a room for a trip, your flat or a dinner, then invite friends with a code.", button "New room".
-- **Android only:** a Banner "Turn on notifications to hear about new bills and payments" with "Turn on" until permission is granted or dismissed.
-
-### Join a room (`/join`)
-
-- **Shows:** title "Join a room", a 6-box code field (letters and numbers, auto uppercase, ignores spaces, accepts a pasted full invite link and pulls the code out of it). If the route has `?code=`, it's filled in and the preview loads at once.
-- **Preview:** after 6 characters, calls `room_preview(code)` and shows the room's emoji, name and "4 members", with "Join room" (primary).
-- **Join:** calls `join_room(code)`. A null answer means no room: show "No room with that code. Check it with the person who invited you." On success opens `/room/<id>`. Already a member opens the room straight away.
-- **Errors:** `too_many_join_attempts` shows "Too many tries. Wait an hour and try again." Room limit shows the room limit sheet.
+- **Header:** `ScreenHeader` (`Rooms`) with a `Crown` icon button opening `/pro`.
+- **Balance hero (`structure` card):** overall total across active rooms (`You get back` / `You owe` / `All settled` with arrow and display `Money`), plus active free-room count (`X of 3 free active rooms`) and a `Get Pro` button for Free users.
+- **List:** active room cards ordered by `last_message_at`, each showing an emoji avatar, room name up to two lines with full width, member count + role, and a bottom balance strip (words + arrow + tabular `Money`). Collapsible `Archived` rooms appear at the bottom.
+- **Bottom actions:** side-by-side `Create room` (primary) and `Join with code` (secondary) sticky above the bottom tab bar.
 
 ### Room chat (`/room/[id]`)
 
-- **Header:** back, the room emoji and name (tapping opens Room info), a small line "4 members", and the Wallet button to Balances.
-- **Balance strip** under the header: your net in this room with BalanceHero at heading size, plus a short action: "Pay" when you owe one person, "Settle up" when you owe several, "Remind" when you get money back (Pro auto reminders aside, this sends a nudge message, see Balances). Tap anywhere on it to open Balances.
-- **Pending banner:** if someone marked a payment to you as paid, a warning Banner says "Aman says they paid you ₹450. Check your bank app, then confirm." with "Review" that scrolls to the PaymentCard. Never use he or she in app text; use the person's name or "they".
-- **Messages:** newest at the bottom, inverted FlatList, 50 at a time, loading older ones when scrolled to the top. Day separators ("Today", "Yesterday", "12 Dec"). Message kinds: `text` as ChatBubble, `expense` as BillCard, `payment` as PaymentCard, `system` as SystemMessage. New messages arrive through Supabase Realtime (see the architecture doc); if you're scrolled up, a "New messages" pill appears instead of jumping.
-- **Composer:** a text field ("Message", up to 2000 characters, grows to 5 lines), a send IconButton, and a plus IconButton that opens a small menu: "Add bill", "Record cash", and for Pro "Scan a receipt". Sending inserts into `messages` with `kind = 'text'`. The message shows at once in a faded state and turns solid when the insert returns; if it fails it shows a red "Not sent. Tap to retry.".
-- **Floating button:** "Add bill" with Receipt icon, bottom right above the composer, hidden while the keyboard is open.
-- **Archived room:** composer and Add bill are replaced by a Banner "This room is archived. You can read it but not add to it.".
-- **Calls:** select from `messages` (with the linked expense and payment), `room_people(id)`, `room_balances` for this room, Realtime on `messages`, `expenses` and `payments` for this room.
-
-### Room info (sheet)
-
-- **Members:** PersonRows from `room_people(id)` with "Owner" chips; people who left show "left the room" and no UPI ID.
-- **Invite:** the code in large letters ("AB12CD") with Copy, a "Share invite" button that opens the system share sheet with the PRD's invite text, and a QR of the invite link.
-- **Owner only:** "Rename room" (calls `update_room`), "Make a new code" (calls `rotate_invite_code`, with a ConfirmDialog: "The old code will stop working."), "Remove" on each member row (calls `remove_member`; blocked with "Riya still owes or is owed money here. Settle up first."), "Archive room" (calls `archive_room`).
-- **Everyone:** "Monthly bills" (Pro, opens `/recurring/<id>`), "Export" (Pro, PDF or CSV, see My spending), "Leave room" (danger, calls `leave_room`; blocked with "You still owe or get back money here. Settle up first.").
+- **Header & balance strip:** slim `ScreenHeader` (back to `/rooms`, tappable emoji/title opening `RoomInfoSheet`, and `UserPlus` invite button) paired with a `structure` balance strip (`You get back` / `You owe` / `All settled` + `Balances` action).
+- **Feed & composer:** inverted `FlatList` with day separators, chat bubbles, `BillCard`s (Lucide category icon, total, payer, and your share with arrow/words), `PaymentCard`s (`Got it`, `Not received`, `Cancel payment`), loading `Skeleton`, `EmptyState` (`Add bill`), and a thumb-reachable composer (`Add bill` primary button, `Message` input, and `SendHorizontal` icon button).
 
 ### Add bill and Edit bill (`/bill/new`, `/bill/[id]`)
 
-- **Top:** MoneyField "Amount" (₹0.01 to ₹10,00,000), then TextField "What was it for?" (1 to 80 characters, placeholder "Dinner at Thalassa").
-- **Paid by:** a row showing "Paid by You" that opens a sheet of members to pick from.
-- **Category:** a horizontal row of Chips with the 9 categories, default Other. Typing a title with a known word picks a category ("uber, ola, petrol" to travel, "swiggy, zomato, dinner" to food, "rent" to rent, "wifi, electricity" to utilities, "blinkit, zepto" to groceries) unless the user has already picked one.
-- **Date:** "Today" chip; tapping opens a date picker (no future dates).
-- **Split:** SegmentedControl Equal / Exact / Percent / Items (Items is Pro).
-  - **Equal:** checkbox list of members, all ticked. Each row shows its share from `splitEqual()` live. At least one person.
-  - **Exact:** each member has a small money field. A sticky line at the bottom says "₹120 left to assign" or "₹50 too much" (from `checkExact()`) in warning, and turns into "Adds up" in positive when it's right.
-  - **Percent:** each member has a percent field (up to 2 decimals). The line says "10% left". Amounts are shown next to each from `splitPercent()`.
-  - **Items (Pro):** a list of items (name, price, and avatar chips for who had it), "Add item", and a "Tax, tip or discount" money field that can be negative. Shares come from `splitItems()` and are shown per person. The total of items plus extra must equal the amount; if it doesn't, show "Items add up to ₹560, the bill is ₹588" with "Use ₹560 as the amount".
-- **Note:** optional TextField, up to 500 characters.
-- **Receipt (Pro):** "Add receipt photo" (camera or gallery with `expo-image-picker`, resized to 1600 px wide with `expo-image-manipulator`, uploaded to the receipts bucket at `<room_id>/<uuid>.jpg`). "Scan it" fills amount, title, date and items from `/api/receipt/scan`, and the user checks them before saving.
-- **Save:** "Save bill" (primary, sticky at the bottom). Disabled until the amount, title and split are valid, with the reason in helper text. Calls `create_expense(...)` with a `client_request_id` made when the screen opened, so a double tap or a retry never makes two bills. Edit calls `update_expense(...)`.
-- **Bill details** (`/bill/[id]` before Edit): title, total, category icon, date, "Paid by Riya", the receipt photo if any, and each person's share. "Edit" and "Delete" show only for whoever added it (`created_by`). Delete uses ConfirmDialog "Delete this bill? Everyone's balances will change." and calls `delete_expense`.
+- **Form order:** large centred `Amount` first with `₹` directly beside the digits, `Title` card, then one grouped card with four compact rows (`Paid by`, `Category`, `Date`, `Split`), each opening a `BottomSheet` (plus optional `Scan receipt` and `Note`).
+- **Sticky footer:** the Save button dynamically displays what is missing (`Enter an amount to save`, `Add a title to save`, split difference) until valid, then reads `Save bill` or `Save changes`. Edit mode keeps former members who appear on the bill so title/category/date/note edits preserve their shares.
+- **Bill details (`/bill/[id]`):** category badge, title, tabular `Money`, metadata list, per-person `Shares` (and `Items` breakdown / clickable receipt image), plus `Edit` and `Delete` (`dangerSolid` confirm dialog) for the creator.
 
 ### Balances (`/balances/[roomId]`)
 
-- **Top:** BalanceHero with your net in this room.
-- **Settle up:** a section "Fastest way to settle up" from `settleUp()` on all nets in the room: lines like "You pay Riya ₹450" with a "Pay" button, and lines that don't involve you in textMuted ("Aman pays Riya ₹200"). Helper: "This is the fewest payments that clears everything."
-- **Everyone:** PersonRows for each member with their net ("gets back ₹900", "owes ₹300", "settled").
-- **Remind:** next to someone who owes you, "Remind" posts a text message in the room in your name: "@Aman, a reminder: you owe me ₹300 for Goa trip." after the user sees and confirms the text in a small sheet. At most once a day per person (checked on the phone).
-- **Pending:** a section "Waiting for confirmation" with PaymentCards that are pending, both to and from you.
-- **Record cash:** "Someone paid me in cash" opens a sheet: pick the person, the amount, an optional note. Calls `record_cash_received`. It counts at once, because you are the one receiving it.
+- **Top hero (`structure` card):** your room balance (`Money` with arrow/words) and direct `Pay` / `Got cash` action buttons (opening a chooser sheet when multiple people match).
+- **Pending:** `Waiting for you` and `Waiting for others` cards (`PaymentCard`).
+- **Merged list (`People in this room`):** merges settle-up suggestions and everyone's room balance into a single list so each person appears once, with suggested transfers, pending notes, net balance (`Money`), and tap-to-expand breakdown (`Paid · Share · Sent · Received`) plus quick `Pay` / `Got cash` actions.
 
 ### Pay (`/pay`)
 
-- **Shows:** the receiver's avatar and name, their UPI ID and bank name ("riya@okaxis · Riya Sharma"), and a MoneyField filled with the amount from the route (editable, ₹1 to ₹1,00,000).
-- **Main button:** "Pay ₹450 with a UPI app". Builds the link with `buildUpiLink()` (`upi://pay?pa=...&pn=...&am=450.00&cu=INR&tn=Hisaab Goa trip`) and opens it with `Linking.openURL`. On Android the phone shows its list of UPI apps.
-- **If the UPI app refuses:** some apps (often Google Pay and PhonePe) refuse a payment to a person opened from another app. So under the main button there is always: "Didn't work? Pay another way" with three options:
-  1. "Copy UPI ID" (copies the ID and shows a Toast "Copied riya@okaxis"). On Android only, a row of app buttons follows: Google Pay, PhonePe, Paytm, BHIM. Each copies the ID and opens that app with `expo-intent-launcher` by its package name, so the user pastes the ID in the app's "Pay UPI ID" screen. Apps not installed are hidden.
-  2. "Show QR code": a QR of the same UPI link (`react-native-qrcode-svg`) with "Save to gallery" (Android: `expo-media-library`), so the user can scan it from the gallery inside their UPI app.
-  3. "I paid in cash": records a cash payment, which the receiver then confirms.
-- **Web only (iPhone):** the main button still tries the UPI link, but iPhones often ignore it, so the copy option comes first and the QR "Save image" uses a long-press hint ("Press and hold the QR, then Save to Photos").
-- **After paying:** when the user comes back to Hisaab (`AppState` becomes active) after opening a UPI app, a sheet asks "Did your payment to Riya go through?" with "Yes, I paid ₹450" (calls `record_payment(room, to, amount, 'upi')` with a `client_request_id`) and "No, it didn't go through". There is also a plain "I've already paid" link on the screen for when the user paid some other way.
-- **After recording:** a Toast "Riya will confirm when they see it", and the screen goes back. The PaymentCard shows as Pending until confirmed.
+- **Top-to-bottom:** `structure` amount hero (`Change amount` + `Round to ₹X` when paise are non-zero), one payee card (avatar, display name, copyable UPI ID, bank account name only when it differs), primary `Open UPI app` (hidden on desktop web; iPhone Safari help shown only on iPhone web), Android quick-app shortcuts (`GPay`, `PhonePe`, `Paytm`, `BHIM`), QR code with `Copy UPI ID` and Android `Save QR to gallery`, and `I've paid` (`PaymentCheckSheet`). Empty/error states handle unknown payees or missing UPI IDs without defaulting a missing amount to ₹1.
 
-### Settings (sheet)
+### Settings (`/settings`) and Hisaab Pro (`/pro`)
 
-- **Profile:** your avatar, name, and "Edit" opening the same three fields as onboarding. Changing the UPI ID shows a ConfirmDialog "Change your UPI ID? Your rooms will see a message that it changed.".
-- **Plan:** "Free · 2 of 3 rooms used" with "Get Pro", or "Pro · renews 12 Jan" with "Manage".
-- **Notifications (Android only):** a switch for push, and for Pro users "Remind people who owe me" (switch, `auto_remind`) with "Every 3 days" or "Every 7 days" (`remind_every_days`).
-- **Appearance:** System, Light, Dark.
-- **Help:** "How Hisaab works" (a short 4-card explainer), "Get the Android app" (link to the download site), "Version 1.0.0".
-- **Account:** "Sign out", and "Delete my account" (danger). Delete first explains: "You'll leave all your rooms. Bills you were in stay, with your name shown as Deleted user. You can only do this when you're settled up everywhere." Then a ConfirmDialog where the user types DELETE. Calls `/api/account/delete`.
+- **Settings tab:** profile card (`Avatar`, `Your name`, `UPI ID`, `Name on your bank account`, `Save changes`), grouped list cards for Plan & Auto reminders (`Switch` + `3 days` / `7 days` chips), Android notification status, App link & About, and `Sign out` / `Delete my account` (confirming `DELETE` with settled-up checks).
+- **Pro (`/pro`):** `structure` hero card showing ₹10/month pricing, active status, Razorpay checkout / cancellation, and a grouped list card of Free vs Pro features.
 
-### Monthly bills (`/recurring/[roomId]`, Pro)
+### My spending (`/spending`, Pro) & Monthly bills (`/recurring/[roomId]`, Pro)
 
-- **List:** each monthly bill with Repeat icon, title, amount, "Every month on the 5th", "Next: 5 Jan", and a status chip (Active, Paused). Paused bills say why: "Paused because your Pro ended", "Paused because someone in it left the room", "Paused by you".
-- **Add:** "New monthly bill" opens a form like Add bill but with only Equal and Exact splits and a "Day of the month" picker 1 to 28 (helper: "Up to the 28th so it works in every month."). Calls `create_recurring_bill`.
-- **Each row:** a switch to pause and resume (calls `set_recurring_bill_active`) and "Stop" (ConfirmDialog, calls `delete_recurring_bill`; bills already added stay). Only the person who set it up sees these.
-- **Empty:** "No monthly bills", "Add rent, Wi-Fi or a maid's salary once and Hisaab adds it on the same day every month.".
-
-### My spending (`/spending`, Pro)
-
-- **Filters:** Chips for "This month", "Last 3 months", "This year", "Custom" (at most 366 days), and a room picker ("All rooms" by default).
-- **Chart:** a stacked bar chart, one bar per month, stacked by category, showing your share only (from `get_spending_summary`). Use `victory-native` on Android and the same component on web, or draw bars with `react-native-svg` if that is lighter. Each category keeps the same colour as its chip. Tapping a bar shows that month's numbers.
-- **Totals:** a list of categories with amounts and percentages, largest first.
-- **Export:** in Room info, "Export" lets a Pro user pick PDF or CSV for that room. Both use `get_room_export(room)`. PDF: `expo-print` makes it from an HTML table (room name, dates, every bill and payment, your share column, totals) and `expo-sharing` shares the file. CSV: columns kind, date, title, category, amount, paid by, to, my share, status, with amounts in rupees with 2 decimals, saved and shared the same way. On web both download the file.
-
-### Hisaab Pro (`/pro`)
-
-- **Shows:** Crown icon, "Hisaab Pro", "₹10 a month. Cancel any time.", then a two-column table Free and Pro using the PRD's Free and Pro list (unlimited rooms, receipt scan, item splits, monthly bills, auto reminders, charts and export).
-- **Button:** "Get Pro for ₹10 a month". Calls `/api/pro/subscribe`, which returns a Razorpay link; open it with `expo-web-browser` (Android) or the same tab (web). Razorpay's page handles UPI Autopay or card. Hisaab never sees payment details.
-- **After paying:** when the user comes back, show "Checking your payment…" and refresh `my_plan()` every 3 seconds for up to 60 seconds. When `is_pro` turns true: "You're on Pro" with a short list of what's unlocked. If it doesn't within 60 seconds: "Your payment is still being checked. Pro turns on as soon as Razorpay confirms it, usually within a few minutes.".
-- **Already Pro:** shows "Pro until 12 Jan" and "Cancel Pro" (calls `/api/pro/cancel` after a ConfirmDialog: "Pro stays on until 12 Jan. After that you can't make a 4th active room, Pro features lock, and your monthly bills pause. Rooms you already have keep working.").
+- **Spending tab:** `SegmentedControl` range (`1 month`, `3 months`, `12 months`), horizontal room `Chip` filter, `react-native-svg` bar chart with `Inter` labels, category breakdown bars using `tabularNums`, and per-room CSV/PDF export buttons.
+- **Monthly bills:** active/paused recurring bills with clear pause explanations (`error`, `pro_ended`, `member_left`, `room_archived`), switch toggle, stop confirm dialog, and creation form.
 
 ## Key flows
 

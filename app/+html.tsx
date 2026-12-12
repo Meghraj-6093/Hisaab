@@ -18,7 +18,9 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/manifest.json" />
         <ScrollViewStyleReset />
-        <style>{':root { color-scheme: light dark; }'}</style>
+        <style>{`:root { color-scheme: light dark; }
+:focus-visible { outline: 2px solid #4F46E5 !important; outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { :focus-visible { outline: 2px solid #A5A0FF !important; } }`}</style>
       </head>
       <body>{children}</body>
     </html>

@@ -14,10 +14,11 @@ export function makeSettingsStyles(c: ThemeColors) {
     wrapper: {
       flex: 1,
       width: '100%',
-      maxWidth: 560,
-      alignSelf: 'center',
     },
     scroll: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       padding: spacing.lg,
       gap: spacing.lg,
       paddingBottom: spacing.xxxl,
@@ -133,11 +134,17 @@ export function makeSettingsStyles(c: ThemeColors) {
       flex: 1,
     },
     skeletonWrap: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       padding: spacing.lg,
       gap: spacing.lg,
     },
     centerBox: {
       flex: 1,
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       justifyContent: 'center',
       padding: spacing.lg,
       gap: spacing.md,

@@ -30,6 +30,15 @@
         height: 100%;
         flex: 1;
       }
+      :focus-visible {
+        outline: 2px solid #4F46E5 !important;
+        outline-offset: 2px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :focus-visible {
+          outline: 2px solid #A5A0FF !important;
+        }
+      }
     </style>
   </head>
   <body>

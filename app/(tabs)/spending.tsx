@@ -1,6 +1,5 @@
 import { useAuth } from '@clerk/expo';
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -13,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Rect, Text as SvgText } from 'react-native-svg';
 import { ProUpsellSheet } from '@/components/ProUpsellSheet';
+import { ScreenHeader } from '@/components/ui';
 import { dbErrorText, proFeatureFromError, type ProFeature } from '@/lib/errors';
 import { exportRoomCsv, exportRoomPdf } from '@/lib/export';
 import { useGuard } from '@/lib/guard';
@@ -186,7 +186,7 @@ export default function SpendingScreen() {
 
   if (!ready || planLoading) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
         <View style={styles.centerBox}>
           <ActivityIndicator color={c.primary} />
         </View>
@@ -198,14 +198,9 @@ export default function SpendingScreen() {
   const maxCat = Math.max(1, ...byCategory.map((cat) => cat.paise));
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
       <View style={styles.wrapper}>
-        <View style={styles.header}>
-          <Pressable style={styles.backBtn} onPress={() => router.back()}>
-            <Text style={styles.backText}>Back</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Spending</Text>
-        </View>
+        <ScreenHeader title="Spending" showBack={false} />
 
         <ScrollView contentContainerStyle={styles.scroll}>
           {!isPro ? (

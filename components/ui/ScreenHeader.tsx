@@ -8,6 +8,7 @@ import { spacing, typography, useTheme } from '@/styles/theme';
 type Props = {
   title: string;
   subtitle?: string;
+  showBack?: boolean;
   onBack?: () => void;
   backLabel?: string;
   onTitlePress?: () => void;
@@ -18,6 +19,7 @@ type Props = {
 export function ScreenHeader({
   title,
   subtitle,
+  showBack = true,
   onBack,
   backLabel = 'Back',
   onTitlePress,
@@ -26,6 +28,18 @@ export function ScreenHeader({
 }: Props) {
   const c = useTheme();
   const handleBack = onBack ?? (() => router.back());
+  const leading =
+    left !== undefined
+      ? left
+      : showBack
+      ? (
+        <IconButton
+          icon={<ArrowLeft size={24} strokeWidth={2} color={c.text} />}
+          label={backLabel}
+          onPress={handleBack}
+        />
+      )
+      : null;
 
   return (
     <View
@@ -34,57 +48,62 @@ export function ScreenHeader({
         { backgroundColor: c.structure, borderBottomColor: c.border },
       ]}
     >
-      {left ?? (
-        <IconButton
-          icon={<ArrowLeft size={24} strokeWidth={2} color={c.text} />}
-          label={backLabel}
-          onPress={handleBack}
-        />
-      )}
+      <View style={[styles.inner, !leading && styles.innerNoLeading]}>
+        {leading}
 
-      {onTitlePress ? (
-        <Pressable
-          style={styles.titleBtn}
-          onPress={onTitlePress}
-          accessibilityRole="button"
-          accessibilityLabel={title}
-        >
-          <Text style={[typography.heading, { color: c.text }]} numberOfLines={1}>
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text style={[typography.caption, { color: c.textMuted }]} numberOfLines={1}>
-              {subtitle}
+        {onTitlePress ? (
+          <Pressable
+            style={styles.titleBtn}
+            onPress={onTitlePress}
+            accessibilityRole="button"
+            accessibilityLabel={title}
+          >
+            <Text style={[typography.heading, { color: c.text }]} numberOfLines={1}>
+              {title}
             </Text>
-          ) : null}
-        </Pressable>
-      ) : (
-        <View style={styles.titleWrap}>
-          <Text style={[typography.title, { color: c.text }]} numberOfLines={1}>
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text style={[typography.caption, { color: c.textMuted }]} numberOfLines={1}>
-              {subtitle}
+            {subtitle ? (
+              <Text style={[typography.caption, { color: c.textMuted }]} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </Pressable>
+        ) : (
+          <View style={styles.titleWrap}>
+            <Text style={[typography.title, { color: c.text }]} numberOfLines={1}>
+              {title}
             </Text>
-          ) : null}
-        </View>
-      )}
+            {subtitle ? (
+              <Text style={[typography.caption, { color: c.textMuted }]} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+        )}
 
-      {right ? <View style={styles.right}>{right}</View> : null}
+        {right ? <View style={styles.right}>{right}</View> : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
+    borderBottomWidth: 1,
+    width: '100%',
+  },
+  inner: {
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 56,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    borderBottomWidth: 1,
     gap: spacing.xs,
+  },
+  innerNoLeading: {
+    paddingHorizontal: spacing.lg,
   },
   titleWrap: {
     flex: 1,

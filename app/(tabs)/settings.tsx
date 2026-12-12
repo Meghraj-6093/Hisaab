@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProUpsellSheet } from '@/components/ProUpsellSheet';
+import { ScreenHeader } from '@/components/ui';
 import { ApiError, apiFetch } from '@/lib/api';
 import { dbErrorText, type ProFeature } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
@@ -183,7 +184,7 @@ export default function SettingsScreen() {
 
   if (!ready || profileLoading) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
         <View style={styles.centerBox}>
           <ActivityIndicator color={c.primary} />
         </View>
@@ -196,14 +197,9 @@ export default function SettingsScreen() {
     Application.nativeApplicationVersion ?? '1.0.0';
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
       <View style={styles.wrapper}>
-        <View style={styles.header}>
-          <Pressable style={styles.backBtn} onPress={() => router.back()}>
-            <Text style={styles.backText}>Back</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Settings</Text>
-        </View>
+        <ScreenHeader title="Settings" showBack={false} />
 
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>

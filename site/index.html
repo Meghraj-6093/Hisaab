@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0E7C66" />
+  <title>Hisaab — Split bills with friends</title>
+  <link rel="stylesheet" href="/css/site.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <h1 class="brand">Hisaab</h1>
+      <p class="tagline">Split bills with friends. Pay back with UPI.</p>
+    </header>
+
+    <section class="cards" id="cards">
+      <article class="card" id="android-card">
+        <h2>Android app (APK)</h2>
+        <p class="muted" id="version-line">Version 1.0.0</p>
+        <div class="warning-box">
+          Android will warn you because Hisaab is not from the Play Store. Only download Hisaab from this page. Tap Download, open the file, and if asked, allow "Install unknown apps" for your browser just for this install. You can turn it off again afterwards in Settings. Never install a Hisaab APK someone sends you on WhatsApp or anywhere else.
+        </div>
+        <a id="apk-btn" class="btn btn-primary" href="https://github.com/Meghraj-6093/Hisaab/releases/latest/download/hisaab.apk">
+          Download for Android
+        </a>
+        <ol class="steps">
+          <li>Tap Download, then open the file from your notifications.</li>
+          <li>If Android asks, allow your browser to "Install unknown apps".</li>
+          <li>Tap Install, then Open.</li>
+        </ol>
+      </article>
+
+      <article class="card" id="iphone-card">
+        <h2>iPhone web app</h2>
+        <p class="muted">Runs in Safari and from your Home Screen. No App Store needed.</p>
+        <a id="iphone-btn" class="btn btn-primary" href="https://hisaab-app.vercel.app">
+          Open on iPhone
+        </a>
+        <ol class="steps">
+          <li>Open the link in Safari.</li>
+          <li>Tap Share, then Add to Home Screen, then Add.</li>
+          <li>Open Hisaab from your Home Screen icon.</li>
+        </ol>
+        <p class="muted">It works like an app, but iPhone doesn't allow notifications for it in this version.</p>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>Privacy</h2>
+      <p class="muted">
+        Hisaab keeps your name, UPI ID, the rooms you join, the bills and payments in them, your chat messages and any receipt photos you add. People in your rooms can see your name and UPI ID so they can pay you. Login is handled by Clerk. Data is stored with Supabase. If you use Pro, Razorpay handles payment and Google Gemini reads receipt photos you choose to scan. Hisaab never handles money between friends and never sees your UPI PIN or bank details. There are no ads or trackers. You can delete your account in Settings once you are settled up in every room.
+      </p>
+    </section>
+
+    <footer>
+      Made by Meghraj for friends. <span id="footer-version">Version 1.0.0</span>
+    </footer>
+  </main>
+
+  <script src="/js/site.js"></script>
+</body>
+</html>

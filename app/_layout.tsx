@@ -1,0 +1,105 @@
+import 'react-native-url-polyfill/auto';
+
+import { ClerkLoaded, ClerkProvider } from '@clerk/expo';
+import { tokenCache } from '@clerk/expo/token-cache';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as Linking from 'expo-linking';
+import * as Notifications from 'expo-notifications';
+import { Stack, useRouter } from 'expo-router';
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { setPendingJoinCode } from '@/lib/guard';
+import { canUsePush } from '@/lib/push';
+
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+    },
+  },
+});
+
+function DeepLinkWatcher() {
+  const url = Linking.useURL();
+
+  useEffect(() => {
+    if (!url) return;
+    const parsed = Linking.parse(url);
+    const code = parsed.queryParams?.code;
+    if (typeof code === 'string' && parsed.path?.includes('join')) {
+      setPendingJoinCode(code);
+    }
+  }, [url]);
+
+  return null;
+}
+
+function NotificationTapWatcher() {
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!canUsePush()) return;
+
+    function handleData(data: Record<string, unknown> | undefined) {
+      const roomId =
+        typeof data?.room_id === 'string'
+          ? data.room_id
+          : typeof data?.roomId === 'string'
+          ? data.roomId
+          : null;
+      if (!roomId) return;
+      if (data?.screen === 'balances') {
+        router.push({ pathname: '/balances/[roomId]', params: { roomId } });
+      } else {
+        router.push({ pathname: '/room/[id]', params: { id: roomId } });
+      }
+    }
+
+    void Notifications.getLastNotificationResponseAsync().then((res) => {
+      if (res) {
+        handleData(res.notification.request.content.data as Record<string, unknown>);
+      }
+    });
+
+    const sub = Notifications.addNotificationResponseReceivedListener((res) => {
+      handleData(res.notification.request.content.data as Record<string, unknown>);
+    });
+
+    return () => sub.remove();
+  }, [router]);
+
+  return null;
+}
+
+export default function RootLayout() {
+  return (
+    <ClerkProvider
+      publishableKey={process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!}
+      tokenCache={Platform.OS === 'web' ? undefined : tokenCache}
+    >
+      <ClerkLoaded>
+        <QueryClientProvider client={queryClient}>
+          <SafeAreaProvider>
+            <DeepLinkWatcher />
+            <NotificationTapWatcher />
+            <Stack screenOptions={{ headerShown: false }} />
+          </SafeAreaProvider>
+        </QueryClientProvider>
+      </ClerkLoaded>
+    </ClerkProvider>
+  );
+}

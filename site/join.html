@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0E7C66" />
+  <title>Join a room — Hisaab</title>
+  <link rel="stylesheet" href="/css/site.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <h1 class="brand">Hisaab</h1>
+      <p class="tagline">You're invited to join a room.</p>
+    </header>
+
+    <section id="valid-section" class="card hidden">
+      <h2>Room code</h2>
+      <div class="code-box">
+        <p id="code-display" class="code-text"></p>
+      </div>
+      <button id="copy-btn" type="button" class="btn btn-secondary">Copy code</button>
+      <div id="copy-toast" class="toast" aria-live="polite"></div>
+
+      <a id="open-android-btn" class="btn btn-primary" href="#">Open in Hisaab app</a>
+      <a id="open-web-btn" class="btn btn-primary" href="#">Open Hisaab web app</a>
+      <p class="muted">On iPhone, open in Safari and use Share → Add to Home Screen.</p>
+      <a id="download-apk-link" class="btn btn-secondary" href="https://github.com/Meghraj-6093/Hisaab/releases/latest/download/hisaab.apk">
+        Don't have the Android app? Download it
+      </a>
+    </section>
+
+    <section id="invalid-section" class="card hidden">
+      <h2>Join a room</h2>
+      <p id="broken-msg" class="error-text"></p>
+      <input id="manual-code" class="code-input" type="text" maxlength="6" placeholder="AB12CD" autocomplete="off" />
+      <button id="manual-go-btn" type="button" class="btn btn-primary">Continue</button>
+    </section>
+
+    <footer>
+      <a href="/" class="muted">Back to Hisaab download page</a>
+    </footer>
+  </main>
+
+  <script src="/js/join.js"></script>
+</body>
+</html>

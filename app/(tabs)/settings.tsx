@@ -3,6 +3,7 @@ import { LoadError } from '@/components/LoadError';
 import { useAuth, useClerk } from '@clerk/expo';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Application from 'expo-application';
+import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { BarChart3, Bell, ChevronRight, ExternalLink, Info } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
@@ -18,6 +19,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '@/components/TabBar';
+import { UpdateRow } from '@/components/UpdateRow';
 import {
   Avatar,
   Button,
@@ -232,7 +234,8 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
   }
 
   const siteUrl = process.env.EXPO_PUBLIC_SITE_URL ?? '';
-  const appVersion = Application.nativeApplicationVersion ?? '1.0.0';
+  // The web app has no native version, so it reads the one in app.json.
+  const appVersion = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '';
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
@@ -423,6 +426,8 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
                   <ChevronRight size={20} strokeWidth={2} color={c.textFaint} />
                 </Pressable>
               ) : null}
+
+              <UpdateRow styles={styles} />
 
               <View style={styles.rowItem}>
                 <View style={styles.rowLeft}>

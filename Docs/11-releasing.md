@@ -30,6 +30,10 @@ gh release create v1.2.0 hisaab.apk --title "1.2.0" --notes "What is new"
 
 Phones show "A new version (1.2.0) is ready" on Home. The user taps Download, then Install.
 
+## Checking by hand
+
+Settings has a **Check for updates** row. On Android it installs a small update at once (the app restarts) or offers a new release to download. On the web app it reloads when a newer version has been deployed.
+
 ## Rules
 
 - The release tag must match `version` in `app.json`. If the tag is higher than the version inside the APK, the banner stays after installing.

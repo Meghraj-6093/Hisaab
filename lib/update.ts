@@ -35,7 +35,8 @@ async function fetchSmallUpdate() {
 
 async function findNewRelease(): Promise<AppUpdateInfo | null> {
   const res = await fetch(LATEST_RELEASE_URL, { headers: { Accept: 'application/vnd.github+json' } });
-  if (!res.ok) return null;
+  if (res.status === 404) return null; // no release published yet
+  if (!res.ok) throw new Error('release_check_failed');
   const release = (await res.json()) as {
     tag_name?: string;
     body?: string | null;
@@ -49,6 +50,43 @@ async function findNewRelease(): Promise<AppUpdateInfo | null> {
     apkUrl: apk.browser_download_url,
     notes: (release.body ?? '').split('\n')[0].replace(/^[#*\s-]+/, '').trim(),
   };
+}
+
+/** The web app: true when the server now has a newer build than the one open. */
+async function newerWebBuild(): Promise<boolean> {
+  const script = /\/_expo\/static\/js\/web\/entry-[a-z0-9]+\.js/;
+  const open = document.documentElement.innerHTML.match(script)?.[0];
+  const res = await fetch('/index.html', { cache: 'no-store' });
+  if (!res.ok) throw new Error('web_check_failed');
+  const served = (await res.text()).match(script)?.[0];
+  return Boolean(open && served && open !== served);
+}
+
+export type CheckResult =
+  | { kind: 'latest' }
+  | { kind: 'restarting' }
+  | { kind: 'release'; release: AppUpdateInfo };
+
+/**
+ * For the "Check for updates" button. Installs what it can straight away by
+ * restarting; a new APK is returned for the user to download.
+ */
+export async function checkForUpdatesNow(): Promise<CheckResult> {
+  if (Platform.OS === 'web') {
+    if (!(await newerWebBuild())) return { kind: 'latest' };
+    window.location.reload();
+    return { kind: 'restarting' };
+  }
+  if (Platform.OS === 'android') {
+    const release = await findNewRelease();
+    if (release) return { kind: 'release', release };
+  }
+  if (Updates.isEnabled && (await Updates.checkForUpdateAsync()).isAvailable) {
+    await Updates.fetchUpdateAsync();
+    await Updates.reloadAsync();
+    return { kind: 'restarting' };
+  }
+  return { kind: 'latest' };
 }
 
 /** Keeps the Android app up to date. Returns a release that needs installing, if any. */

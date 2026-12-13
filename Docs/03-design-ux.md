@@ -13,47 +13,55 @@ This is the look and behaviour of every Hisaab screen, written so an AI coding t
 
 ## Design principles
 
-1. **Your number first.** Every room and balance screen leads with what you owe or are owed, in one large figure, coloured green (you get money) or orange (you owe money). Nobody should have to do sums in their head.
+1. **Your number first.** Every room and balance screen leads with what you owe or are owed, in one large figure, coloured green (you get money) or red (you owe money). Nobody should have to do sums in their head.
 2. **One tap to pay.** From anywhere you see "You owe Riya ₹450", one tap opens the Pay screen with the amount and the UPI ID already filled.
 3. **Chat is the room.** A room opens on its chat. Bills, payments and changes appear in the chat as cards, so the history reads like a WhatsApp group.
 4. **Nothing changes money silently.** Every bill, edit, delete, payment and confirmation posts a card in the chat that everyone sees.
 5. **Plain words.** Buttons start with a verb ("Add bill", "Pay ₹450"). No jargon like "settle up" without the plain meaning next to it ("Settle up: pay back what you owe").
 6. **Works one-handed.** Main actions sit in the bottom third of the screen. Touch targets are at least 48 by 48 dp.
-7. **Calm, not flashy.** Flat surfaces, one accent colour, no gradients. Glass is used only for navigation chrome (the iOS 26 tab bar), never behind scrolling content. Motion only where it explains a change.
+7. **Colour carries meaning.** The app is near-black with white actions. Colour comes from rooms, categories, people and money, never from decoration. Green and red mean money (and the green "Recorded" screen). Motion only where it explains a change.
 
 ## Visual system
 
-All values live in `styles/theme/` (`colors.ts`, `typography.ts`, `spacing.ts`, `elevation.ts`) and are read through `useTheme()` in `styles/theme/index.ts`, which follows the phone's light or dark setting. No screen or component writes a colour, size or font value directly. The palette is Apple's system colours: the background is 60% of the screen, surfaces 30%, and the indigo accent 10%. Money colours are used for money only.
+All values live in `styles/theme/` (`colors.ts`, `typography.ts`, `spacing.ts`, `elevation.ts`) and are read through `useTheme()` in `styles/theme/index.ts`. The app is dark only: it does not follow the phone’s light setting. No screen or component writes a colour, size or font value directly. Screens are near-black, cards are a step lighter, primary actions are white, and history sits on a white sheet. Each room has a solid bright colour picked from its id, with dark text on it.
 
 ### Colour tokens
 
-Every text and background pair passes WCAG AA contrast (4.5:1 for body text, 3:1 for large text and icons).
+Text on the bright colours is always `onBright` or the room colour’s own ink. Do not put `positive` or `negative` text on a bright colour: put it on a dark pill (as bill cards do). Money colours are used for money only.
 
-| Token | Light | Dark | Used for |
-| --- | --- | --- | --- |
-| bg | #F2F2F7 | #000000 | Screen background (60%) |
-| structure | #E5E5EA | #2C2C2E | Tab bar, grouped fills, selected chips |
-| surface | #FFFFFF | #1C1C1E | Cards, sheets, input fields (30%) |
-| surfaceAlt | #F2F2F7 | #2C2C2E | Unselected chips, skeletons, segmented track |
-| border | #D1D1D6 | #38383A | Dividers, 1 px card and input borders |
-| primary | #5856D6 | #7D7AFF | Main buttons, links, active tab, focus ring (10%) |
-| primaryPressed | #4A48C0 | #6A67F0 | Pressed state of primary |
-| onPrimary | #FFFFFF | #000000 | Text and icons on a primary button or selected chip |
-| text | #000000 | #FFFFFF | Main text |
-| textMuted | #6C6C70 | #98989D | Secondary text, timestamps |
-| textFaint | #8E8E93 | #8E8E93 | Placeholders, disabled labels |
-| positive | #248A3D | #30D158 | "You get back", confirmed payments |
-| negative | #D70015 | #FF453A | "You owe" (with arrow) |
-| warning | #B25000 | #FFD60A | Pending payment, Pro ending soon |
-| danger | #D70015 | #FF453A | Delete, leave, real errors |
-| dangerPressed | #B0000F | #FF6B63 | Pressed state of danger |
-| onDanger | #FFFFFF | #000000 | Text and icons on filled danger confirm buttons |
-| info | #0A84FF | #64D2FF | Info banners |
-| bubbleMine | #E4E3FB | #2B2A55 | Your chat messages |
-| bubbleOther | #FFFFFF | #1C1C1E | Other people's chat messages |
-| overlay | rgba(0,0,0,0.4) | rgba(0,0,0,0.6) | Behind sheets and dialogs |
+| Token | Value | Used for |
+| --- | --- | --- |
+| bg | #0D0D10 | Screen background |
+| structure | #0D0D10 | Same as bg (headers) |
+| highlight | #23232B | Highlighted surfaces |
+| surface | #19191E | Cards, bottom sheets, input fields |
+| surfaceAlt | #26262E | Pressed rows, skeletons, operator keys, disabled controls |
+| border | #2C2C35 | Dividers and card edges |
+| primary | #FFFFFF | Main buttons, selected chips, focus ring |
+| primaryPressed | #D9D9DF | Pressed state of primary |
+| onPrimary | #0D0D10 | Text and icons on primary |
+| text | #FFFFFF | Main text |
+| textMuted | #A4A4AE | Secondary text, timestamps |
+| textFaint | #8D8D97 | Placeholders, disabled button outlines |
+| positive | #3DF58A | "You get back", confirmed payments |
+| negative | #FF7A70 | "You owe" (with arrow) |
+| warning | #FFB45C | Pending payment, Pro ending soon |
+| danger | #FF7A70 | Delete, leave, real errors |
+| dangerPressed | #E85C52 | Pressed state of danger |
+| onDanger | #1F0402 | Text and icons on filled danger buttons |
+| info | #8FC9FF | Info banners |
+| bubbleMine | #3A2E66 | Your chat messages |
+| bubbleOther | #1C1C22 | Other people's chat messages |
+| overlay | rgba(0,0,0,0.7) | Behind sheets and dialogs |
+| qrBg | #FFFFFF | Behind QR codes |
+| sheet | #FFFFFF | White sheet that holds history |
+| sheetPressed | #F1F1F4 | Pressed row on the sheet |
+| onSheet | #111114 | Text on the sheet |
+| onSheetMuted | #63636D | Secondary text on the sheet |
+| sheetLine | #E8E8ED | Dividers on the sheet |
+| onBright | #0D0D10 | Text on room, category and avatar colours |
 
-Category colours (`colors.categories`) and the 8-colour avatar palette (`colors.avatarPalette`) are also defined per theme in `colors.ts`.
+Category colours (`colors.categories`), the room colours (`colors.roomPalette`, each a `bg` and an `ink`) and the 8-colour avatar palette (`colors.avatarPalette`) are also defined in `colors.ts`. `pickById()` gives an id the same colour everywhere.
 
 Never show money state by colour alone: "You owe" and "You get back" are always written out, and the arrow icon (up for owe, down for get back) goes with the colour.
 
@@ -64,6 +72,7 @@ Font: the system font on iOS (San Francisco), and Inter on Android and web (`@ex
 | Style | Size / line height | Weight | Used for |
 | --- | --- | --- | --- |
 | largeTitle | 34 / 41 | 700 | Native large screen titles |
+| hero | 48 / 56 | 700 | Very large amounts, the "Recorded" title |
 | display | 34 / 41 | 700 | The big balance figure |
 | title | 22 / 28 | 700 | Screen titles |
 | heading | 17 / 22 | 600 | Section headings, card titles |
@@ -76,20 +85,21 @@ Font: the system font on iOS (San Francisco), and Inter on Android and web (`@ex
 ### Spacing, size and shape
 
 - **Spacing scale (pt, 8 pt grid):** `xs` 4, `sm` 8, `md` 16, `xl` 24, `xxxl` 32, `xxxxl` 40. `lg` and `xxl` alias `md` and `xl` for readability. Screen side padding is `md` (16). Space between cards is `sm` (8) to `md` (16). Space between sections is `xl` (24).
-- **Radius:** `input` 10, `button` 14, `card` 16, `bubble` 18 (`bubbleTail` 4 on the corner nearest the sender), `sheet` 24 for bottom sheets' top corners, `full` for avatars and pills.
-- **Touch targets:** at least 44 by 44 pt, even when the icon is 24. Primary buttons are 50 pt tall.
-- **Elevation:** flat by default. Cards use `shadows.card` (a faint shadow plus a 1 px `border`). Only bottom sheets (`shadows.sheet`) and floating controls (`shadows.floating`) get a stronger shadow.
+- **Radius:** `input` 14, `card` 22, `button` fully round, `bubble` 20 (`bubbleTail` 6 on the corner nearest the sender), `sheet` 28, `full` for avatars and labels.
+- **Edges:** 1 px (`stroke`) in `border` where a divider or card edge is needed. Coloured cards have none.
+- **Touch targets:** at least 48 by 48 dp, even when the icon is 24. Chips (38 tall, with extra hit slop) and segments (40 tall) are the smaller exceptions. Primary buttons are 50 pt tall and fully round.
+- **Elevation:** flat. Depth comes from surface colour. Only the floating tab bar, toasts and bottom sheets have a soft shadow (`floating`, `sheet`). A pressed button scales down slightly.
 - **Widths on web:** content is centred with a max width of 560 px, so the web app and a desktop browser look the same.
 
 ### Icons
 
-Use `lucide-react-native` at 24 pt, stroke 2, for in-app icons. On iOS and Android the bottom tabs use the platform's own icons (SF Symbols on iOS, Material on Android) because native tabs require them. The web tab bar uses Lucide, so it matches the in-app family.
+Use `lucide-react-native` at 24 pt, stroke 2, for all icons, including the tab bar on every platform.
 
 Fixed icon for each idea: Wallet (balances), Receipt (bill), Send (pay), CheckCircle2 (confirmed), Clock (pending), XCircle (rejected), Users (members), UserPlus (invite), MessageCircle (chat), Repeat (monthly bill), ScanLine (scan receipt), BarChart3 (spending), Crown (Pro), Settings, Copy, QrCode, LogOut (leave), Archive, Trash2.
 
 Avatars: a 36 pt circle with the person's initials on a colour picked from the 8-colour avatar palette by a hash of their user id, so each person keeps one colour everywhere. Rooms are shown by name and initials. Room emoji are not shown in the app, and push notification titles use the room name only.
 
-Category icons and labels (the same list as the database): food (Utensils, "Food"), travel (Car, "Travel"), stay (BedDouble, "Stay"), rent (Home, "Rent"), utilities (Zap, "Bills and utilities"), groceries (ShoppingBasket, "Groceries"), shopping (ShoppingBag, "Shopping"), fun (PartyPopper, "Fun"), other (Tag, "Other").
+Category icons and labels (the same list as the database): food (Utensils, "Food"), travel (Car, "Travel"), stay (Bed, "Stay"), rent (Home, "Rent"), utilities (Zap, "Bills & utilities"), groceries (ShoppingBasket, "Groceries"), shopping (ShoppingBag, "Shopping"), fun (PartyPopper, "Fun"), other (Tag, "Other").
 
 ### Motion
 
@@ -104,35 +114,39 @@ Core UI primitives live in `/components/ui/`, reading tokens from `useTheme()` i
 
 | Component | Props | Looks and behaves |
 | --- | --- | --- |
-| Button | label, onPress, variant (`primary`, `secondary`, `ghost`, `danger`, `dangerSolid`), icon?, loading?, disabled?, helperText?, fullWidth? | Min height 50, radius 14, label in `bodyStrong`. Primary: `primary` fill, `onPrimary` text. Secondary: `surface` fill with 1 px `border`. Ghost: transparent fill, `primary` text. Danger: `danger` text on `surface` border. DangerSolid: `danger` fill with `onDanger` text for destructive confirm dialogs. |
+| Button | label, onPress, variant (`primary`, `secondary`, `ghost`, `danger`, `dangerSolid`), icon?, loading?, disabled?, helperText?, fullWidth? | Fully round, min height 50, label in `bodyStrong`. Primary: white fill, dark text. Secondary: `surface` fill. Danger: `danger` text on `surface`. |
 | IconButton | icon, label, onPress, badge?, disabled? | Min 48 by 48 touch area, 24 dp Lucide icon, required `accessibilityLabel`. |
-| ScreenHeader | title, subtitle?, showBack?, onBack?, backLabel?, onTitlePress?, left?, right? | Centered `maxWidth: 560` header on a `structure` surface with 1 px bottom `border`. Supports optional back button (`showBack`) and tappable title. |
-| Card | children, tone (`surface` \| `structure`), style? | Radius 16 (`radius.card`), 16 pt padding, `shadows.card` and 1 px `border` on `surface` or `structure` fill. |
-| ListRow | title, subtitle?, left?, right?, onPress?, accessibilityLabel? | Min height 52 grouped list row with optional press feedback and web pointer cursor. |
+| ScreenHeader | title, subtitle?, showBack?, onBack?, backLabel?, onTitlePress?, left?, right? | Centered `maxWidth: 560` header on the screen background, 64 pt tall, matching the tab headers. Supports optional back button (`showBack`) and tappable title. |
+| Card | children, tone (`surface` \| `structure`), style? | `radius.card`, 16 pt padding, 1 px `border`, flat. |
+| ListRow | title, subtitle?, left?, right?, onPress?, accessibilityLabel? | Min height 56 grouped list row with optional press feedback and web pointer cursor. |
 | Avatar | userId?, name, size (`28`, `36`, `44`, `56`), emoji? | Circle with user initials hashed to one of 8 palette colours (`colors.avatarPalette`). Room emoji is no longer passed in, so room avatars show initials. |
 | Money | paise, tone (`neutral`, `positive`, `negative`, `muted`), direction? (`owe`, `getBack`, `settled`), prefix?, size? | Tabular INR amount with directional Lucide arrow (`ArrowDownLeft` / `ArrowUpRight` / `CheckCircle2`). Money state colours are always paired with words and arrows. |
-| Chip | label, selected, onPress, icon?, disabled? | Compact selectable pill. Unselected: `surfaceAlt` fill with `text`. Selected: `primary` fill with `onPrimary` text. |
+| Chip | label, selected, onPress, icon?, disabled? | Outlined chip. Unselected: `surface` fill. Selected: `primary` fill with `onPrimary` text. |
+| ActivityRow | message, roomName, amount?, last, onSheet?, onPress | History row on Home and Activity: round icon chip by kind, sentence, room and time, amount on the right (struck through when the bill is deleted or the payment rejected or cancelled). `onSheet` styles it for the white sheet. |
 | SegmentedControl | options, value, onChange | Tablist track with optional `locked` Crown indicator (used for Equal / Exact / Percent / Items and Spending date ranges). |
-| TextField | label, value, onChangeText, helper?, error?, valid?, ...TextInputProps | Label above input box (`minHeight: 48`, radius 10 = `radius.input`), `primary` border + 2 px web outline on focus, `danger` border and live error text on error. |
+| TextField | label, value, onChangeText, helper?, error?, valid?, ...TextInputProps | Label above input box (`minHeight: 48`, radius 10 = `radius.input`), `primary` border + web focus ring on focus, `danger` border and live error text on error. |
 | BottomSheet | open, onClose, title, children, scrollable? | Centred (`maxWidth: 560`) bottom sheet with handle, close `IconButton`, `shadows.sheet`, backdrop dismiss, and optional `ScrollView`. |
 | EmptyState | icon?, title, body, actionLabel?, onAction? | Centred empty card with icon, heading, body text, and single action button. |
 | Skeleton | width?, height?, borderRadius? | `surfaceAlt` loading placeholder block. |
+| HeroAmount | paise | Very large amount with dimmed paise. Home, Rooms and Balances totals. |
+| AmountDisplay | expression, label, onPress? | The amount being typed, with the working shown above the result. |
+| AmountPad | onChange, disabled? | Number pad with + − × ÷ (× and ÷ first). Long press delete clears. A real keyboard also works on web. Logic in `lib/calc.ts`, which returns whole paise. |
 | Toast | text, actionLabel?, onAction? | Compact status pill above the bottom edge. |
 
-Domain components in `/components/` (`BillCard`, `PaymentCard`, `CreateRoomSheet`, `InviteSheet`, `RoomInfoSheet`, `PaymentCheckSheet`, `ProUpsellSheet`, `UpdateBanner`) build on these primitives.
+Domain components in `/components/` (`BillCard`, `PaymentCard`, `CreateRoomSheet`, `InviteSheet`, `RoomInfoSheet`, `PaymentCheckSheet`, `ProUpsellSheet`, `UpdateBanner`, `TabBar`) build on these primitives.
 
 ## Navigation and routes
 
-The signed-in home uses a bottom tab bar (`app/(tabs)/_layout.tsx`) with four tabs: **Home**, **Rooms**, **Activity**, and **Profile**. On iOS and Android these are native tabs (Liquid Glass on iOS 26 and later). On web they are a custom bar with the same four tabs. Spending and Settings are routable but hidden from the bar; Profile links to Settings. Expo Router strips the `(tabs)` group segment from URLs, so `/rooms`, `/home`, `/activity`, `/profile`, `/spending` and `/settings` work directly alongside the stack screens below. All screens and bottom sheets center within `maxWidth: 560` on desktop web.
+The signed-in home has four tabs: **Home**, **Rooms**, **Activity**, and **Profile**, shown in one floating pill bar (`components/TabBar.tsx`) on every platform. Tab screens add `useTabBarSpace()` of bottom padding so nothing hides behind it. Spending and Settings are routable but hidden from the bar; Profile shows Settings. Expo Router strips the `(tabs)` group segment from URLs, so `/rooms`, `/home`, `/activity`, `/profile`, `/spending` and `/settings` work directly alongside the stack screens below. All screens and bottom sheets center within `maxWidth: 560` on desktop web.
 
 | Route (file) | Screen | Opened from | Back goes to |
 | --- | --- | --- | --- |
 | `/` (`app/index.tsx`) | Sign in | App start when signed out | Closes the app |
 | `/onboarding` (`app/onboarding.tsx`) | Your name and UPI ID | After first sign in, or if profile has no UPI ID | Sign out action |
 | `/rooms` (`app/(tabs)/rooms.tsx`) | Your rooms (Rooms tab) | After sign in and onboarding | Closes the app |
-| `/home` (`app/(tabs)/home/`) | Home (placeholder) | Bottom tab bar | — |
-| `/activity` (`app/(tabs)/activity/`) | Activity (placeholder) | Bottom tab bar | — |
-| `/profile` (`app/(tabs)/profile/`) | Profile (placeholder, links to Settings) | Bottom tab bar | — |
+| `/home` (`app/(tabs)/home/`) | Home | Bottom tab bar | — |
+| `/activity` (`app/(tabs)/activity/`) | Activity | Bottom tab bar | — |
+| `/profile` (`app/(tabs)/profile/`) | Profile (shows Settings) | Bottom tab bar | — |
 | `/spending` (`app/(tabs)/spending.tsx`) | My spending (Pro), hidden from the tab bar | Direct link | — |
 | `/settings` (`app/(tabs)/settings.tsx`) | Settings, hidden from the tab bar | Profile, "Open settings" | Profile |
 | `/join?code=AB12CD` (`app/join.tsx`) | Join a room | "Join with code" on Rooms, invite link, or deep link | Rooms |
@@ -170,41 +184,47 @@ Each screen is described top to bottom. "Calls" names the database function or A
 
 ### Sign in (`/`)
 
-- **Shows:** a `structure` brand card ("Hisaab" and "Split bills with friends. Pay back with UPI."), then a main card with "Continue with Google" (primary) and Email 6-digit code sign-in ("Email", "Send code", 6-digit verification code, "Resend code" after 30 s, and "Change email").
+- **Shows:** a solid colour block with "Hisaab" and "Split bills with friends. Pay back with UPI.", then a card with "Continue with Google" (primary) and Email 6-digit code sign-in ("Email", "Send code", 6-digit verification code, "Resend code" after 30 s, and "Change email").
 - **Does:** Google uses Clerk's `useSSO()` (`oauth_google`); email uses Clerk's `signIn.emailCode` / `signUp.verifications` passwordless OTP flow.
+
+### Home (`/home`)
+
+- **Top to bottom:** greeting and avatar, your overall total (`HeroAmount`) with "You owe" / "You get back" / "All settled", a "Settle up in <room>" button, an "Owed to you" card with avatars, a sideways row of room tiles in their colours, and a white "Lately" sheet of recent activity.
 
 ### Your rooms (`/rooms`)
 
-- **Header:** `ScreenHeader` (`Rooms`) with a `Crown` icon button opening `/pro`.
-- **Balance hero (`structure` card):** overall total across active rooms (`You get back` / `You owe` / `All settled` with arrow and display `Money`), plus active free-room count (`X of 3 free active rooms`) and a `Get Pro` button for Free users.
-- **List:** active room cards ordered by `last_message_at`, each showing an emoji avatar, room name up to two lines with full width, member count + role, and a bottom balance strip (words + arrow + tabular `Money`). Collapsible `Archived` rooms appear at the bottom.
-- **Bottom actions:** side-by-side `Create room` (primary) and `Join with code` (secondary) sticky above the bottom tab bar.
+- **Header:** title, `Crown` button opening `/pro`, `Join` (secondary) and `New` (primary).
+- **Total:** overall total across active rooms (`HeroAmount` with words), plus free-room count and `Get Pro` for Free users.
+- **List:** one solid colour card per active room, ordered by `last_message_at`, with name, member count and your balance in words and figures. Collapsible `Archived` rooms at the bottom.
+- **Pay bar:** when you owe money, a floating "You owe ₹X in <room> · Pay" bar sits above the tab bar.
 
 ### Room chat (`/room/[id]`)
 
-- **Header & balance strip:** slim `ScreenHeader` (back to `/rooms`, tappable emoji/title opening `RoomInfoSheet`, and `UserPlus` invite button) paired with a `structure` balance strip (`You get back` / `You owe` / `All settled` + `Balances` action).
-- **Feed & composer:** inverted `FlatList` with day separators, chat bubbles, `BillCard`s (Lucide category icon, total, payer, and your share with arrow/words), `PaymentCard`s (`Got it`, `Not received`, `Cancel payment`), loading `Skeleton`, `EmptyState` (`Add bill`), and a thumb-reachable composer (`Add bill` primary button, `Message` input, and `SendHorizontal` icon button).
+- **Header & balance card:** `ScreenHeader` (back, tappable title opening `RoomInfoSheet`, `UserPlus` invite) and a card in the room’s colour with your balance and a `Balances` pill. A pending payment to you shows below it with `Review`.
+- **Feed & composer:** inverted `FlatList` with day separators, chat bubbles, `BillCard`s (solid category colour, title, large total, payer, and your share on a dark pill), `PaymentCard`s (`Got it`, `Not received`, `Cancel payment`), loading `Skeleton`, `EmptyState` (`Add bill`), and a composer (round `Add bill`, `Message` input, round send button).
 
 ### Add bill and Edit bill (`/bill/new`, `/bill/[id]`)
 
-- **Form order:** large centred `Amount` first with `₹` directly beside the digits, `Title` card, then one grouped card with four compact rows (`Paid by`, `Category`, `Date`, `Split`), each opening a `BottomSheet` (plus optional `Scan receipt` and `Note`).
+- **Form order:** large `Amount` first, typed on `AmountPad` docked above the Save button (it closes when Title or Note is focused; tap the amount to reopen; hidden for item splits). Then `Title`, one card with four rows (`Paid by`, `Category`, `Date`, `Split`), each opening a `BottomSheet`, plus optional `Scan receipt` and `Note`.
 - **Sticky footer:** the Save button dynamically displays what is missing (`Enter an amount to save`, `Add a title to save`, split difference) until valid, then reads `Save bill` or `Save changes`. Edit mode keeps former members who appear on the bill so title/category/date/note edits preserve their shares.
-- **Bill details (`/bill/[id]`):** category badge, title, tabular `Money`, metadata list, per-person `Shares` (and `Items` breakdown / clickable receipt image), plus `Edit` and `Delete` (`dangerSolid` confirm dialog) for the creator.
+- **Bill details (`/bill/[id]`):** a card in the category colour with title and large total, a details card, per-person `Shares` (and `Items` / receipt image), plus `Edit` and `Delete` (`dangerSolid` confirm dialog) for the creator.
 
 ### Balances (`/balances/[roomId]`)
 
-- **Top hero (`structure` card):** your room balance (`Money` with arrow/words) and direct `Pay` / `Got cash` action buttons (opening a chooser sheet when multiple people match).
+- **Top:** your room balance (`HeroAmount` with words) and `Pay` / `Got cash` buttons (a chooser sheet when several people match).
 - **Pending:** `Waiting for you` and `Waiting for others` cards (`PaymentCard`).
-- **Merged list (`People in this room`):** merges settle-up suggestions and everyone's room balance into a single list so each person appears once, with suggested transfers, pending notes, net balance (`Money`), and tap-to-expand breakdown (`Paid · Share · Sent · Received`) plus quick `Pay` / `Got cash` actions.
+- **People:** a three-across grid of round avatars with name, amount and words; a clock badge marks a pending payment. Tapping one opens a sheet with `Paid · Share · Sent · Received`, pending notes and `Pay` / `Got cash`.
+- **Who pays whom:** the settle-up suggestions on a white sheet.
 
 ### Pay (`/pay`)
 
-- **Top-to-bottom:** `structure` amount hero (`Change amount` + `Round to ₹X` when paise are non-zero), one payee card (avatar, display name, copyable UPI ID, bank account name only when it differs), primary `Open UPI app` (hidden on desktop web; iPhone Safari help shown only on iPhone web), Android quick-app shortcuts (`GPay`, `PhonePe`, `Paytm`, `BHIM`), QR code with `Copy UPI ID` and Android `Save QR to gallery`, and `I've paid` (`PaymentCheckSheet`). Empty/error states handle unknown payees or missing UPI IDs without defaulting a missing amount to ₹1.
+- **Top-to-bottom:** large amount (`Change amount` opens `AmountPad`; `Round to ₹X` when there are paise), one payee card (avatar, name, copyable UPI ID, bank account name only when it differs), primary `Open UPI app` (hidden on desktop web; iPhone Safari help only on iPhone web), Android shortcuts (`GPay`, `PhonePe`, `Paytm`, `BHIM`), QR code with `Copy UPI ID` and Android `Save QR to gallery`, and `I've paid` (`PaymentCheckSheet`). Empty/error states handle unknown payees or missing UPI IDs without defaulting a missing amount to ₹1.
+- **After recording:** a full green screen reads "Recorded", with the amount, "Waiting for <name> to confirm they got it." and `Back to room`. Never say "Sent": Hisaab can’t see the UPI app’s result. Back goes to the room, not to Pay.
 
 ### Settings (`/settings`) and Hisaab Pro (`/pro`)
 
 - **Settings (opened from Profile):** profile card (`Avatar`, `Your name`, `UPI ID`, `Name on your bank account`, `Save changes`), grouped list cards for Plan & Auto reminders (`Switch` + `3 days` / `7 days` chips), Android notification status, App link & About, and `Sign out` / `Delete my account` (confirming `DELETE` with settled-up checks).
-- **Pro (`/pro`):** `structure` hero card showing ₹10/month pricing, active status, Razorpay checkout / cancellation, and a grouped list card of Free vs Pro features.
+- **Pro (`/pro`):** for Free users a solid colour block with ₹10/month and the free-room count, the `Get Pro` button below it, then the Free vs Pro list. Active or cancelling Pro shows a plain status card.
 
 ### My spending (`/spending`, Pro) & Monthly bills (`/recurring/[roomId]`, Pro)
 
@@ -324,19 +344,19 @@ Chat message pushes are grouped per room (Android notification `tag` = room id) 
 
 ## Accessibility
 
-- **Contrast:** use only the colour tokens; they were checked to pass WCAG AA in both themes.
+- **Contrast:** use only the colour tokens; the app is dark only. Text on bright colours is `onBright` or the room ink.
 - **Screen readers:** every IconButton has a label ("Open balances", "Send message"). Amounts are read as words by giving the Text an `accessibilityLabel` like "You owe 333 rupees 33 paise". BillCard and PaymentCard are one focusable item each with a full sentence label ("Bill, Villa, 1000 rupees, paid by Asha, your share 333 rupees 33 paise").
 - **Text size:** all text scales with the phone setting up to 1.6x; layouts must wrap, not cut off. Test at the largest size.
 - **Touch:** 48 dp minimum targets, 8 dp minimum gap between targets.
 - **Not colour alone:** owe and get back always have words and an arrow; payment status always has a word and an icon.
-- **Focus on web:** visible focus ring (2 px primary outline, 2 px offset) on every pressable element, and everything reachable with Tab.
+- **Focus on web:** visible focus ring (set in `app/+html.tsx`) on every pressable element, and everything reachable with Tab.
 - **Forms:** every field has a visible label; errors are announced (`accessibilityLiveRegion="polite"` on Android, `aria-live` on web).
 - **Motion:** respect reduce motion as described under Motion.
 - **Haptics:** only as an extra, never the only signal.
 
 ## Download site and iPhone web app
 
-The download site is plain HTML, CSS and JavaScript in separate files (`/site/index.html`, `/site/join.html`, `/site/styles.css`, `/site/app.js`, `/site/latest.json`, `/site/img/`), deployed as its own Vercel project. It uses the same colour tokens and Inter font as the app, written as CSS variables in `styles.css` with a `prefers-color-scheme: dark` block.
+The download site is plain HTML, CSS and JavaScript in separate files (`/site/index.html`, `/site/join.html`, `/site/styles.css`, `/site/app.js`, `/site/latest.json`, `/site/img/`), deployed as its own Vercel project. It uses the Inter font, with colour tokens as CSS variables in `css/site.css`. It has not yet been restyled to match the app: it keeps the earlier teal palette and a dark mode.
 
 ### Home page (`index.html`)
 
@@ -370,6 +390,6 @@ The app reads this once a day to show the update Banner, and the site reads it f
 ### iPhone web app (Expo web build)
 
 - Built with `npx expo export --platform web` and deployed as its own Vercel project (the one that also holds `/api`). Uses `output: "single"` in `app.json`'s `web` section so every route serves the app.
-- Home Screen setup in `app.json` `web`: `name` "Hisaab", `shortName` "Hisaab", `themeColor` "#0E7C66", `backgroundColor` "#F7F7F5", `display` "standalone", and a 512 px icon. Add `<meta name="apple-mobile-web-app-capable" content="yes">`, an `apple-touch-icon` (180 px) and the status bar style in `app/+html.tsx`.
+- Home Screen setup in `public/manifest.json`: `name` "Hisaab", `short_name` "Hisaab", `theme_color` "#0D0D10", `background_color` "#0D0D10", `display` "standalone", and a 512 px icon. Add `<meta name="apple-mobile-web-app-capable" content="yes">`, an `apple-touch-icon` (180 px) and the status bar style in `app/+html.tsx`.
 - Layout is the same as the Android app, centred at 560 px wide on large screens, and respects the iPhone notch with `react-native-safe-area-context`.
 - Differences from Android: no push notifications, no app-switch buttons on Pay, QR is saved by press and hold, and files from Export download instead of opening the share sheet.

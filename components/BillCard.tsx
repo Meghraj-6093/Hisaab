@@ -11,9 +11,9 @@ import {
 } from 'lucide-react-native';
 import type { ComponentType } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Money, Skeleton } from '@/components/ui';
+import { Skeleton } from '@/components/ui';
 import { formatINR } from '@/lib/money';
-import { fonts, radius, shadows, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
+import { fonts, radius, spacing, tabularNums, typography, useTheme, type ThemeColors } from '@/styles/theme';
 import type { Expense, ExpenseCategory } from '@/types/db';
 
 type IconComponent = ComponentType<{ size?: number; strokeWidth?: number; color?: string }>;
@@ -52,17 +52,29 @@ function makeStyles(c: ThemeColors) {
       alignSelf: 'flex-start',
     },
     card: {
-      backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
       padding: spacing.md,
-      gap: spacing.xs,
-      minWidth: 230,
-      ...shadows.card,
+      gap: spacing.sm,
+      minWidth: 240,
+    },
+    deletedCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: 44,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.card,
+      backgroundColor: c.surface,
+    },
+    deletedTitle: {
+      ...typography.label,
+      color: c.textMuted,
+      textDecorationLine: 'line-through',
+      flexShrink: 1,
     },
     cardPressed: {
-      backgroundColor: c.surfaceAlt,
+      opacity: 0.85,
     },
     topRow: {
       flexDirection: 'row',
@@ -78,7 +90,7 @@ function makeStyles(c: ThemeColors) {
     },
     catText: {
       ...typography.caption,
-      color: c.textMuted,
+      color: c.onBright,
     },
     tagsRow: {
       flexDirection: 'row',
@@ -87,53 +99,44 @@ function makeStyles(c: ThemeColors) {
     },
     tag: {
       ...typography.micro,
-      color: c.textMuted,
-      backgroundColor: c.structure,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: 4,
+      color: c.onBright,
+      backgroundColor: 'rgba(0,0,0,0.12)',
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: radius.full,
       overflow: 'hidden',
     },
     title: {
       ...typography.heading,
-      color: c.text,
+      color: c.onBright,
     },
-    titleDeleted: {
-      textDecorationLine: 'line-through',
-      color: c.textMuted,
-    },
-    totalRow: {
-      flexDirection: 'row',
-      alignItems: 'baseline',
-      justifyContent: 'space-between',
-      flexWrap: 'wrap',
-      gap: spacing.sm,
+    amount: {
+      ...typography.largeTitle,
+      ...tabularNums,
+      color: c.onBright,
     },
     paidBy: {
       ...typography.caption,
-      color: c.textMuted,
-      flexShrink: 1,
+      color: c.onBright,
     },
     shareRow: {
-      marginTop: 2,
-      paddingTop: spacing.xs,
-      borderTopWidth: 1,
-      borderTopColor: c.border,
+      backgroundColor: c.onBright,
+      borderRadius: radius.full,
+      minHeight: 40,
+      paddingHorizontal: spacing.md,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      flexWrap: 'wrap',
-      gap: spacing.xs,
+      gap: spacing.sm,
     },
-    shareLabelPositive: {
+    shareLabel: {
       ...typography.label,
-      fontFamily: fonts.semibold,
-      color: c.positive,
+      color: c.text,
     },
-    shareLabelNegative: {
+    shareValue: {
       ...typography.label,
+      ...tabularNums,
       fontFamily: fonts.semibold,
-      color: c.negative,
     },
     mutedLine: {
       ...typography.caption,
@@ -159,6 +162,7 @@ export function BillCard({
         <Pressable
           style={[
             styles.card,
+            { backgroundColor: c.categories.other },
             Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
           ]}
           onPress={onPress}
@@ -186,9 +190,7 @@ export function BillCard({
 
   const lent = iPaid ? expense.amount_paise - myShare : 0;
   let accessibilitySummary = 'Not in this bill';
-  if (deleted) {
-    accessibilitySummary = 'Bill deleted';
-  } else if (iPaid && lent > 0) {
+  if (iPaid && lent > 0) {
     accessibilitySummary = `You lent ${formatINR(lent)}`;
   } else if (iPaid) {
     accessibilitySummary = 'Paid for yourself';
@@ -196,11 +198,34 @@ export function BillCard({
     accessibilitySummary = `Your share ${formatINR(myShare)}`;
   }
 
+  if (deleted) {
+    return (
+      <View style={[styles.wrap, mine ? styles.wrapMine : styles.wrapOther]}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.deletedCard,
+            pressed && styles.cardPressed,
+            Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+          ]}
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`Bill, ${expense.title}, Bill deleted`}
+        >
+          <Text style={styles.deletedTitle} numberOfLines={1}>
+            {expense.title}
+          </Text>
+          <Text style={styles.mutedLine}>Deleted</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.wrap, mine ? styles.wrapMine : styles.wrapOther]}>
       <Pressable
         style={({ pressed }) => [
           styles.card,
+          { backgroundColor: c.categories[expense.category] ?? c.categories.other },
           pressed && styles.cardPressed,
           Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
         ]}
@@ -212,7 +237,7 @@ export function BillCard({
       >
         <View style={styles.topRow}>
           <View style={styles.catRow}>
-            <CategoryIcon size={16} strokeWidth={2} color={c.textMuted} />
+            <CategoryIcon size={16} strokeWidth={2} color={c.onBright} />
             <Text style={styles.catText} numberOfLines={1}>
               {cat.label}
             </Text>
@@ -223,36 +248,33 @@ export function BillCard({
           </View>
         </View>
 
-        <Text style={[styles.title, deleted && styles.titleDeleted]} numberOfLines={2}>
-          {expense.title}
-        </Text>
-
-        {!deleted ? (
-          <View style={styles.totalRow}>
-            <Money paise={expense.amount_paise} tone="neutral" size="title" />
-            <Text style={styles.paidBy} numberOfLines={1}>
-              Paid by {iPaid ? 'you' : payerName}
-            </Text>
-          </View>
-        ) : null}
+        <View>
+          <Text style={styles.title} numberOfLines={2}>
+            {expense.title}
+          </Text>
+          <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
+            {formatINR(expense.amount_paise)}
+          </Text>
+          <Text style={styles.paidBy} numberOfLines={1}>
+            Paid by {iPaid ? 'you' : payerName}
+          </Text>
+        </View>
 
         <View style={styles.shareRow}>
-          {deleted ? (
-            <Text style={styles.mutedLine}>Bill deleted</Text>
-          ) : iPaid && lent > 0 ? (
+          {iPaid && lent > 0 ? (
             <>
-              <Text style={styles.shareLabelPositive}>You lent</Text>
-              <Money paise={lent} tone="positive" direction="getBack" size="label" />
+              <Text style={styles.shareLabel}>You lent</Text>
+              <Text style={[styles.shareValue, { color: c.positive }]}>{formatINR(lent)}</Text>
             </>
           ) : iPaid ? (
-            <Text style={styles.mutedLine}>Paid for yourself</Text>
+            <Text style={styles.shareLabel}>Paid for yourself</Text>
           ) : myShare > 0 ? (
             <>
-              <Text style={styles.shareLabelNegative}>Your share</Text>
-              <Money paise={myShare} tone="negative" direction="owe" size="label" />
+              <Text style={styles.shareLabel}>Your share</Text>
+              <Text style={[styles.shareValue, { color: c.negative }]}>{formatINR(myShare)}</Text>
             </>
           ) : (
-            <Text style={styles.mutedLine}>Not in this bill</Text>
+            <Text style={styles.shareLabel}>Not in this bill</Text>
           )}
         </View>
       </Pressable>

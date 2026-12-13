@@ -235,7 +235,7 @@ export default function RecurringBillsScreen() {
 
             {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
 
-            {!formOpen ? (
+            {!formOpen && ((bills ?? []).length > 0 || error) ? (
               <Button
                 label="Add monthly bill"
                 variant="primary"

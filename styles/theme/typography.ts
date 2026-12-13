@@ -24,6 +24,7 @@ const face = {
 // so do not set fixed sizes on Text anywhere.
 export const typography = {
   largeTitle: { fontSize: 34, lineHeight: 41, fontWeight: '700', fontFamily: face.bold, letterSpacing: 0.37 },
+  hero: { fontSize: 48, lineHeight: 56, fontWeight: '700', fontFamily: face.bold, letterSpacing: -1 },
   display: { fontSize: 34, lineHeight: 41, fontWeight: '700', fontFamily: face.bold, letterSpacing: 0.37 },
   title: { fontSize: 22, lineHeight: 28, fontWeight: '700', fontFamily: face.bold, letterSpacing: 0.35 },
   heading: { fontSize: 17, lineHeight: 22, fontWeight: '600', fontFamily: face.semibold, letterSpacing: -0.41 },

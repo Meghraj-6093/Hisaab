@@ -20,11 +20,11 @@ export function Toast({ text, actionLabel, onAction }: Props) {
       style={[
         styles.toast,
         shadows.floating,
-        { backgroundColor: c.text, borderColor: c.border },
+        { backgroundColor: c.highlight, borderColor: c.border },
       ]}
       accessibilityLiveRegion="polite"
     >
-      <Text style={[typography.label, styles.text, { color: c.bg }]} numberOfLines={2}>
+      <Text style={[typography.label, styles.text, { color: c.text }]} numberOfLines={2}>
         {text}
       </Text>
       {actionLabel && onAction ? (

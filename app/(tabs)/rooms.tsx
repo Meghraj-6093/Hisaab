@@ -14,45 +14,40 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CreateRoomSheet } from '@/components/CreateRoomSheet';
 import { InviteSheet } from '@/components/InviteSheet';
 import { ProUpsellSheet } from '@/components/ProUpsellSheet';
+import { useTabBarSpace } from '@/components/TabBar';
 import {
-  Avatar,
   Button,
   Card,
   EmptyState,
+  HeroAmount,
   IconButton,
-  Money,
-  ScreenHeader,
   Skeleton,
 } from '@/components/ui';
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { dbErrorText, type ProFeature } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
-import { SETTLED_THRESHOLD_PAISE } from '@/lib/money';
+import { SETTLED_THRESHOLD_PAISE, formatINR } from '@/lib/money';
 import { canUsePush, getPushPermissionStatus, registerForPush } from '@/lib/push';
 import { useMyPlan, useMyRooms } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
 import { makeRoomsStyles } from '@/styles/rooms';
-import { motion, useTheme } from '@/styles/theme';
+import { motion, pickById, useTheme } from '@/styles/theme';
 import type { MyRoom, Room } from '@/types/db';
 
 function balanceMeta(netPaise: number): {
   words: string;
-  tone: 'positive' | 'negative' | 'muted';
   direction: 'getBack' | 'owe' | 'settled';
 } {
-  if (netPaise >= SETTLED_THRESHOLD_PAISE) {
-    return { words: 'You get back', tone: 'positive', direction: 'getBack' };
-  }
-  if (netPaise <= -SETTLED_THRESHOLD_PAISE) {
-    return { words: 'You owe', tone: 'negative', direction: 'owe' };
-  }
-  return { words: 'All settled', tone: 'muted', direction: 'settled' };
+  if (netPaise >= SETTLED_THRESHOLD_PAISE) return { words: 'You get back', direction: 'getBack' };
+  if (netPaise <= -SETTLED_THRESHOLD_PAISE) return { words: 'You owe', direction: 'owe' };
+  return { words: 'All settled', direction: 'settled' };
 }
 
 export default function RoomsScreen() {
   const c = useTheme();
   const styles = useMemo(() => makeRoomsStyles(c), [c]);
 
+  const tabSpace = useTabBarSpace();
   const { ready } = useGuard();
   const supabase = useSupabase();
   const { data: rooms, isLoading, isRefetching, error, refetch } = useMyRooms();
@@ -95,6 +90,14 @@ export default function RoomsScreen() {
   );
 
   const heroMeta = balanceMeta(totalNet);
+  // The floating bar points at the biggest debt.
+  const topDebt = useMemo(
+    () =>
+      activeRooms
+        .filter((r) => r.my_net_paise <= -SETTLED_THRESHOLD_PAISE)
+        .sort((a, b) => a.my_net_paise - b.my_net_paise)[0],
+    [activeRooms]
+  );
 
   async function handleEnablePush() {
     if (askingPush) return;
@@ -122,101 +125,79 @@ export default function RoomsScreen() {
 
   function renderRoomCard(item: MyRoom) {
     const meta = balanceMeta(item.my_net_paise);
+    const colour = pickById(item.room_id, c.roomPalette);
     const memberLabel =
       item.member_count === 1 ? '1 person' : `${item.member_count} people`;
+    const amount = meta.direction === 'settled' ? null : formatINR(Math.abs(item.my_net_paise));
 
     return (
       <Animated.View
         key={item.room_id}
         entering={reduceMotion ? undefined : FadeInDown.duration(motion.enter)}
       >
-      <Pressable
-        onPress={() =>
-          router.push({ pathname: '/room/[id]', params: { id: item.room_id } })
-        }
-        accessibilityRole="button"
-        accessibilityLabel={`${item.name}, ${memberLabel}, ${meta.words}`}
-        style={({ pressed }) => [
-          styles.roomCard,
-          pressed && styles.roomCardPressed,
-          Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
-        ]}
-      >
-        <View style={styles.roomTopRow}>
-          <Avatar name={item.name} size={44} />
-          <View style={styles.roomMainCol}>
-            <Text style={styles.roomName} numberOfLines={2}>
+        <Pressable
+          onPress={() =>
+            router.push({ pathname: '/room/[id]', params: { id: item.room_id } })
+          }
+          accessibilityRole="button"
+          accessibilityLabel={[item.name, memberLabel, meta.words, amount].filter(Boolean).join(', ')}
+          style={({ pressed }) => [
+            styles.roomCard,
+            { backgroundColor: colour.bg },
+            item.archived_at ? styles.roomCardArchived : null,
+            pressed && styles.roomCardPressed,
+            Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+          ]}
+        >
+          <View style={styles.roomTopRow}>
+            <Text style={[styles.roomName, { color: colour.ink }]} numberOfLines={2}>
               {item.name}
             </Text>
-            <Text style={styles.roomMeta} numberOfLines={1}>
+            <Text style={[styles.roomMeta, { color: colour.ink }]} numberOfLines={1}>
               {memberLabel}
               {item.role === 'owner' ? ' · Owner' : ''}
               {item.archived_at ? ' · Archived' : ''}
             </Text>
           </View>
-          <View style={styles.roomAmountCol}>
-            <Money
-              paise={item.my_net_paise}
-              tone={meta.tone}
-              direction={meta.direction}
-              size="bodyStrong"
-            />
-            <Text
-              style={[
-                styles.roomBalanceWords,
-                meta.tone === 'positive' && { color: c.positive },
-                meta.tone === 'negative' && { color: c.negative },
-              ]}
-            >
-              {meta.words}
-            </Text>
+          <View>
+            <Text style={[styles.roomWords, { color: colour.ink }]}>{meta.words}</Text>
+            {amount ? (
+              <Text style={[styles.roomAmount, { color: colour.ink }]} numberOfLines={1} adjustsFontSizeToFit>
+                {amount}
+              </Text>
+            ) : null}
           </View>
-        </View>
-      </Pressable>
+        </Pressable>
       </Animated.View>
     );
   }
 
-  const headerRight = (
-    <IconButton
-      icon={
-        <Crown
-          size={24}
-          strokeWidth={2}
-          color={plan?.is_pro ? c.primary : c.textMuted}
-        />
-      }
-      label={plan?.is_pro ? 'Hisaab Pro active' : 'Hisaab Pro'}
-      onPress={() => router.push('/pro')}
-    />
+  const header = (
+    <View style={styles.header}>
+      <Text style={styles.headerTitle} accessibilityRole="header">
+        Rooms
+      </Text>
+      <IconButton
+        icon={
+          <Crown size={24} strokeWidth={2} color={plan?.is_pro ? c.warning : c.textMuted} />
+        }
+        label={plan?.is_pro ? 'Hisaab Pro active' : 'Hisaab Pro'}
+        onPress={() => router.push('/pro')}
+      />
+      <Button label="Join" variant="secondary" accessibilityLabel="Join with code" onPress={() => router.push('/join')} style={styles.headerBtn} />
+      <Button label="New" accessibilityLabel="New room" onPress={handleCreatePress} style={styles.headerBtn} />
+    </View>
   );
 
   if (!ready || (isLoading && !rooms)) {
     return (
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
-        <ScreenHeader title="Rooms" showBack={false} right={headerRight} />
-        <View style={styles.bodyWrap}>
-          <View style={styles.innerWrap}>
-            <View style={styles.skeletonList}>
-              <Card tone="structure" style={styles.skeletonHero}>
-                <Skeleton width="45%" height={14} />
-                <Skeleton width="60%" height={32} />
-                <Skeleton width="55%" height={14} />
-              </Card>
-              {[1, 2, 3].map((k) => (
-                <View key={k} style={styles.skeletonCard}>
-                  <View style={styles.skeletonRow}>
-                    <Skeleton width={44} height={44} borderRadius={22} />
-                    <View style={styles.roomMainCol}>
-                      <Skeleton width="72%" height={18} />
-                      <Skeleton width="40%" height={14} />
-                    </View>
-                  </View>
-                  <Skeleton width="100%" height={18} />
-                </View>
-              ))}
-            </View>
-          </View>
+        {header}
+        <View style={styles.skeletonList}>
+          <Skeleton width="55%" height={48} />
+          {[1, 2, 3].map((k) => (
+            <Skeleton key={k} width="100%" height={136} borderRadius={22} />
+          ))}
         </View>
       </SafeAreaView>
     );
@@ -227,7 +208,7 @@ export default function RoomsScreen() {
       {showPushPrompt ? (
         <Card style={styles.pushBanner}>
           <View style={styles.pushRow}>
-            <Bell size={24} strokeWidth={2} color={c.primary} />
+            <Bell size={24} strokeWidth={2} color={c.text} />
             <View style={styles.pushTextCol}>
               <Text style={styles.pushTitle}>Turn on notifications</Text>
               <Text style={styles.pushBody}>
@@ -252,61 +233,18 @@ export default function RoomsScreen() {
       ) : null}
 
       {activeRooms.length > 0 ? (
-        <Card tone="structure" style={styles.heroCard}>
-          <Text style={styles.heroEyebrow}>Overall across active rooms</Text>
+        <View style={styles.hero}>
           <Text
             style={[
               styles.heroWords,
-              {
-                color:
-                  heroMeta.tone === 'positive'
-                    ? c.positive
-                    : heroMeta.tone === 'negative'
-                    ? c.negative
-                    : c.textMuted,
-              },
+              heroMeta.direction === 'getBack' && { color: c.positive },
+              heroMeta.direction === 'owe' && { color: c.negative },
             ]}
           >
-            {heroMeta.words}
+            {heroMeta.words} across active rooms
           </Text>
-          <Money
-            paise={totalNet}
-            tone={heroMeta.tone}
-            direction={heroMeta.direction}
-            size="display"
-          />
-
-          {plan ? (
-            <View style={styles.heroFooter}>
-              {plan.is_pro ? (
-                <View style={styles.heroProBadge}>
-                  <Crown size={16} strokeWidth={2} color={c.primary} />
-                  <Text style={styles.heroQuotaText}>
-                    Hisaab Pro · Unlimited rooms
-                  </Text>
-                </View>
-              ) : (
-                <>
-                  <Text style={styles.heroQuotaText}>
-                    {plan.active_rooms} of {plan.room_limit ?? 3} free active rooms
-                  </Text>
-                  <Pressable
-                    onPress={() => router.push('/pro')}
-                    accessibilityRole="button"
-                    accessibilityLabel="Upgrade to Hisaab Pro"
-                    style={({ pressed }) => [
-                      styles.heroUpgradeBtn,
-                      pressed && { backgroundColor: c.surfaceAlt },
-                      Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
-                    ]}
-                  >
-                    <Text style={styles.heroUpgradeText}>Get Pro</Text>
-                  </Pressable>
-                </>
-              )}
-            </View>
-          ) : null}
-        </Card>
+          <HeroAmount paise={totalNet} />
+        </View>
       ) : null}
 
       {error ? (
@@ -320,13 +258,6 @@ export default function RoomsScreen() {
         </Card>
       ) : null}
 
-      {activeRooms.length > 0 ? (
-        <View style={styles.sectionRow}>
-          <Text style={styles.sectionTitle}>
-            Active rooms ({activeRooms.length})
-          </Text>
-        </View>
-      ) : null}
     </>
   );
 
@@ -349,7 +280,7 @@ export default function RoomsScreen() {
       />
     ) : null;
 
-  const listFooter =
+  const archivedList =
     archivedRooms.length > 0 ? (
       <View style={styles.archivedSection}>
         <Pressable
@@ -375,55 +306,100 @@ export default function RoomsScreen() {
       </View>
     ) : null;
 
+  const planQuota =
+    plan && activeRooms.length > 0 ? (
+      <View style={styles.heroFooter}>
+        {plan.is_pro ? (
+          <View style={styles.heroProBadge}>
+            <Crown size={16} strokeWidth={2} color={c.warning} />
+            <Text style={styles.heroQuotaText}>
+              Hisaab Pro · Unlimited rooms
+            </Text>
+          </View>
+        ) : (
+          <>
+            <Text style={styles.heroQuotaText}>
+              {plan.active_rooms} of {plan.room_limit ?? 3} free active rooms
+            </Text>
+            <Pressable
+              onPress={() => router.push('/pro')}
+              accessibilityRole="button"
+              accessibilityLabel="Upgrade to Hisaab Pro"
+              style={({ pressed }) => [
+                styles.heroUpgradeBtn,
+                pressed && { backgroundColor: c.surfaceAlt },
+                Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+              ]}
+            >
+              <Text style={styles.heroUpgradeText}>Get Pro</Text>
+            </Pressable>
+          </>
+        )}
+      </View>
+    ) : null;
+
+  const listFooter = (
+    <>
+      {planQuota}
+      {archivedList}
+    </>
+  );
+
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
-      <ScreenHeader title="Rooms" showBack={false} right={headerRight} />
-
-      <View style={styles.bodyWrap}>
-        <View style={styles.innerWrap}>
-          <View style={styles.bannerWrap}>
-            <UpdateBanner />
-          </View>
-
-          <FlatList<MyRoom>
-            data={activeRooms}
-            keyExtractor={(item) => item.room_id}
-            renderItem={({ item }) => renderRoomCard(item)}
-            ListHeaderComponent={listHeader}
-            ListEmptyComponent={listEmpty ?? undefined}
-            ListFooterComponent={listFooter ?? undefined}
-            contentContainerStyle={styles.listContent}
-            refreshControl={
-              <RefreshControl
-                refreshing={isRefetching}
-                onRefresh={() => void refetch()}
-                tintColor={c.primary}
-              />
-            }
-          />
-        </View>
-
-        <View style={styles.ctaOuter}>
-          <View style={styles.ctaInner}>
-            <View style={styles.ctaBtn}>
-              <Button
-                label="Create room"
-                variant="primary"
-                onPress={handleCreatePress}
-                fullWidth
-              />
-            </View>
-            <View style={styles.ctaBtn}>
-              <Button
-                label="Join with code"
-                variant="secondary"
-                onPress={() => router.push('/join')}
-                fullWidth
-              />
-            </View>
-          </View>
-        </View>
+      {header}
+      <View style={styles.bannerWrap}>
+        <UpdateBanner />
       </View>
+
+      <FlatList<MyRoom>
+        data={activeRooms}
+        keyExtractor={(item) => item.room_id}
+        renderItem={({ item }) => renderRoomCard(item)}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty ?? undefined}
+        ListFooterComponent={listFooter ?? undefined}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: tabSpace + (topDebt ? 80 : 0) },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => void refetch()}
+            tintColor={c.primary}
+          />
+        }
+      />
+
+      {topDebt ? (
+        <View style={[styles.oweWrap, { bottom: tabSpace }]}>
+          <Pressable
+            onPress={() =>
+              router.push({ pathname: '/balances/[roomId]', params: { roomId: topDebt.room_id } })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={`You owe ${formatINR(-topDebt.my_net_paise)} in ${topDebt.name}. Pay`}
+            style={({ pressed }) => [
+              styles.oweBar,
+              pressed && { backgroundColor: c.surfaceAlt },
+              Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+            ]}
+          >
+            <View style={styles.oweTextCol}>
+              <Text style={styles.oweTitle} numberOfLines={1}>
+                You owe {formatINR(-topDebt.my_net_paise)}
+              </Text>
+              <Text style={styles.oweRoom} numberOfLines={1}>
+                in {topDebt.name}
+              </Text>
+            </View>
+            <View style={styles.owePill}>
+              <Text style={styles.owePillText}>Pay</Text>
+            </View>
+          </Pressable>
+        </View>
+      ) : null}
 
       <CreateRoomSheet
         open={showCreate}

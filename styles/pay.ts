@@ -1,5 +1,5 @@
-import { Platform, StyleSheet } from 'react-native';
-import { radius, shadows, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
+import { StyleSheet } from 'react-native';
+import { radius, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
 
 export function makePayStyles(c: ThemeColors) {
   return StyleSheet.create({
@@ -26,7 +26,6 @@ export function makePayStyles(c: ThemeColors) {
     amountCard: {
       alignItems: 'center',
       gap: spacing.sm,
-      paddingVertical: spacing.xl,
     },
     amountEyebrow: {
       ...typography.caption,
@@ -39,25 +38,65 @@ export function makePayStyles(c: ThemeColors) {
       marginTop: spacing.xs,
       marginBottom: -spacing.sm,
     },
-    amountEditRow: {
-      flexDirection: 'row',
+    padFooter: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      gap: spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+    },
+
+    // Full green screen after recording a payment
+    recordedSafe: {
+      flex: 1,
+      backgroundColor: c.positive,
+      padding: spacing.lg,
+    },
+    recordedBody: {
+      flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 4,
+      gap: spacing.md,
     },
-    rupeePrefix: {
-      ...typography.display,
-      color: c.textMuted,
+    recordedBadge: {
+      width: 96,
+      height: 96,
+      borderRadius: radius.full,
+      backgroundColor: c.onBright,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-    amountInput: {
-      ...typography.display,
+    recordedTitle: {
+      ...typography.hero,
+      color: c.onBright,
+    },
+    recordedAmount: {
+      ...typography.title,
       ...tabularNums,
+      color: c.onBright,
+    },
+    recordedNote: {
+      ...typography.body,
+      color: c.onBright,
+      textAlign: 'center',
+      maxWidth: 300,
+    },
+    recordedButton: {
+      width: '100%',
+      maxWidth: 420,
+      alignSelf: 'center',
+      minHeight: 52,
+      borderRadius: radius.full,
+      backgroundColor: c.onBright,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    recordedButtonText: {
+      ...typography.bodyStrong,
       color: c.text,
-      borderBottomWidth: 1,
-      borderBottomColor: c.primary,
-      paddingVertical: 2,
-      textAlign: 'left',
-      ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}),
     },
     amountLinksRow: {
       flexDirection: 'row',
@@ -121,7 +160,6 @@ export function makePayStyles(c: ThemeColors) {
       borderWidth: 1,
       borderColor: c.border,
       backgroundColor: c.surface,
-      ...shadows.card,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: spacing.md,

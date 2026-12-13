@@ -20,10 +20,10 @@ import {
   Wallet,
   Zap,
 } from 'lucide-react-native';
-import type { ComponentType } from 'react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ComponentType, type SetStateAction } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -35,6 +35,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProUpsellSheet } from '@/components/ProUpsellSheet';
 import {
+  AmountDisplay,
+  AmountPad,
   BottomSheet,
   Button,
   Card,
@@ -46,6 +48,7 @@ import {
   TextField,
 } from '@/components/ui';
 import { ApiError, apiFetch } from '@/lib/api';
+import { evaluateAmount } from '@/lib/calc';
 import { dbErrorText, proFeatureFromError, type ProFeature } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
 import { newRequestId } from '@/lib/ids';
@@ -361,6 +364,7 @@ function BillForm({
   );
 
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [padOpen, setPadOpen] = useState(() => !isEdit);
   const [payerSheetOpen, setPayerSheetOpen] = useState(false);
   const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const [dateSheetOpen, setDateSheetOpen] = useState(false);
@@ -372,6 +376,11 @@ function BillForm({
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [receiptPath, setReceiptPath] = useState<string | null>(null);
   const [upsellFeature, setUpsellFeature] = useState<ProFeature | null>(null);
+
+  const changeAmount = useCallback((next: SetStateAction<string>) => {
+    setAmountText(next);
+    setSubmitError(null);
+  }, []);
 
   async function pickAndScan(source: 'camera' | 'gallery') {
     setScanSourceOpen(false);
@@ -490,7 +499,7 @@ function BillForm({
       ? itemsComputed.ok
         ? itemsComputed.total
         : null
-      : parseRupeesToPaise(amountText);
+      : evaluateAmount(amountText);
   const amountValid =
     amountPaise !== null && amountPaise >= 1 && amountPaise <= MAX_BILL_PAISE;
   const trimmedTitle = title.trim();
@@ -742,7 +751,9 @@ function BillForm({
         ? toUpiAmount(itemsComputed.total).replace(/\.00$/, '')
         : '0'
       : amountText;
-  const inputWidth = Math.max(40, Math.min(260, (displayedAmount.length || 1) * 19 + 14));
+  const showPad = padOpen && splitType !== 'items';
+  const sheetOpen =
+    payerSheetOpen || categorySheetOpen || dateSheetOpen || splitSheetOpen || scanSourceOpen;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -761,37 +772,28 @@ function BillForm({
               contentContainerStyle={styles.scroll}
               keyboardShouldPersistTaps="handled"
             >
-              {/* 1. Large Amount first with ₹ right beside the number */}
-              <Card style={styles.amountCard}>
+              {/* 1. Large amount first, typed on the number pad below */}
+              <View style={styles.amountBlock}>
                 <Text style={styles.amountLabel}>Amount</Text>
-                <View style={styles.amountRow}>
-                  <Text style={styles.rupeePrefix}>₹</Text>
-                  {splitType === 'items' ? (
-                    <Text style={styles.amountStatic}>{displayedAmount}</Text>
-                  ) : (
-                    <TextInput
-                      style={[styles.amountInput, { width: inputWidth }]}
-                      value={amountText}
-                      onChangeText={(t) => {
-                        setAmountText(t);
-                        if (submitError) setSubmitError(null);
-                      }}
-                      placeholder="0"
-                      placeholderTextColor={c.textFaint}
-                      keyboardType="decimal-pad"
-                      inputMode="decimal"
-                      editable={!saving}
-                      accessibilityLabel="Bill amount in rupees"
-                    />
-                  )}
-                </View>
+                <AmountDisplay
+                  expression={displayedAmount}
+                  label="Bill amount"
+                  onPress={
+                    splitType === 'items'
+                      ? undefined
+                      : () => {
+                          Keyboard.dismiss();
+                          setPadOpen(true);
+                        }
+                  }
+                />
                 {splitType === 'items' ? (
                   <Text style={styles.amountHint}>Calculated from items split</Text>
                 ) : null}
                 {amountError ? (
                   <Text style={styles.errorText}>{amountError}</Text>
                 ) : null}
-              </Card>
+              </View>
 
               {/* 2. Title */}
               <Card>
@@ -806,6 +808,7 @@ function BillForm({
                     }
                   }}
                   placeholder="Dinner at Thalassa"
+                  onFocus={() => setPadOpen(false)}
                   maxLength={80}
                   editable={!saving}
                 />
@@ -1005,6 +1008,7 @@ function BillForm({
                   value={note}
                   onChangeText={setNote}
                   placeholder="Anything to remember"
+                  onFocus={() => setPadOpen(false)}
                   multiline
                   maxLength={500}
                 />
@@ -1019,6 +1023,7 @@ function BillForm({
                   {submitError}
                 </Text>
               ) : null}
+              {showPad ? <AmountPad onChange={changeAmount} disabled={saving || sheetOpen} /> : null}
               <Button
                 label={saveButtonLabel}
                 variant="primary"
@@ -1483,7 +1488,7 @@ export default function NewBillScreen() {
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.skeletonWrap}>
-              <Card style={styles.amountCard}>
+              <Card style={styles.amountBlock}>
                 <Skeleton width={60} height={14} />
                 <Skeleton width={140} height={36} />
               </Card>

@@ -5,7 +5,7 @@ import { Button, Skeleton } from '@/components/ui';
 import { dbErrorText } from '@/lib/errors';
 import { formatINR } from '@/lib/money';
 import { useCancelPayment, useConfirmPayment } from '@/lib/mutations';
-import { radius, shadows, spacing, tabularNums, typography, useTheme, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, tabularNums, typography, useTheme, type ThemeColors } from '@/styles/theme';
 import type { Payment } from '@/types/db';
 
 type Props = {
@@ -37,12 +37,9 @@ function makeStyles(c: ThemeColors) {
     card: {
       backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
       padding: spacing.md,
       gap: spacing.sm,
-      minWidth: 230,
-      ...shadows.card,
+      minWidth: 288,
     },
     topRow: {
       flexDirection: 'row',

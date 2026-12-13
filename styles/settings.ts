@@ -28,10 +28,9 @@ export function makeSettingsStyles(c: ThemeColors) {
       color: c.text,
     },
     sectionLabel: {
-      ...typography.caption,
-      color: c.textMuted,
+      ...typography.heading,
+      color: c.text,
       marginBottom: -spacing.sm,
-      paddingHorizontal: spacing.xs,
     },
     profileHeader: {
       flexDirection: 'row',
@@ -53,6 +52,7 @@ export function makeSettingsStyles(c: ThemeColors) {
     },
     rowsCard: {
       padding: 0,
+      gap: 0,
       overflow: 'hidden',
     },
     rowItem: {

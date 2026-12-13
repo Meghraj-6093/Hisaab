@@ -23,38 +23,13 @@ export function makeBillNewStyles(c: ThemeColors) {
       gap: spacing.lg,
       paddingBottom: spacing.xxxl,
     },
-    amountCard: {
+    amountBlock: {
       alignItems: 'center',
       gap: spacing.xs,
-      paddingVertical: spacing.xl,
     },
     amountLabel: {
       ...typography.caption,
       color: c.textMuted,
-    },
-    amountRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 4,
-    },
-    rupeePrefix: {
-      ...typography.display,
-      color: c.textMuted,
-    },
-    amountInput: {
-      ...typography.display,
-      ...tabularNums,
-      color: c.text,
-      paddingVertical: spacing.xs,
-      paddingHorizontal: 2,
-      textAlign: 'left',
-      ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}),
-    },
-    amountStatic: {
-      ...typography.display,
-      ...tabularNums,
-      color: c.text,
     },
     amountHint: {
       ...typography.caption,
@@ -62,6 +37,7 @@ export function makeBillNewStyles(c: ThemeColors) {
     },
     rowsCard: {
       padding: 0,
+      gap: 0,
       overflow: 'hidden',
     },
     compactRow: {
@@ -158,7 +134,7 @@ export function makeBillNewStyles(c: ThemeColors) {
       width: '100%',
       borderTopWidth: 1,
       borderTopColor: c.border,
-      backgroundColor: c.surface,
+      backgroundColor: c.bg,
     },
     footer: {
       width: '100%',
@@ -232,7 +208,7 @@ export function makeBillNewStyles(c: ThemeColors) {
       width: 24,
       height: 24,
       borderRadius: 6,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: c.border,
       alignItems: 'center',
       justifyContent: 'center',

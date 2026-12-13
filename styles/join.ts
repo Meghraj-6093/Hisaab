@@ -23,10 +23,7 @@ export function makeJoinStyles(c: ThemeColors) {
       gap: spacing.lg,
     },
     previewCard: {
-      backgroundColor: c.structure,
       borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
       padding: spacing.lg,
       flexDirection: 'row',
       alignItems: 'center',

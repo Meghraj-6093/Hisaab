@@ -1,6 +1,6 @@
 import { useAuth } from '@clerk/expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Banknote, ChevronDown, ChevronUp, ExternalLink, Users } from 'lucide-react-native';
+import { ArrowRight, Banknote, Clock, ExternalLink, Users } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
   Modal,
@@ -19,6 +19,7 @@ import {
   Button,
   Card,
   EmptyState,
+  HeroAmount,
   Money,
   ScreenHeader,
   Skeleton,
@@ -82,7 +83,7 @@ function netMeta(netPaise: number, isSelf: boolean): {
       direction: 'owe',
     };
   }
-  return { words: 'Settled', tone: 'muted', direction: 'settled' };
+  return { words: 'All settled', tone: 'muted', direction: 'settled' };
 }
 
 export default function BalancesScreen() {
@@ -113,7 +114,7 @@ export default function BalancesScreen() {
   const { data: pendingList } = usePending(roomId);
   const recordCash = useRecordCashReceived(roomId);
 
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [payPickerOpen, setPayPickerOpen] = useState(false);
   const [cashPickerOpen, setCashPickerOpen] = useState(false);
   const [cashModal, setCashModal] = useState<CashModalState | null>(null);
@@ -304,6 +305,30 @@ export default function BalancesScreen() {
     }
   }
 
+  // Everything the person sheet shows about whoever was tapped.
+  const selected = (balances ?? []).find((b) => b.user_id === selectedId);
+  const selectedIsMe = selected?.user_id === userId;
+  const selectedName = selected ? nameMap.get(selected.user_id) ?? 'Former member' : '';
+  const selectedMeta = selected ? netMeta(selected.net_paise, selectedIsMe) : null;
+  const pendingToThem = selected ? pendingOutTo.get(selected.user_id) ?? 0 : 0;
+  const pendingFromThem = selected ? pendingInFrom.get(selected.user_id) ?? 0 : 0;
+  const transferToPay = plan.find((t) => t.from === userId && t.to === selected?.user_id);
+  const transferToReceive = plan.find((t) => t.from === selected?.user_id && t.to === userId);
+  const canPayPerson = Boolean(
+    selected &&
+      !isArchived &&
+      !selectedIsMe &&
+      (transferToPay ||
+        (myNet <= -SETTLED_THRESHOLD_PAISE && selected.net_paise >= SETTLED_THRESHOLD_PAISE))
+  );
+  const canRecordCash = Boolean(
+    selected &&
+      !isArchived &&
+      !selectedIsMe &&
+      selected.net_paise <= -SETTLED_THRESHOLD_PAISE &&
+      myNet >= SETTLED_THRESHOLD_PAISE
+  );
+
   // Blank until the room loads, so the title doesn't swap from a placeholder.
   const headerTitle = room ? room.name : '';
 
@@ -314,16 +339,10 @@ export default function BalancesScreen() {
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.skeletonWrap}>
-              <Card tone="structure">
-                <Skeleton width="45%" height={14} />
-                <Skeleton width="55%" height={32} />
-                <Skeleton width="100%" height={48} />
-              </Card>
-              <Card>
-                <Skeleton width="35%" height={20} />
-                <Skeleton width="100%" height={56} />
-                <Skeleton width="100%" height={56} />
-              </Card>
+              <Skeleton width="30%" height={14} />
+              <Skeleton width="60%" height={48} />
+              <Skeleton width="100%" height={50} borderRadius={25} />
+              <Skeleton width="100%" height={120} borderRadius={22} />
             </View>
           </View>
         </View>
@@ -377,28 +396,17 @@ export default function BalancesScreen() {
             }
           >
             {/* Your total on top, then Pay & Got cash actions */}
-            <Card tone="structure" style={styles.heroCard}>
+            <View style={styles.hero}>
               <Text
                 style={[
                   styles.heroWords,
-                  {
-                    color:
-                      heroMeta.tone === 'positive'
-                        ? c.positive
-                        : heroMeta.tone === 'negative'
-                        ? c.negative
-                        : c.textMuted,
-                  },
+                  heroMeta.tone === 'positive' && { color: c.positive },
+                  heroMeta.tone === 'negative' && { color: c.negative },
                 ]}
               >
                 {heroMeta.words}
               </Text>
-              <Money
-                paise={myNet}
-                tone={heroMeta.tone}
-                direction={heroMeta.direction}
-                size="display"
-              />
+              <HeroAmount paise={myNet} />
 
               {showPayAction || showCashAction ? (
                 <View style={styles.heroActions}>
@@ -428,10 +436,10 @@ export default function BalancesScreen() {
                   ) : null}
                 </View>
               ) : null}
-            </Card>
+            </View>
 
             {waitingForYou.length > 0 ? (
-              <Card>
+              <View style={styles.section}>
                 <Text style={styles.sectionHeading}>Waiting for you</Text>
                 {waitingForYou.map((p) => (
                   <PaymentCard
@@ -443,11 +451,11 @@ export default function BalancesScreen() {
                     fullWidth
                   />
                 ))}
-              </Card>
+              </View>
             ) : null}
 
             {waitingForOthers.length > 0 ? (
-              <Card>
+              <View style={styles.section}>
                 <Text style={styles.sectionHeading}>Waiting for others</Text>
                 {waitingForOthers.map((p) => (
                   <PaymentCard
@@ -459,10 +467,9 @@ export default function BalancesScreen() {
                     fullWidth
                   />
                 ))}
-              </Card>
+              </View>
             ) : null}
 
-            {/* Merged Settle up + Everyone list (each person listed once) */}
             {sortedBalances.length === 0 ? (
               <EmptyState
                 icon={<Users size={28} strokeWidth={2} color={c.textMuted} />}
@@ -476,176 +483,162 @@ export default function BalancesScreen() {
                 }
               />
             ) : (
-              <Card>
-                <Text style={styles.sectionHeading}>People in this room</Text>
-                <Text style={styles.helper}>
-                  Tap anyone for paid and share totals.
-                </Text>
-
-                <View style={styles.peopleList}>
-                  {sortedBalances.map((b, idx) => {
+              <View style={styles.section}>
+                <Text style={styles.sectionHeading}>People</Text>
+                <View style={styles.grid}>
+                  {sortedBalances.map((b) => {
                     const isMe = b.user_id === userId;
-                    const baseName = nameMap.get(b.user_id) ?? 'Former member';
-                    const displayName = isMe ? `${baseName} (You)` : baseName;
+                    const name = nameMap.get(b.user_id) ?? 'Former member';
                     const meta = netMeta(b.net_paise, isMe);
-                    const expanded = expandedId === b.user_id;
-                    const isLast = idx === sortedBalances.length - 1;
-
-                    const relatedTransfers = plan.filter(
-                      (t) => t.from === b.user_id || t.to === b.user_id
-                    );
-                    const transferHint =
-                      relatedTransfers.length === 0
-                        ? null
-                        : relatedTransfers
-                            .map((t) => {
-                              const fromLabel =
-                                t.from === userId
-                                  ? 'You'
-                                  : nameMap.get(t.from) ?? 'Former member';
-                              const toLabel =
-                                t.to === userId
-                                  ? 'you'
-                                  : nameMap.get(t.to) ?? 'Former member';
-                              return `${fromLabel} ${
-                                t.from === userId ? 'pay' : 'pays'
-                              } ${toLabel} ${formatINR(t.amountPaise)}`;
-                            })
-                            .join(' · ');
-
-                    const pendingToThem = (pendingList ?? [])
-                      .filter((p) => p.from_user === userId && p.to_user === b.user_id)
-                      .reduce((sum, p) => sum + p.amount_paise, 0);
-                    const pendingFromThem = (pendingList ?? [])
-                      .filter((p) => p.from_user === b.user_id && p.to_user === userId)
-                      .reduce((sum, p) => sum + p.amount_paise, 0);
-
-                    const transferToPay = !isArchived
-                      ? plan.find((t) => t.from === userId && t.to === b.user_id)
-                      : undefined;
-                    const transferToReceive = !isArchived
-                      ? plan.find((t) => t.from === b.user_id && t.to === userId)
-                      : undefined;
-                    const canPayPerson =
-                      !isArchived &&
-                      !isMe &&
-                      (Boolean(transferToPay) ||
-                        (myNet <= -SETTLED_THRESHOLD_PAISE &&
-                          b.net_paise >= SETTLED_THRESHOLD_PAISE));
-                    const canRecordCash =
-                      !isArchived &&
-                      !isMe &&
-                      b.net_paise <= -SETTLED_THRESHOLD_PAISE &&
-                      myNet >= SETTLED_THRESHOLD_PAISE;
+                    const waiting =
+                      (pendingOutTo.get(b.user_id) ?? 0) + (pendingInFrom.get(b.user_id) ?? 0) > 0;
+                    const amount =
+                      meta.direction === 'settled' ? '' : formatINR(Math.abs(b.net_paise));
 
                     return (
-                      <View
+                      <Pressable
                         key={b.user_id}
-                        style={[styles.personRow, isLast && styles.personRowLast]}
+                        onPress={() => setSelectedId(b.user_id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${isMe ? 'You' : name}, ${meta.words} ${amount}${
+                          waiting ? ', waiting for confirmation' : ''
+                        }. Tap for details`}
+                        style={({ pressed }) => [
+                          styles.person,
+                          pressed && styles.personPressed,
+                          Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+                        ]}
                       >
-                        <Pressable
-                          onPress={() => setExpandedId(expanded ? null : b.user_id)}
-                          accessibilityRole="button"
-                          accessibilityLabel={`${displayName}, ${meta.words} ${formatINR(
-                            Math.abs(b.net_paise)
-                          )}. Tap for details`}
-                          style={Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : undefined}
-                        >
-                          <View style={styles.personTop}>
-                            <Avatar userId={b.user_id} name={baseName} size={36} />
-                            <View style={styles.personNameCol}>
-                              <Text style={styles.personName}>{displayName}</Text>
-                              <Text
-                                style={[
-                                  styles.personNetWords,
-                                  meta.tone === 'positive' && { color: c.positive },
-                                  meta.tone === 'negative' && { color: c.negative },
-                                ]}
-                              >
-                                {meta.words}
-                              </Text>
-                              {transferHint ? (
-                                <Text style={styles.personSubNote}>{transferHint}</Text>
-                              ) : null}
-                              {pendingToThem > 0 ? (
-                                <Text style={styles.personPendingNote}>
-                                  {formatINR(pendingToThem)} waiting for confirmation
-                                </Text>
-                              ) : null}
-                              {pendingFromThem > 0 ? (
-                                <Text style={styles.personPendingNote}>
-                                  {formatINR(pendingFromThem)} waiting for you
-                                </Text>
-                              ) : null}
+                        <View>
+                          <Avatar userId={b.user_id} name={name} size={56} />
+                          {waiting ? (
+                            <View style={styles.waitingDot}>
+                              <Clock size={12} strokeWidth={3} color={c.onBright} />
                             </View>
-                            <Money
-                              paise={b.net_paise}
-                              tone={meta.tone}
-                              direction={meta.direction}
-                              size="label"
-                            />
-                            {expanded ? (
-                              <ChevronUp size={20} strokeWidth={2} color={c.textMuted} />
-                            ) : (
-                              <ChevronDown size={20} strokeWidth={2} color={c.textMuted} />
-                            )}
-                          </View>
-                        </Pressable>
-
-                        {expanded ? (
-                          <View style={styles.expandedDrawer}>
-                            <Text style={styles.breakdownText}>
-                              Paid {formatINR(b.paid_paise)} · Share {formatINR(b.share_paise)}
-                              {b.sent_paise > 0
-                                ? ` · Sent ${formatINR(b.sent_paise)}`
-                                : ''}
-                              {b.received_paise > 0
-                                ? ` · Received ${formatINR(b.received_paise)}`
-                                : ''}
-                            </Text>
-
-                            {canPayPerson || canRecordCash ? (
-                              <View style={styles.drawerActions}>
-                                {canPayPerson ? (
-                                  <Button
-                                    label="Pay"
-                                    variant="primary"
-                                    onPress={() =>
-                                      openPayScreen(
-                                        b.user_id,
-                                        transferToPay?.amountPaise ??
-                                          Math.min(-myNet, b.net_paise)
-                                      )
-                                    }
-                                  />
-                                ) : null}
-                                {canRecordCash ? (
-                                  <Button
-                                    label="Got cash"
-                                    variant="secondary"
-                                    onPress={() =>
-                                      openCashDialog(
-                                        b.user_id,
-                                        transferToReceive?.amountPaise ??
-                                          Math.min(-b.net_paise, myNet),
-                                        !transferToReceive
-                                      )
-                                    }
-                                  />
-                                ) : null}
-                              </View>
-                            ) : null}
-                          </View>
-                        ) : null}
-                      </View>
+                          ) : null}
+                        </View>
+                        <Text style={styles.personName} numberOfLines={1}>
+                          {isMe ? 'You' : name}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.personNet,
+                            meta.tone === 'positive' && { color: c.positive },
+                            meta.tone === 'negative' && { color: c.negative },
+                          ]}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                        >
+                          {amount || 'Settled'}
+                        </Text>
+                        <Text style={styles.personWords} numberOfLines={1}>
+                          {amount ? meta.words : ' '}
+                        </Text>
+                      </Pressable>
                     );
                   })}
                 </View>
-              </Card>
+              </View>
             )}
+
+            {plan.length > 0 ? (
+              <View style={styles.planSheet}>
+                <Text style={styles.planHeading}>Who pays whom</Text>
+                {plan.map((t, index) => {
+                  const from = t.from === userId ? 'You' : nameMap.get(t.from) ?? 'Former member';
+                  const to = t.to === userId ? 'you' : nameMap.get(t.to) ?? 'Former member';
+                  return (
+                    <View
+                      key={`${t.from}-${t.to}`}
+                      style={[styles.planRow, index < plan.length - 1 && styles.planRowDivider]}
+                      accessible
+                      accessibilityLabel={`${from} ${t.from === userId ? 'pay' : 'pays'} ${to} ${formatINR(t.amountPaise)}`}
+                    >
+                      <Avatar userId={t.from} name={nameMap.get(t.from) ?? 'Former member'} size={36} />
+                      <ArrowRight size={16} strokeWidth={2} color={c.onSheetMuted} />
+                      <Avatar userId={t.to} name={nameMap.get(t.to) ?? 'Former member'} size={36} />
+                      <Text style={styles.planText} numberOfLines={2}>
+                        {from} {t.from === userId ? 'pay' : 'pays'} {to}
+                      </Text>
+                      <Text style={styles.planAmount}>{formatINR(t.amountPaise)}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
           </ScrollView>
         </View>
       </View>
+
+      {/* One person's totals and actions */}
+      <BottomSheet
+        open={Boolean(selected)}
+        onClose={() => setSelectedId(null)}
+        title={selectedIsMe ? `${selectedName} (You)` : selectedName}
+        scrollable
+      >
+        {selected && selectedMeta ? (
+          <View style={styles.detail}>
+            <View style={styles.detailTop}>
+              <Avatar userId={selected.user_id} name={selectedName} size={56} />
+              <View style={styles.detailCol}>
+                <Text style={styles.personWords}>{selectedMeta.words}</Text>
+                <Money
+                  paise={selected.net_paise}
+                  tone={selectedMeta.tone}
+                  direction={selectedMeta.direction}
+                  size="title"
+                />
+              </View>
+            </View>
+
+            <Text style={styles.breakdownText}>
+              Paid {formatINR(selected.paid_paise)} · Share {formatINR(selected.share_paise)}
+              {selected.sent_paise > 0 ? ` · Sent ${formatINR(selected.sent_paise)}` : ''}
+              {selected.received_paise > 0 ? ` · Received ${formatINR(selected.received_paise)}` : ''}
+            </Text>
+
+            {pendingToThem > 0 ? (
+              <Text style={styles.pendingNote}>
+                {formatINR(pendingToThem)} waiting for confirmation
+              </Text>
+            ) : null}
+            {pendingFromThem > 0 ? (
+              <Text style={styles.pendingNote}>{formatINR(pendingFromThem)} waiting for you</Text>
+            ) : null}
+
+            {canPayPerson ? (
+              <Button
+                label="Pay"
+                variant="primary"
+                onPress={() => {
+                  setSelectedId(null);
+                  openPayScreen(
+                    selected.user_id,
+                    transferToPay?.amountPaise ?? Math.min(-myNet, selected.net_paise)
+                  );
+                }}
+                fullWidth
+              />
+            ) : null}
+            {canRecordCash ? (
+              <Button
+                label="Got cash"
+                variant="secondary"
+                onPress={() => {
+                  setSelectedId(null);
+                  openCashDialog(
+                    selected.user_id,
+                    transferToReceive?.amountPaise ?? Math.min(-selected.net_paise, myNet),
+                    !transferToReceive
+                  );
+                }}
+                fullWidth
+              />
+            ) : null}
+          </View>
+        ) : null}
+      </BottomSheet>
 
       {/* Choose who to pay when multiple transfers */}
       <BottomSheet

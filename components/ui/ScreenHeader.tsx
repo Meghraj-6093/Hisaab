@@ -45,7 +45,7 @@ export function ScreenHeader({
     <View
       style={[
         styles.header,
-        { backgroundColor: c.structure, borderBottomColor: c.border },
+        { backgroundColor: c.structure },
       ]}
     >
       <View style={[styles.inner, !leading && styles.innerNoLeading]}>
@@ -58,7 +58,7 @@ export function ScreenHeader({
             accessibilityRole="button"
             accessibilityLabel={title}
           >
-            <Text style={[typography.heading, { color: c.text }]} numberOfLines={1}>
+            <Text style={[typography.title, { color: c.text }]} numberOfLines={1}>
               {title}
             </Text>
             {subtitle ? (
@@ -88,7 +88,6 @@ export function ScreenHeader({
 
 const styles = StyleSheet.create({
   header: {
-    borderBottomWidth: 1,
     width: '100%',
   },
   inner: {
@@ -97,7 +96,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 56,
+    minHeight: 64,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     gap: spacing.xs,

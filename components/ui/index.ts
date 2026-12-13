@@ -1,9 +1,11 @@
+export { AmountDisplay, AmountPad } from './AmountPad';
 export { Avatar } from './Avatar';
 export { BottomSheet } from './BottomSheet';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
 export { Chip } from './Chip';
 export { EmptyState } from './EmptyState';
+export { HeroAmount } from './HeroAmount';
 export { IconButton } from './IconButton';
 export { ListRow } from './ListRow';
 export { Money } from './Money';

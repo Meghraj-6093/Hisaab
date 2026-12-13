@@ -6,6 +6,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Rect, Text as SvgText } from 'react-native-svg';
 import { ProUpsellSheet } from '@/components/ProUpsellSheet';
+import { useTabBarSpace } from '@/components/TabBar';
 import {
   Button,
   Card,
@@ -88,6 +89,7 @@ function monthLabel(isoMonth: string): string {
 
 export default function SpendingScreen() {
   const c = useTheme();
+  const tabSpace = useTabBarSpace();
   const styles = useMemo(() => makeSpendingStyles(c), [c]);
 
   const { ready } = useGuard();
@@ -223,7 +225,7 @@ export default function SpendingScreen() {
 
       <View style={styles.bodyWrap}>
         <View style={styles.wrapper}>
-          <ScrollView contentContainerStyle={styles.scroll}>
+          <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: tabSpace }]}>
             {!isPro ? (
               <EmptyState
                 icon={<Crown size={28} strokeWidth={2} color={c.primary} />}

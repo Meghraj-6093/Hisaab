@@ -255,20 +255,22 @@ export default function ProScreen() {
                     ) : null}
                   </Card>
                 ) : (
-                  <Card tone="structure">
-                    <View style={styles.badgeRow}>
-                      <Crown size={18} strokeWidth={2} color={c.primary} />
-                      <Text style={styles.badgeText}>Hisaab Pro</Text>
+                  <View style={styles.offer}>
+                    <View style={styles.offerHero}>
+                      <View style={styles.badgeRow}>
+                        <Crown size={18} strokeWidth={2} color={c.roomPalette[0].ink} />
+                        <Text style={styles.offerText}>Hisaab Pro</Text>
+                      </View>
+                      <Text style={styles.offerTitle}>Unlock everything in Hisaab</Text>
+                      <View style={styles.priceRow}>
+                        <Text style={styles.offerPrice}>₹10</Text>
+                        <Text style={styles.offerText}>/ month</Text>
+                      </View>
+                      <Text style={styles.offerText}>
+                        Cancel any time. Using {plan?.active_rooms ?? 0} of{' '}
+                        {plan?.room_limit ?? 3} free active rooms.
+                      </Text>
                     </View>
-                    <Text style={styles.title}>Unlock everything in Hisaab</Text>
-                    <View style={styles.priceRow}>
-                      <Text style={styles.price}>₹10</Text>
-                      <Text style={styles.pricePeriod}>/ month</Text>
-                    </View>
-                    <Text style={styles.subtitle}>
-                      Cancel any time. Using {plan?.active_rooms ?? 0} of{' '}
-                      {plan?.room_limit ?? 3} free active rooms.
-                    </Text>
 
                     {polling ? (
                       <View style={styles.noticeBox}>
@@ -295,7 +297,7 @@ export default function ProScreen() {
                       onPress={() => void handleGetPro()}
                       fullWidth
                     />
-                  </Card>
+                  </View>
                 )}
 
                 <Card style={styles.rowsCard}>

@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProUpsellSheet } from '@/components/ProUpsellSheet';
+import { useTabBarSpace } from '@/components/TabBar';
 import {
   Avatar,
   Button,
@@ -41,8 +42,9 @@ import { useSupabase } from '@/lib/supabase';
 import { makeSettingsStyles } from '@/styles/settings';
 import { useTheme } from '@/styles/theme';
 
-export default function SettingsScreen() {
+export default function SettingsScreen({ title = 'Settings' }: { title?: string }) {
   const c = useTheme();
+  const tabSpace = useTabBarSpace();
   const styles = useMemo(() => makeSettingsStyles(c), [c]);
 
   const { ready } = useGuard();
@@ -198,7 +200,7 @@ export default function SettingsScreen() {
   if (!ready || profileLoading) {
     return (
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
-        <ScreenHeader title="Settings" showBack={false} />
+        <ScreenHeader title={title} showBack={false} />
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.skeletonWrap}>
@@ -223,7 +225,7 @@ export default function SettingsScreen() {
   if (profileError) {
     return (
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
-        <ScreenHeader title="Settings" showBack={false} />
+        <ScreenHeader title={title} showBack={false} />
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.centerBox}>
@@ -247,11 +249,11 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
-      <ScreenHeader title="Settings" showBack={false} />
+      <ScreenHeader title={title} showBack={false} />
 
       <View style={styles.bodyWrap}>
         <View style={styles.wrapper}>
-          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: tabSpace }]} keyboardShouldPersistTaps="handled">
             {/* Profile card */}
             <Text style={styles.sectionLabel}>Profile</Text>
             <Card>

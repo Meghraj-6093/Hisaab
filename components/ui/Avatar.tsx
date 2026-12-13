@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { radius, typography, useTheme } from '@/styles/theme';
+import { pickById, radius, typography, useTheme } from '@/styles/theme';
 
 type Props = {
   userId?: string;
@@ -16,14 +16,6 @@ function initialsFor(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-function hashIndex(id: string, len: number): number {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) {
-    h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  }
-  return h % len;
-}
-
 export function Avatar({ userId, name, size = 36, emoji }: Props) {
   const c = useTheme();
   const isDeleted = name.trim().toLowerCase() === 'deleted user';
@@ -31,7 +23,7 @@ export function Avatar({ userId, name, size = 36, emoji }: Props) {
     ? c.surfaceAlt
     : emoji
     ? c.structure
-    : c.avatarPalette[hashIndex(userId ?? name, c.avatarPalette.length)];
+    : pickById(userId ?? name, c.avatarPalette);
 
   const fontStyle =
     size >= 44 ? typography.heading : size >= 36 ? typography.label : typography.micro;
@@ -53,7 +45,7 @@ export function Avatar({ userId, name, size = 36, emoji }: Props) {
       <Text
         style={[
           emoji ? { fontSize: Math.round(size * 0.5) } : fontStyle,
-          { color: isDeleted ? c.textMuted : c.text },
+          { color: isDeleted ? c.textMuted : emoji ? c.text : c.onBright },
         ]}
       >
         {emoji ?? initialsFor(name)}

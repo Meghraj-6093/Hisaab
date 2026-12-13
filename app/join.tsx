@@ -4,14 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProUpsellSheet } from '@/components/ProUpsellSheet';
-import { Avatar, Button, Card, ScreenHeader, Skeleton, TextField } from '@/components/ui';
+import { Button, Card, ScreenHeader, Skeleton, TextField } from '@/components/ui';
 import { dbErrorText, proFeatureFromError, type ProFeature } from '@/lib/errors';
 import { setPendingJoinCode, useGuard } from '@/lib/guard';
 import { extractInviteCode, INVITE_CODE_RE } from '@/lib/ids';
 import { useJoinRoom } from '@/lib/mutations';
 import { useRoomPreview } from '@/lib/queries';
 import { makeJoinStyles } from '@/styles/join';
-import { useTheme } from '@/styles/theme';
+import { pickById, useTheme } from '@/styles/theme';
 
 export default function JoinScreen() {
   const c = useTheme();
@@ -137,11 +137,14 @@ export default function JoinScreen() {
                 ) : null}
 
                 {validCode && preview ? (
-                  <View style={styles.previewCard}>
-                    <Avatar name={preview.name} size={44} />
+                  <View
+                    style={[styles.previewCard, { backgroundColor: pickById(preview.name, c.roomPalette).bg }]}
+                  >
                     <View style={styles.previewMeta}>
-                      <Text style={styles.previewName}>{preview.name}</Text>
-                      <Text style={styles.previewCount}>
+                      <Text style={[styles.previewName, { color: pickById(preview.name, c.roomPalette).ink }]}>
+                        {preview.name}
+                      </Text>
+                      <Text style={[styles.previewCount, { color: pickById(preview.name, c.roomPalette).ink }]}>
                         {preview.member_count}{' '}
                         {preview.member_count === 1 ? 'person' : 'people'}
                       </Text>

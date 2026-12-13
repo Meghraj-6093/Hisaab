@@ -12,13 +12,15 @@ import { tokenCache } from '@clerk/expo/token-cache';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
-import { Stack, useRouter } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setPendingJoinCode } from '@/lib/guard';
 import { canUsePush } from '@/lib/push';
+import { colors } from '@/styles/theme';
 
 if (Platform.OS !== 'web') {
   void SplashScreen.preventAutoHideAsync();
@@ -32,6 +34,19 @@ if (Platform.OS !== 'web') {
     }),
   });
 }
+
+// Keeps headers and screen transitions dark, so nothing flashes white.
+const navigationTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: colors.dark.bg,
+    card: colors.dark.bg,
+    text: colors.dark.text,
+    border: colors.dark.border,
+    primary: colors.dark.primary,
+  },
+};
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -122,7 +137,10 @@ export default function RootLayout() {
           <SafeAreaProvider>
             <DeepLinkWatcher />
             <NotificationTapWatcher />
-            <Stack screenOptions={{ headerShown: false }} />
+            <ThemeProvider value={navigationTheme}>
+              <StatusBar style="light" />
+              <Stack screenOptions={{ headerShown: false }} />
+            </ThemeProvider>
           </SafeAreaProvider>
         </QueryClientProvider>
       </ClerkLoaded>

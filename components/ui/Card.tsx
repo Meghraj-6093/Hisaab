@@ -14,11 +14,11 @@ export function Card({ children, tone = 'surface', style }: Props) {
     <View
       style={[
         styles.card,
-        shadows.card,
         {
-          backgroundColor: tone === 'structure' ? c.structure : c.surface,
+          backgroundColor: tone === 'structure' ? c.highlight : c.surface,
           borderColor: c.border,
         },
+        tone === 'structure' && shadows.card,
         style,
       ]}
     >

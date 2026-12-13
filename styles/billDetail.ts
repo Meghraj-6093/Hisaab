@@ -35,31 +35,31 @@ export function makeBillDetailStyles(c: ThemeColors) {
       color: c.danger,
       textAlign: 'center',
     },
-    heroTop: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
+    hero: {
+      borderRadius: radius.card,
+      padding: spacing.lg,
+      gap: spacing.xs,
     },
     catBadge: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.xs,
-      backgroundColor: c.structure,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 4,
-      borderRadius: radius.full,
     },
     catText: {
       ...typography.caption,
-      color: c.textMuted,
+      color: c.onBright,
     },
     title: {
       ...typography.title,
-      color: c.text,
+      color: c.onBright,
+      marginTop: spacing.sm,
     },
-    metaList: {
-      marginTop: spacing.xs,
+    amount: {
+      ...typography.hero,
+      ...tabularNums,
+      color: c.onBright,
     },
+    metaList: {},
     metaRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',

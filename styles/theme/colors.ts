@@ -1,100 +1,85 @@
 // Colour tokens. Every screen reads colours from here through useTheme();
 // no screen or component writes a hex value directly.
 //
-// Split: 60% background, 30% surfaces, 10% accent. Money colours are reserved
-// for "you get back" (positive) and "you owe" (negative).
+// Dark only: near-black screens and white actions. The colour comes from rooms,
+// people and money. History sits on a white sheet.
+// Green and red are reserved for "you get back" and "you owe".
 
 export const colors = {
-  light: {
-    bg: '#F2F2F7',
-    structure: '#E5E5EA',
-    surface: '#FFFFFF',
-    surfaceAlt: '#F2F2F7',
-    border: '#D1D1D6',
-    primary: '#5856D6',
-    primaryPressed: '#4A48C0',
-    onPrimary: '#FFFFFF',
-    text: '#000000',
-    textMuted: '#6C6C70',
-    textFaint: '#8E8E93',
-    positive: '#248A3D',
-    negative: '#D70015',
-    warning: '#B25000',
-    danger: '#D70015',
-    dangerPressed: '#B0000F',
-    onDanger: '#FFFFFF',
-    info: '#0A84FF',
-    bubbleMine: '#E4E3FB',
-    bubbleOther: '#FFFFFF',
-    overlay: 'rgba(0,0,0,0.4)',
-    qrBg: '#FFFFFF',
-    categories: {
-      food: '#C2410C',
-      travel: '#0A84FF',
-      stay: '#6D28D9',
-      rent: '#5856D6',
-      utilities: '#B25000',
-      groceries: '#248A3D',
-      shopping: '#BE185D',
-      fun: '#7C3AED',
-      other: '#6C6C70',
-    },
-    avatarPalette: [
-      '#E5E5EA',
-      '#E4E3FB',
-      '#DCF3E3',
-      '#FCE8DF',
-      '#F3E8FF',
-      '#E0F2FE',
-      '#FEF3C7',
-      '#FCE7F3',
-    ],
-  },
   dark: {
-    bg: '#000000',
-    structure: '#2C2C2E',
-    surface: '#1C1C1E',
-    surfaceAlt: '#2C2C2E',
-    border: '#38383A',
-    primary: '#7D7AFF',
-    primaryPressed: '#6A67F0',
-    onPrimary: '#000000',
+    bg: '#0D0D10',
+    structure: '#0D0D10',
+    highlight: '#23232B',
+    surface: '#19191E',
+    surfaceAlt: '#26262E',
+    border: '#2C2C35',
+    primary: '#FFFFFF',
+    primaryPressed: '#D9D9DF',
+    onPrimary: '#0D0D10',
     text: '#FFFFFF',
-    textMuted: '#98989D',
-    textFaint: '#8E8E93',
-    positive: '#30D158',
-    negative: '#FF453A',
-    warning: '#FFD60A',
-    danger: '#FF453A',
-    dangerPressed: '#FF6B63',
-    onDanger: '#000000',
-    info: '#64D2FF',
-    bubbleMine: '#2B2A55',
-    bubbleOther: '#1C1C1E',
-    overlay: 'rgba(0,0,0,0.6)',
+    textMuted: '#A4A4AE',
+    textFaint: '#8D8D97',
+    positive: '#3DF58A',
+    negative: '#FF7A70',
+    warning: '#FFB45C',
+    danger: '#FF7A70',
+    dangerPressed: '#E85C52',
+    onDanger: '#1F0402',
+    info: '#8FC9FF',
+    bubbleMine: '#3A2E66',
+    bubbleOther: '#1C1C22',
+    overlay: 'rgba(0,0,0,0.7)',
     qrBg: '#FFFFFF',
+    /** White sheet that holds history. */
+    sheet: '#FFFFFF',
+    sheetPressed: '#F1F1F4',
+    onSheet: '#111114',
+    onSheetMuted: '#63636D',
+    sheetLine: '#E8E8ED',
+    /** Text on any of the bright room or avatar colours. */
+    onBright: '#0D0D10',
     categories: {
-      food: '#FB923C',
-      travel: '#64D2FF',
-      stay: '#C4B5FD',
-      rent: '#7D7AFF',
-      utilities: '#FFD60A',
-      groceries: '#30D158',
-      shopping: '#F472B6',
-      fun: '#C084FC',
-      other: '#98989D',
+      food: '#FF9466',
+      travel: '#3DDBC8',
+      stay: '#B79CFF',
+      rent: '#8FC9FF',
+      utilities: '#FFC24D',
+      groceries: '#6BE58A',
+      shopping: '#FF85BE',
+      fun: '#D59BFF',
+      other: '#A4A4AE',
     },
+    /** One per room, picked from its id. Text on top is the matching ink. */
+    roomPalette: [
+      { bg: '#FFE83D', ink: '#2B2600' },
+      { bg: '#35F5B8', ink: '#04342A' },
+      { bg: '#4DB5FF', ink: '#04233D' },
+      { bg: '#FF8A7A', ink: '#3D0A05' },
+      { bg: '#C4B2FF', ink: '#1D0F4D' },
+      { bg: '#FFA94D', ink: '#3A1D00' },
+    ],
     avatarPalette: [
-      '#2C2C2E',
-      '#2B2A55',
-      '#1C332B',
-      '#3B251E',
-      '#312445',
-      '#1D2F40',
-      '#382E1C',
-      '#3B2233',
+      '#FFE83D',
+      '#35F5B8',
+      '#4DB5FF',
+      '#FF8A7A',
+      '#C4B2FF',
+      '#FFA94D',
+      '#C8FF3D',
+      '#FF9BD0',
     ],
   },
 } as const;
 
-export type ThemeColors = (typeof colors)['light'] | (typeof colors)['dark'];
+export type ThemeColors = (typeof colors)['dark'];
+
+function hash(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+/** The same id always gets the same entry. */
+export function pickById<T>(id: string, list: readonly T[]): T {
+  return list[hash(id) % list.length];
+}

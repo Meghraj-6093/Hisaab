@@ -83,7 +83,7 @@ export function makeRecurringStyles(c: ThemeColors) {
       width: 24,
       height: 24,
       borderRadius: 6,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: c.border,
       alignItems: 'center',
       justifyContent: 'center',

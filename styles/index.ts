@@ -19,12 +19,20 @@ export function makeIndexStyles(c: ThemeColors) {
       gap: spacing.xl,
     },
     headerCard: {
+      backgroundColor: c.roomPalette[0].bg,
+      borderRadius: radius.sheet,
       padding: spacing.xl,
-      borderRadius: radius.card,
-      backgroundColor: c.structure,
-      borderWidth: 1,
-      borderColor: c.border,
-      gap: spacing.xs,
+      gap: spacing.sm,
+      minHeight: 200,
+      justifyContent: 'flex-end',
+    },
+    heroBrand: {
+      ...typography.hero,
+      color: c.roomPalette[0].ink,
+    },
+    heroSubtitle: {
+      ...typography.heading,
+      color: c.roomPalette[0].ink,
     },
     brand: {
       ...typography.display,

@@ -268,8 +268,8 @@ export default function SignInScreen() {
         >
           <View style={styles.container}>
             <View style={styles.headerCard}>
-              <Text style={styles.brand}>Hisaab</Text>
-              <Text style={styles.subtitle}>
+              <Text style={styles.heroBrand}>Hisaab</Text>
+              <Text style={styles.heroSubtitle}>
                 Split bills with friends. Pay back with UPI.
               </Text>
             </View>

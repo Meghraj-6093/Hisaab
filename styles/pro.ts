@@ -40,6 +40,28 @@ export function makeProStyles(c: ThemeColors) {
       ...typography.body,
       color: c.textMuted,
     },
+    offer: {
+      gap: spacing.md,
+    },
+    offerHero: {
+      backgroundColor: c.roomPalette[0].bg,
+      borderRadius: radius.sheet,
+      padding: spacing.xl,
+      gap: spacing.xs,
+    },
+    offerTitle: {
+      ...typography.title,
+      color: c.roomPalette[0].ink,
+    },
+    offerPrice: {
+      ...typography.hero,
+      ...tabularNums,
+      color: c.roomPalette[0].ink,
+    },
+    offerText: {
+      ...typography.label,
+      color: c.roomPalette[0].ink,
+    },
     priceRow: {
       flexDirection: 'row',
       alignItems: 'baseline',
@@ -57,6 +79,7 @@ export function makeProStyles(c: ThemeColors) {
     },
     rowsCard: {
       padding: 0,
+      gap: 0,
       overflow: 'hidden',
     },
     listHeader: {

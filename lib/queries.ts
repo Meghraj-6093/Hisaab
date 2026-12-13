@@ -1,5 +1,5 @@
 import { useAuth } from '@clerk/expo';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { INVITE_CODE_RE } from '@/lib/ids';
 import { useSupabase } from '@/lib/supabase';
 import type { Expense, Message, MyRoom, Payment, PlanInfo, Profile, RecurringBill, Room, RoomBalance, RoomPerson } from '@/types/db';
@@ -23,6 +23,7 @@ export type UiMessage = Message & {
 };
 
 export const MESSAGES_PAGE_SIZE = 50;
+export const ACTIVITY_PAGE_SIZE = 20;
 
 export function useMyProfile() {
   const { isSignedIn, userId } = useAuth();
@@ -324,6 +325,34 @@ export function useMessages(roomId: string) {
       if (error) throw error;
       return (data ?? []) as UiMessage[];
     },
+  });
+}
+
+/**
+ * Recent bill, payment and system events for each room, one query per room.
+ * Plain chat text is left out; those rows are conversation, not money history.
+ */
+export function useRoomActivity(roomIds: string[]) {
+  const { isSignedIn } = useAuth();
+  const supabase = useSupabase();
+
+  return useQueries({
+    queries: roomIds.map((roomId) => ({
+      queryKey: ['activity', roomId] as const,
+      enabled: Boolean(isSignedIn && roomId),
+      queryFn: async (): Promise<Message[]> => {
+        const { data, error } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('room_id', roomId)
+          .neq('kind', 'text')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(ACTIVITY_PAGE_SIZE);
+        if (error) throw error;
+        return (data ?? []) as Message[];
+      },
+    })),
   });
 }
 

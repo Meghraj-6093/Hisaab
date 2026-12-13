@@ -7,7 +7,6 @@ import { spacing } from '@/styles/theme';
 export default function ProfileScreen() {
   return (
     <PlaceholderScreen
-      title="Profile"
       message="Your account, plan and preferences will live here."
     >
       <View style={styles.actions}>

@@ -304,12 +304,13 @@ export default function BalancesScreen() {
     }
   }
 
-  const headerTitle = room ? room.name : 'Balances';
+  // Blank until the room loads, so the title doesn't swap from a placeholder.
+  const headerTitle = room ? room.name : '';
 
   if (!ready || peopleLoading || balancesLoading) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <ScreenHeader title="Balances" />
+        <ScreenHeader title="" />
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.skeletonWrap}>
@@ -334,7 +335,7 @@ export default function BalancesScreen() {
   if (loadError) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <ScreenHeader title={headerTitle} />
+        <ScreenHeader title={headerTitle || 'Balances'} />
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.centerBox}>

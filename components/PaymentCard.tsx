@@ -1,7 +1,7 @@
 import { Banknote, Smartphone } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button } from '@/components/ui';
+import { Button, Skeleton } from '@/components/ui';
 import { dbErrorText } from '@/lib/errors';
 import { formatINR } from '@/lib/money';
 import { useCancelPayment, useConfirmPayment } from '@/lib/mutations';
@@ -166,7 +166,9 @@ export function PaymentCard({
       >
         <View style={styles.card}>
           <Text style={styles.title}>{fallbackText ?? 'Payment'}</Text>
-          <Text style={styles.methodText}>Loading…</Text>
+          <View style={{ gap: spacing.xs }} accessibilityLabel="Loading payment">
+            <Skeleton width="40%" height={12} />
+          </View>
         </View>
       </View>
     );

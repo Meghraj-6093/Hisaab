@@ -6,7 +6,7 @@ This is the look and behaviour of every Hisaab screen, written so an AI coding t
 
 ## How to use this doc
 
-- Build the theme file (`/theme/tokens.ts`) and the shared components first, then the screens. Every screen uses only these tokens and components, so the app looks the same everywhere.
+- Build the theme (`styles/theme/`) and the shared components first, then the screens. Every screen uses only these tokens and components, so the app looks the same everywhere.
 - Each screen section lists its route, what it shows from top to bottom, what each tap does, which database function it calls, and its loading, empty and error states. Build exactly that.
 - One Expo codebase serves two places: the Android APK and the iPhone web app (Expo web, added to the Home Screen). Where they differ, the screen says so under "Android only" or "Web only".
 - Money is always integer paise in code. Screens show it with `formatINR()` from `/lib/money.ts`: ₹1,23,456.78 in Indian grouping, and whole rupees without ".00" in lists (₹450) but with paise when there are any (₹333.33).
@@ -19,95 +19,101 @@ This is the look and behaviour of every Hisaab screen, written so an AI coding t
 4. **Nothing changes money silently.** Every bill, edit, delete, payment and confirmation posts a card in the chat that everyone sees.
 5. **Plain words.** Buttons start with a verb ("Add bill", "Pay ₹450"). No jargon like "settle up" without the plain meaning next to it ("Settle up: pay back what you owe").
 6. **Works one-handed.** Main actions sit in the bottom third of the screen. Touch targets are at least 48 by 48 dp.
-7. **Calm, not flashy.** Flat surfaces, one accent colour, no gradients, no glass effects, motion only where it explains a change.
+7. **Calm, not flashy.** Flat surfaces, one accent colour, no gradients. Glass is used only for navigation chrome (the iOS 26 tab bar), never behind scrolling content. Motion only where it explains a change.
 
 ## Visual system
 
-All values live in `/theme/tokens.ts` and are read through a `useTheme()` hook that follows the phone's light or dark setting (`useColorScheme()`), with a manual override in Settings (System, Light, Dark). No screen writes a colour, size or font value directly.
+All values live in `styles/theme/` (`colors.ts`, `typography.ts`, `spacing.ts`, `elevation.ts`) and are read through `useTheme()` in `styles/theme/index.ts`, which follows the phone's light or dark setting. No screen or component writes a colour, size or font value directly. The palette is Apple's system colours: the background is 60% of the screen, surfaces 30%, and the indigo accent 10%. Money colours are used for money only.
 
 ### Colour tokens
 
-Every text and background pair below passes WCAG AA contrast (4.5:1 for body text, 3:1 for large text and icons).
+Every text and background pair passes WCAG AA contrast (4.5:1 for body text, 3:1 for large text and icons).
 
 | Token | Light | Dark | Used for |
 | --- | --- | --- | --- |
-| bg | #F6F7F9 | #0E1116 | Screen background (60%) |
-| structure | #EDF0F5 | #171B23 | Header, balance hero, tab bar, avatar fills, selected chips (30%) |
-| surface | #FFFFFF | #161B24 | Cards, sheets, input fields |
-| surfaceAlt | #F1F4F8 | #212835 | Unselected chips, segmented control track, skeletons |
-| border | #DCE2EA | #2E3644 | Dividers, 1px card & input borders |
-| primary | #1E3A8A | #93B4FF | Main buttons, links, active tab, focus ring (10%) |
-| primaryPressed | #172E6E | #7FA3F5 | Pressed state of primary |
-| onPrimary | #FFFFFF | #0B1A3D | Text and icons on a primary button |
-| text | #111827 | #F3F4F6 | Main text |
-| textMuted | #4B5563 | #A8B0BE | Secondary text, timestamps |
-| textFaint | #5B6472 | #949CAB | Placeholders, disabled labels |
-| positive | #0D7250 | #4ADE9A | "You get back", confirmed payments |
-| negative | #B93E0A | #FB923C | "You owe" (with arrow) |
-| warning | #9A4A06 | #FBBF24 | Pending payment, Pro ending soon |
-| danger | #B91C1C | #F87171 | Delete, leave, real errors |
-| onDanger | #FFFFFF | #2A0A0A | Text and icons on filled danger confirm buttons |
-| info | #1D4ED8 | #93B4FF | Info banners, system message icon |
-| bubbleMine | #E4E2FB | #2C2A55 | Your chat messages |
-| bubbleOther | #FFFFFF | #161B24 | Other people's chat messages |
+| bg | #F2F2F7 | #000000 | Screen background (60%) |
+| structure | #E5E5EA | #2C2C2E | Tab bar, grouped fills, selected chips |
+| surface | #FFFFFF | #1C1C1E | Cards, sheets, input fields (30%) |
+| surfaceAlt | #F2F2F7 | #2C2C2E | Unselected chips, skeletons, segmented track |
+| border | #D1D1D6 | #38383A | Dividers, 1 px card and input borders |
+| primary | #5856D6 | #7D7AFF | Main buttons, links, active tab, focus ring (10%) |
+| primaryPressed | #4A48C0 | #6A67F0 | Pressed state of primary |
+| onPrimary | #FFFFFF | #000000 | Text and icons on a primary button or selected chip |
+| text | #000000 | #FFFFFF | Main text |
+| textMuted | #6C6C70 | #98989D | Secondary text, timestamps |
+| textFaint | #8E8E93 | #8E8E93 | Placeholders, disabled labels |
+| positive | #248A3D | #30D158 | "You get back", confirmed payments |
+| negative | #D70015 | #FF453A | "You owe" (with arrow) |
+| warning | #B25000 | #FFD60A | Pending payment, Pro ending soon |
+| danger | #D70015 | #FF453A | Delete, leave, real errors |
+| dangerPressed | #B0000F | #FF6B63 | Pressed state of danger |
+| onDanger | #FFFFFF | #000000 | Text and icons on filled danger confirm buttons |
+| info | #0A84FF | #64D2FF | Info banners |
+| bubbleMine | #E4E3FB | #2B2A55 | Your chat messages |
+| bubbleOther | #FFFFFF | #1C1C1E | Other people's chat messages |
 | overlay | rgba(0,0,0,0.4) | rgba(0,0,0,0.6) | Behind sheets and dialogs |
+
+Category colours (`colors.categories`) and the 8-colour avatar palette (`colors.avatarPalette`) are also defined per theme in `colors.ts`.
 
 Never show money state by colour alone: "You owe" and "You get back" are always written out, and the arrow icon (up for owe, down for get back) goes with the colour.
 
 ### Type
 
-Font: Inter (load with `@expo-google-fonts/inter`: 400, 500, 600, 700). Numbers use tabular figures (`fontVariant: ['tabular-nums']`) so amounts line up. Sizes follow the phone's text size setting (`allowFontScaling` on, capped at 1.6x with `maxFontSizeMultiplier`).
+Font: the system font on iOS (San Francisco), and Inter on Android and web (`@expo-google-fonts/inter`: 400, 500, 600, 700). Numbers use tabular figures (`tabularNums`) so amounts line up. Text follows the phone's Dynamic Type setting by default, so no screen sets a fixed text size.
 
 | Style | Size / line height | Weight | Used for |
 | --- | --- | --- | --- |
-| display | 34 / 40 | 700 | The big balance figure |
+| largeTitle | 34 / 41 | 700 | Native large screen titles |
+| display | 34 / 41 | 700 | The big balance figure |
 | title | 22 / 28 | 700 | Screen titles |
 | heading | 17 / 22 | 600 | Section headings, card titles |
-| body | 16 / 22 | 400 | Normal text, chat text |
-| bodyStrong | 16 / 22 | 600 | Amounts in lists, names |
-| label | 14 / 18 | 500 | Buttons, input labels, chips |
+| body | 17 / 22 | 400 | Normal text, chat text |
+| bodyStrong | 17 / 22 | 600 | Amounts in lists, names, button labels |
+| label | 15 / 20 | 500 | Input labels, chips, secondary buttons |
 | caption | 13 / 18 | 400 | Timestamps, helper text |
-| micro | 11 / 14 | 600 | Badges ("PRO", unread count), all caps |
+| micro | 11 / 13 | 600 | Badges ("PRO", unread count), all caps |
 
 ### Spacing, size and shape
 
-- **Spacing scale (dp):** 4, 8, 12, 16, 20, 24, 32, 40. Screen side padding is 16. Space between cards is 12. Space between sections is 24.
-- **Radius:** 8 for inputs and chips, 12 for cards and buttons, 18 for chat bubbles (4 on the corner nearest the sender), 20 for bottom sheets' top corners, full for avatars and the floating button.
-- **Touch targets:** at least 48 by 48 dp, even when the icon is 24.
-- **Elevation:** flat by default. Cards use a 1 dp border in `border`. Only bottom sheets and the floating "Add bill" button get a shadow (Android `elevation: 6`, web `box-shadow: 0 4px 16px rgba(0,0,0,0.12)`).
-- **Widths on web:** content is centred with a max width of 560 px, so the iPhone web app and a desktop browser look the same.
+- **Spacing scale (pt, 8 pt grid):** `xs` 4, `sm` 8, `md` 16, `xl` 24, `xxxl` 32, `xxxxl` 40. `lg` and `xxl` alias `md` and `xl` for readability. Screen side padding is `md` (16). Space between cards is `sm` (8) to `md` (16). Space between sections is `xl` (24).
+- **Radius:** `input` 10, `button` 14, `card` 16, `bubble` 18 (`bubbleTail` 4 on the corner nearest the sender), `sheet` 24 for bottom sheets' top corners, `full` for avatars and pills.
+- **Touch targets:** at least 44 by 44 pt, even when the icon is 24. Primary buttons are 50 pt tall.
+- **Elevation:** flat by default. Cards use `shadows.card` (a faint shadow plus a 1 px `border`). Only bottom sheets (`shadows.sheet`) and floating controls (`shadows.floating`) get a stronger shadow.
+- **Widths on web:** content is centred with a max width of 560 px, so the web app and a desktop browser look the same.
 
 ### Icons
 
-Use `lucide-react-native` (it needs `react-native-svg`, and works in the web build too) at 24 dp, stroke 2. Fixed icon for each idea: Wallet (balances), Receipt (bill), Send (pay), CheckCircle2 (confirmed), Clock (pending), XCircle (rejected), Users (members), UserPlus (invite), MessageCircle (chat), Repeat (monthly bill), ScanLine (scan receipt), BarChart3 (spending), Crown (Pro), Settings, Copy, QrCode, LogOut (leave), Archive, Trash2.
+Use `lucide-react-native` at 24 pt, stroke 2, for in-app icons. On iOS and Android the bottom tabs use the platform's own icons (SF Symbols on iOS, Material on Android) because native tabs require them. The web tab bar uses Lucide, so it matches the in-app family.
 
-Avatars: a 36 dp circle with the person's initials on a colour picked from 8 muted colours by a hash of their user id, so each person keeps one colour everywhere.
+Fixed icon for each idea: Wallet (balances), Receipt (bill), Send (pay), CheckCircle2 (confirmed), Clock (pending), XCircle (rejected), Users (members), UserPlus (invite), MessageCircle (chat), Repeat (monthly bill), ScanLine (scan receipt), BarChart3 (spending), Crown (Pro), Settings, Copy, QrCode, LogOut (leave), Archive, Trash2.
+
+Avatars: a 36 pt circle with the person's initials on a colour picked from the 8-colour avatar palette by a hash of their user id, so each person keeps one colour everywhere. Rooms are shown by name and initials. Room emoji are not shown in the app, and push notification titles use the room name only.
 
 Category icons and labels (the same list as the database): food (Utensils, "Food"), travel (Car, "Travel"), stay (BedDouble, "Stay"), rent (Home, "Rent"), utilities (Zap, "Bills and utilities"), groceries (ShoppingBasket, "Groceries"), shopping (ShoppingBag, "Shopping"), fun (PartyPopper, "Fun"), other (Tag, "Other").
 
 ### Motion
 
-- Durations: 120 ms for presses, 200 ms for items appearing, 280 ms for sheets. Easing: ease-out when things enter, ease-in when they leave.
+- Durations (`motion` in `styles/theme/spacing.ts`): 90 ms press in, 160 ms press out, 260 ms for items and toasts appearing, 45 ms stagger between list items. Easing: ease-out when things enter, ease-in when they leave.
 - Animate only opacity and position (`react-native-reanimated`). Never animate an amount counting up.
-- New chat message: fades and slides up 8 dp. Payment confirmed: the card's status chip changes with a 200 ms fade, plus one light haptic on Android (`expo-haptics`).
-- When the phone's reduce-motion setting is on (`AccessibilityInfo.isReduceMotionEnabled`), all of this becomes an instant change.
+- New chat message: fades and slides up. Payment confirmed: the card's status chip changes with a short fade.
+- When the phone's reduce-motion setting is on, all of this becomes an instant change. Reanimated screens read `useReducedMotion()` and skip their entrance animations; the loading skeleton reads `AccessibilityInfo.isReduceMotionEnabled()` and stops pulsing.
 
 ## Shared components
 
-Core UI primitives live in `/components/ui/`, reading tokens from `useTheme()` in `/styles/theme.ts`, and domain cards/sheets live in `/components/`:
+Core UI primitives live in `/components/ui/`, reading tokens from `useTheme()` in `/styles/theme/`, and domain cards/sheets live in `/components/`:
 
 | Component | Props | Looks and behaves |
 | --- | --- | --- |
-| Button | label, onPress, variant (`primary`, `secondary`, `ghost`, `danger`, `dangerSolid`), icon?, loading?, disabled?, helperText?, fullWidth? | Min height 48, radius 12. Primary: `primary` fill, `onPrimary` text. Secondary: `surface` fill with 1 px `border`. Ghost: transparent fill, `primary` text. Danger: `danger` text on `surface` border. DangerSolid: `danger` fill with `onDanger` text for destructive confirm dialogs. |
+| Button | label, onPress, variant (`primary`, `secondary`, `ghost`, `danger`, `dangerSolid`), icon?, loading?, disabled?, helperText?, fullWidth? | Min height 50, radius 14, label in `bodyStrong`. Primary: `primary` fill, `onPrimary` text. Secondary: `surface` fill with 1 px `border`. Ghost: transparent fill, `primary` text. Danger: `danger` text on `surface` border. DangerSolid: `danger` fill with `onDanger` text for destructive confirm dialogs. |
 | IconButton | icon, label, onPress, badge?, disabled? | Min 48 by 48 touch area, 24 dp Lucide icon, required `accessibilityLabel`. |
 | ScreenHeader | title, subtitle?, showBack?, onBack?, backLabel?, onTitlePress?, left?, right? | Centered `maxWidth: 560` header on a `structure` surface with 1 px bottom `border`. Supports optional back button (`showBack`) and tappable title. |
-| Card | children, tone (`surface` \| `structure`), style? | Radius 12, 16 px padding, 1 px `border` on `surface` or `structure` fill. |
+| Card | children, tone (`surface` \| `structure`), style? | Radius 16 (`radius.card`), 16 pt padding, `shadows.card` and 1 px `border` on `surface` or `structure` fill. |
 | ListRow | title, subtitle?, left?, right?, onPress?, accessibilityLabel? | Min height 52 grouped list row with optional press feedback and web pointer cursor. |
-| Avatar | userId?, name, size (`28`, `36`, `44`, `56`), emoji? | Circle with room emoji (on `structure` fill) or user initials hashed to one of 8 muted palette colours. |
+| Avatar | userId?, name, size (`28`, `36`, `44`, `56`), emoji? | Circle with user initials hashed to one of 8 palette colours (`colors.avatarPalette`). Room emoji is no longer passed in, so room avatars show initials. |
 | Money | paise, tone (`neutral`, `positive`, `negative`, `muted`), direction? (`owe`, `getBack`, `settled`), prefix?, size? | Tabular INR amount with directional Lucide arrow (`ArrowDownLeft` / `ArrowUpRight` / `CheckCircle2`). Money state colours are always paired with words and arrows. |
-| Chip | label, selected, onPress, icon?, disabled? | Compact selectable filter/option pill (`surface` vs `structure` + `primary` border when selected). |
+| Chip | label, selected, onPress, icon?, disabled? | Compact selectable pill. Unselected: `surfaceAlt` fill with `text`. Selected: `primary` fill with `onPrimary` text. |
 | SegmentedControl | options, value, onChange | Tablist track with optional `locked` Crown indicator (used for Equal / Exact / Percent / Items and Spending date ranges). |
-| TextField | label, value, onChangeText, helper?, error?, valid?, ...TextInputProps | Label above input box (`minHeight: 48`, radius 8), `primary` border + 2 px web outline on focus, `danger` border and live error text on error. |
+| TextField | label, value, onChangeText, helper?, error?, valid?, ...TextInputProps | Label above input box (`minHeight: 48`, radius 10 = `radius.input`), `primary` border + 2 px web outline on focus, `danger` border and live error text on error. |
 | BottomSheet | open, onClose, title, children, scrollable? | Centred (`maxWidth: 560`) bottom sheet with handle, close `IconButton`, `shadows.sheet`, backdrop dismiss, and optional `ScrollView`. |
 | EmptyState | icon?, title, body, actionLabel?, onAction? | Centred empty card with icon, heading, body text, and single action button. |
 | Skeleton | width?, height?, borderRadius? | `surfaceAlt` loading placeholder block. |
@@ -117,15 +123,18 @@ Domain components in `/components/` (`BillCard`, `PaymentCard`, `CreateRoomSheet
 
 ## Navigation and routes
 
-The signed-in home uses a persistent bottom tab bar (`app/(tabs)/_layout.tsx`) with three tabs: **Rooms**, **Spending**, and **Settings**. Expo Router strips the `(tabs)` group segment from URLs, so `/rooms`, `/spending`, and `/settings` routes and deep links work directly alongside the stack screens below. All screens and bottom sheets center within `maxWidth: 560` on desktop web.
+The signed-in home uses a bottom tab bar (`app/(tabs)/_layout.tsx`) with four tabs: **Home**, **Rooms**, **Activity**, and **Profile**. On iOS and Android these are native tabs (Liquid Glass on iOS 26 and later). On web they are a custom bar with the same four tabs. Spending and Settings are routable but hidden from the bar; Profile links to Settings. Expo Router strips the `(tabs)` group segment from URLs, so `/rooms`, `/home`, `/activity`, `/profile`, `/spending` and `/settings` work directly alongside the stack screens below. All screens and bottom sheets center within `maxWidth: 560` on desktop web.
 
 | Route (file) | Screen | Opened from | Back goes to |
 | --- | --- | --- | --- |
 | `/` (`app/index.tsx`) | Sign in | App start when signed out | Closes the app |
 | `/onboarding` (`app/onboarding.tsx`) | Your name and UPI ID | After first sign in, or if profile has no UPI ID | Sign out action |
 | `/rooms` (`app/(tabs)/rooms.tsx`) | Your rooms (Rooms tab) | After sign in and onboarding | Closes the app |
-| `/spending` (`app/(tabs)/spending.tsx`) | My spending (Spending tab, Pro) | Bottom tab bar | — |
-| `/settings` (`app/(tabs)/settings.tsx`) | Settings (Settings tab) | Bottom tab bar | — |
+| `/home` (`app/(tabs)/home/`) | Home (placeholder) | Bottom tab bar | — |
+| `/activity` (`app/(tabs)/activity/`) | Activity (placeholder) | Bottom tab bar | — |
+| `/profile` (`app/(tabs)/profile/`) | Profile (placeholder, links to Settings) | Bottom tab bar | — |
+| `/spending` (`app/(tabs)/spending.tsx`) | My spending (Pro), hidden from the tab bar | Direct link | — |
+| `/settings` (`app/(tabs)/settings.tsx`) | Settings, hidden from the tab bar | Profile, "Open settings" | Profile |
 | `/join?code=AB12CD` (`app/join.tsx`) | Join a room | "Join with code" on Rooms, invite link, or deep link | Rooms |
 | `/room/[id]` (`app/room/[id].tsx`) | Room chat | Tapping a room card, after creating or joining | Rooms |
 | `/balances/[roomId]` (`app/balances/[roomId].tsx`) | Balances and settle up | Balance strip in Room chat | Room chat |
@@ -194,12 +203,12 @@ Each screen is described top to bottom. "Calls" names the database function or A
 
 ### Settings (`/settings`) and Hisaab Pro (`/pro`)
 
-- **Settings tab:** profile card (`Avatar`, `Your name`, `UPI ID`, `Name on your bank account`, `Save changes`), grouped list cards for Plan & Auto reminders (`Switch` + `3 days` / `7 days` chips), Android notification status, App link & About, and `Sign out` / `Delete my account` (confirming `DELETE` with settled-up checks).
+- **Settings (opened from Profile):** profile card (`Avatar`, `Your name`, `UPI ID`, `Name on your bank account`, `Save changes`), grouped list cards for Plan & Auto reminders (`Switch` + `3 days` / `7 days` chips), Android notification status, App link & About, and `Sign out` / `Delete my account` (confirming `DELETE` with settled-up checks).
 - **Pro (`/pro`):** `structure` hero card showing ₹10/month pricing, active status, Razorpay checkout / cancellation, and a grouped list card of Free vs Pro features.
 
 ### My spending (`/spending`, Pro) & Monthly bills (`/recurring/[roomId]`, Pro)
 
-- **Spending tab:** `SegmentedControl` range (`1 month`, `3 months`, `12 months`), horizontal room `Chip` filter, `react-native-svg` bar chart with `Inter` labels, category breakdown bars using `tabularNums`, and per-room CSV/PDF export buttons.
+- **Spending (Pro, opened by link):** `SegmentedControl` range (`1 month`, `3 months`, `12 months`), horizontal room `Chip` filter, `react-native-svg` bar chart with `Inter` labels, category breakdown bars using `tabularNums`, and per-room CSV/PDF export buttons.
 - **Monthly bills:** active/paused recurring bills with clear pause explanations (`error`, `pro_ended`, `member_left`, `room_archived`), switch toggle, stop confirm dialog, and creation form.
 
 ## Key flows

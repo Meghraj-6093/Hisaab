@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CreateRoomSheet } from '@/components/CreateRoomSheet';
 import { InviteSheet } from '@/components/InviteSheet';
@@ -64,6 +64,7 @@ export default function RoomsScreen() {
   const [showArchived, setShowArchived] = useState(false);
   const [showPushPrompt, setShowPushPrompt] = useState(false);
   const [askingPush, setAskingPush] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (!ready || !canUsePush()) return;
@@ -125,7 +126,10 @@ export default function RoomsScreen() {
       item.member_count === 1 ? '1 person' : `${item.member_count} people`;
 
     return (
-      <Animated.View key={item.room_id} entering={FadeInDown.duration(motion.enter)}>
+      <Animated.View
+        key={item.room_id}
+        entering={reduceMotion ? undefined : FadeInDown.duration(motion.enter)}
+      >
       <Pressable
         onPress={() =>
           router.push({ pathname: '/room/[id]', params: { id: item.room_id } })

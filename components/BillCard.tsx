@@ -11,7 +11,7 @@ import {
 } from 'lucide-react-native';
 import type { ComponentType } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Money } from '@/components/ui';
+import { Money, Skeleton } from '@/components/ui';
 import { formatINR } from '@/lib/money';
 import { fonts, radius, shadows, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
 import type { Expense, ExpenseCategory } from '@/types/db';
@@ -164,7 +164,10 @@ export function BillCard({
           onPress={onPress}
         >
           <Text style={styles.title}>{fallbackTitle}</Text>
-          <Text style={styles.mutedLine}>Loading bill…</Text>
+          <View style={{ gap: spacing.xs }} accessibilityLabel="Loading bill">
+            <Skeleton width="55%" height={14} />
+            <Skeleton width="35%" height={12} />
+          </View>
         </Pressable>
       </View>
     );

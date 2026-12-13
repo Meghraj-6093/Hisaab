@@ -3,7 +3,8 @@ import { LoadError } from '@/components/LoadError';
 import { useAuth } from '@clerk/expo';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/lib/nav';
 import {
   Bed,
   Calendar,
@@ -259,7 +260,6 @@ function BillForm({
   const styles = useMemo(() => makeBillNewStyles(c), [c]);
   const { getToken } = useAuth();
   const supabase = useSupabase();
-  const router = useRouter();
 
   const createExpense = useCreateExpense(roomId);
   const updateExpense = useUpdateExpense(editId, roomId);
@@ -645,7 +645,7 @@ function BillForm({
           client_request_id: requestId,
         });
       }
-      router.back();
+      goBack({ pathname: '/room/[id]', params: { id: roomId } });
     } catch (e) {
       setSubmitError(dbErrorText(e));
     }
@@ -1422,7 +1422,6 @@ export default function NewBillScreen() {
   const roomId = typeof rawRoomId === 'string' ? rawRoomId : '';
   const editId = typeof rawEditId === 'string' ? rawEditId : '';
   const isEdit = Boolean(editId);
-  const router = useRouter();
 
   const {
     data: people,
@@ -1495,7 +1494,7 @@ export default function NewBillScreen() {
                 title="Bill not found"
                 body="This bill may have been deleted or you no longer have access."
                 actionLabel="Back"
-                onAction={() => router.back()}
+                onAction={() => goBack()}
               />
             </View>
           </View>

@@ -242,7 +242,7 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
         <View style={styles.wrapper}>
           <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: tabSpace }]} keyboardShouldPersistTaps="handled">
             {/* Profile card */}
-            <Text style={styles.sectionLabel}>Profile</Text>
+            <Text style={styles.sectionLabel}>Your details</Text>
             <Card>
               <View style={styles.profileHeader}>
                 <Avatar userId={userId ?? undefined} name={displayName || 'You'} size={44} />

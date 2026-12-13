@@ -4,6 +4,7 @@ import { useAuth } from '@clerk/expo';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { goBack } from '@/lib/nav';
 import {
   Bed,
   Car,
@@ -125,7 +126,7 @@ export default function BillDetailScreen() {
     try {
       await deleteExpense.mutateAsync({ expenseId: expense.id });
       setConfirmOpen(false);
-      router.back();
+      goBack();
     } catch (e) {
       setConfirmOpen(false);
       setDeleteError(dbErrorText(e));
@@ -185,7 +186,7 @@ export default function BillDetailScreen() {
                 title="Bill not found"
                 body="This bill may have been deleted or removed."
                 actionLabel="Back"
-                onAction={() => router.back()}
+                onAction={() => goBack()}
               />
             </View>
           </View>

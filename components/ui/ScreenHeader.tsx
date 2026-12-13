@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { goBack } from '@/lib/nav';
 import { ArrowLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -27,7 +27,7 @@ export function ScreenHeader({
   right,
 }: Props) {
   const c = useTheme();
-  const handleBack = onBack ?? (() => router.back());
+  const handleBack = onBack ?? (() => goBack());
   const leading =
     left !== undefined
       ? left

@@ -4,6 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { goBack } from '@/lib/nav';
 import { StatusBar } from 'expo-status-bar';
 import { Check, Copy, Download, ExternalLink, QrCode, UserX } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -327,7 +328,7 @@ export default function PayScreen() {
                 title="Person not found"
                 body="Go back to balances and pick who you want to pay."
                 actionLabel="Back"
-                onAction={() => router.back()}
+                onAction={() => goBack()}
               />
             </View>
           </View>
@@ -348,7 +349,7 @@ export default function PayScreen() {
                 title={`${receiver.display_name} has not added a UPI ID`}
                 body="You can pay them outside the app or in cash and have them record it."
                 actionLabel="Back"
-                onAction={() => router.back()}
+                onAction={() => goBack()}
               />
             </View>
           </View>

@@ -2,6 +2,7 @@ import { formatINR, settleUp } from '../../lib/money';
 import { adminDb } from '../_lib/admin';
 import { ApiError, handle, json, mustEnv, safeEqual } from '../_lib/http';
 import { sendExpoPush, type PushMessage } from '../_lib/push';
+import { REMINDER_PREFIX } from '../_lib/reminder';
 
 export const maxDuration = 60;
 
@@ -165,28 +166,40 @@ export const GET = handle(async (request) => {
 
   const messages: PushMessage[] = [];
   const logRows: Due[] = [];
+  const chatLines = new Map<string, string[]>();
   for (const d of due) {
     if (!live.has(d.to_user)) continue;
-    const toks = (tokens ?? []).filter((t) => t.user_id === d.to_user);
-    if (!toks.length) continue;
     const room = roomInfo.get(d.room_id)!;
-    const body = `Friendly reminder from ${credById.get(d.from_user)!.display_name}: you owe ${formatINR(d.amount_paise)}`;
-    for (const t of toks) {
+    const creditor = credById.get(d.from_user)!.display_name;
+    const amount = formatINR(d.amount_paise);
+    // The chat line reaches everyone, including iPhone web users with no push.
+    const lines = chatLines.get(d.room_id) ?? [];
+    lines.push(`${names.get(d.to_user)} owes ${creditor} ${amount}`);
+    chatLines.set(d.room_id, lines);
+    for (const t of tokens.filter((t) => t.user_id === d.to_user)) {
       messages.push({
         to: t.token,
         title: room.name,
-        body,
+        body: `Friendly reminder from ${creditor}: you owe ${amount}`,
         data: { type: 'reminder', room_id: d.room_id, screen: 'balances' },
       });
     }
     logRows.push(d);
   }
 
-  const sent = await sendExpoPush(messages);
+  // Logged first: if a later step fails, a rerun must not post the same reminder twice.
   if (logRows.length) {
     const { error } = await db.from('reminder_log').insert(logRows);
     if (error) throw fail(error);
+    const { error: chatError } = await db.from('messages').insert(
+      [...chatLines].map(([room_id, lines]) => {
+        const body = `${REMINDER_PREFIX}${lines.join('. ')}`;
+        return { room_id, sender_id: null, kind: 'system', body: body.slice(0, 2000) };
+      })
+    );
+    if (chatError) throw fail(chatError);
   }
+  const sent = await sendExpoPush(messages);
   return json(200, {
     ok: true,
     creditors: creditors.length,

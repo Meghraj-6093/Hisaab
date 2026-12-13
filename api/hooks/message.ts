@@ -1,6 +1,7 @@
 import { adminDb } from '../_lib/admin';
 import { handle, json, mustEnv, readJson, safeEqual, ApiError } from '../_lib/http';
 import { sendExpoPush, type PushMessage } from '../_lib/push';
+import { REMINDER_PREFIX } from '../_lib/reminder';
 
 type MessageRow = {
   id: number;
@@ -25,6 +26,11 @@ export const POST = handle(async (request) => {
   const p = await readJson<HookPayload>(request);
   const m = p.record;
   if (p.type !== 'INSERT' || p.table !== 'messages' || !m) {
+    return json(200, { ok: true, skipped: true });
+  }
+
+  // The reminder job sends its own notification, only to the person who owes.
+  if (m.kind === 'system' && !m.sender_id && m.body.startsWith(REMINDER_PREFIX)) {
     return json(200, { ok: true, skipped: true });
   }
 

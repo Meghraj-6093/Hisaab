@@ -142,7 +142,7 @@ Domain components in `/components/` (`BillCard`, `PaymentCard`, `CreateRoomSheet
 
 ## Navigation and routes
 
-The signed-in home has four tabs: **Home**, **Rooms**, **Activity**, and **Profile**, shown in one floating pill bar (`components/TabBar.tsx`) on every platform. Tab screens add `useTabBarSpace()` of bottom padding so nothing hides behind it. Spending and Settings are routable but hidden from the bar; Profile shows Settings. Expo Router strips the `(tabs)` group segment from URLs, so `/rooms`, `/home`, `/activity`, `/profile`, `/spending` and `/settings` work directly alongside the stack screens below. All screens and bottom sheets center within `maxWidth: 560` on desktop web.
+The signed-in home has four tabs: **Home**, **Rooms**, **Activity**, and **Profile**, shown in one floating pill bar (`components/TabBar.tsx`) on every platform. Tap a tab, or drag sideways on the bar: the white pill follows the finger and opens the tab where it is let go. Tab screens add `useTabBarSpace()` of bottom padding so nothing hides behind it. Spending and Settings are routable but hidden from the bar; Profile shows Settings. Expo Router strips the `(tabs)` group segment from URLs, so `/rooms`, `/home`, `/activity`, `/profile`, `/spending` and `/settings` work directly alongside the stack screens below. All screens and bottom sheets center within `maxWidth: 560` on desktop web.
 
 | Route (file) | Screen | Opened from | Back goes to |
 | --- | --- | --- | --- |

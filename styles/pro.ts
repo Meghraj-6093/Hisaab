@@ -40,6 +40,28 @@ export function makeProStyles(c: ThemeColors) {
       ...typography.body,
       color: c.textMuted,
     },
+    offer: {
+      gap: spacing.md,
+    },
+    offerHero: {
+      backgroundColor: c.roomPalette[0].bg,
+      borderRadius: radius.sheet,
+      padding: spacing.xl,
+      gap: spacing.xs,
+    },
+    offerTitle: {
+      ...typography.title,
+      color: c.roomPalette[0].ink,
+    },
+    offerPrice: {
+      ...typography.hero,
+      ...tabularNums,
+      color: c.roomPalette[0].ink,
+    },
+    offerText: {
+      ...typography.label,
+      color: c.roomPalette[0].ink,
+    },
     priceRow: {
       flexDirection: 'row',
       alignItems: 'baseline',
@@ -64,7 +86,7 @@ export function makeProStyles(c: ThemeColors) {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.lg,
       paddingBottom: spacing.sm,
-      borderBottomWidth: 2,
+      borderBottomWidth: 1,
       borderBottomColor: c.border,
     },
     sectionHeading: {
@@ -78,7 +100,7 @@ export function makeProStyles(c: ThemeColors) {
       minHeight: 52,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.md,
-      borderBottomWidth: 2,
+      borderBottomWidth: 1,
       borderBottomColor: c.border,
       gap: spacing.md,
     },
@@ -111,7 +133,7 @@ export function makeProStyles(c: ThemeColors) {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.lg,
       paddingBottom: spacing.sm,
-      borderBottomWidth: 2,
+      borderBottomWidth: 1,
       borderBottomColor: c.border,
     },
     compareHeading: {
@@ -155,7 +177,7 @@ export function makeProStyles(c: ThemeColors) {
     noticeBox: {
       backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: c.border,
       padding: spacing.md,
       flexDirection: 'row',
@@ -190,7 +212,7 @@ export function makeProStyles(c: ThemeColors) {
       maxWidth: 420,
       backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: c.border,
       padding: spacing.xl,
       gap: spacing.md,

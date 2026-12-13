@@ -30,7 +30,7 @@ export function Card({ children, tone = 'surface', style }: Props) {
 const styles = StyleSheet.create({
   card: {
     borderRadius: radius.card,
-    borderWidth: 2,
+    borderWidth: 1,
     padding: spacing.lg,
     gap: spacing.md,
   },

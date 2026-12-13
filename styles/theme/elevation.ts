@@ -1,11 +1,9 @@
-// Neobrutalist depth: a solid ink block offset down and right, no blur.
-// boxShadow works on iOS, Android and web with the New Architecture.
-const INK = '#17131F';
-
+// The dark design is flat: depth comes from surface colour, not shadows.
+// Only the floating tab bar and toasts lift off the page.
 export const shadows = {
-  small: { boxShadow: `2px 2px 0px ${INK}` },
-  card: { boxShadow: `4px 4px 0px ${INK}` },
-  floating: { boxShadow: `5px 5px 0px ${INK}` },
-  sheet: { boxShadow: `0px -5px 0px ${INK}` },
-  none: { boxShadow: `0px 0px 0px ${INK}` },
+  small: { boxShadow: '0px 0px 0px transparent' },
+  card: { boxShadow: '0px 0px 0px transparent' },
+  floating: { boxShadow: '0px 10px 30px rgba(0,0,0,0.45)' },
+  sheet: { boxShadow: '0px -10px 40px rgba(0,0,0,0.45)' },
+  none: { boxShadow: '0px 0px 0px transparent' },
 } as const;

@@ -1,5 +1,6 @@
 import { buttonLook } from '@/styles/buttons';
 import { X } from 'lucide-react-native';
+import { Avatar } from '@/components/ui/Avatar';
 import { IconButton } from '@/components/ui/IconButton';
 import { useAuth } from '@clerk/expo';
 import { router } from 'expo-router';
@@ -61,9 +62,9 @@ function makeStyles(c: ThemeColors) {
       left: 0,
     },
     sheet: {
-      borderTopWidth: 2,
-      borderLeftWidth: 2,
-      borderRightWidth: 2,
+      borderTopWidth: 1,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
       borderColor: c.border,
       width: '100%',
       maxWidth: 560,
@@ -111,7 +112,7 @@ function makeStyles(c: ThemeColors) {
     input: {
       height: 48,
       borderRadius: radius.input,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: c.border,
       backgroundColor: c.bg,
       paddingHorizontal: spacing.md,
@@ -123,7 +124,7 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingVertical: spacing.sm,
-      borderBottomWidth: 2,
+      borderBottomWidth: 1,
       borderBottomColor: c.border,
       gap: spacing.sm,
     },
@@ -157,7 +158,7 @@ function makeStyles(c: ThemeColors) {
       paddingHorizontal: spacing.sm,
       height: 36,
       borderRadius: radius.input,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: c.border,
       justifyContent: 'center',
     },
@@ -456,6 +457,7 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
 
                 return (
                   <View key={m.user_id} style={styles.memberRow}>
+                    <Avatar userId={m.user_id} name={m.display_name} size={36} />
                     <View style={styles.memberInfo}>
                       <View style={styles.memberNameRow}>
                         <Text style={styles.memberName}>

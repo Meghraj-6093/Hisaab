@@ -7,7 +7,7 @@ function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     banner: {
       backgroundColor: c.bubbleMine,
-      borderBottomWidth: 2,
+      borderBottomWidth: 1,
       borderBottomColor: c.primary,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.sm,

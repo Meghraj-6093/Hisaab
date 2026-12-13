@@ -88,7 +88,7 @@ export function Button({
                   ? c.dangerPressed
                   : c.surfaceAlt,
             },
-            pressed && !isDisabled && raised && [styles.sunk, shadows.none],
+            pressed && !isDisabled && raised && [styles.sunk],
             disabled && !loading && variant !== 'ghost' && buttonLook(c).disabled,
             Platform.OS === 'web' && ({ cursor: isDisabled ? 'not-allowed' : 'pointer' } as object),
             style,
@@ -126,10 +126,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   outline: {
-    borderWidth: 2,
+    borderWidth: 1,
   },
   sunk: {
-    transform: [{ translateX: 4 }, { translateY: 4 }],
+    transform: [{ scale: 0.97 }],
   },
   content: {
     flexDirection: 'row',

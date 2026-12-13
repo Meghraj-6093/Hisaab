@@ -4,7 +4,7 @@ export function buttonLook(c: ThemeColors) {
   const base = {
     minHeight: 50,
     borderRadius: radius.button,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: c.border,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',

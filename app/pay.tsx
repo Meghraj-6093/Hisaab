@@ -1,35 +1,38 @@
 import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import { Asset, requestPermissionsAsync } from 'expo-media-library';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Copy, Download, ExternalLink, QrCode, UserX } from 'lucide-react-native';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Check, Copy, Download, ExternalLink, QrCode, UserX } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppState,
+  BackHandler,
   Platform,
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PaymentCheckSheet } from '@/components/PaymentCheckSheet';
 import {
+  AmountDisplay,
+  AmountPad,
   Avatar,
   Button,
   Card,
   EmptyState,
-  Money,
   ScreenHeader,
   Skeleton,
   Toast,
 } from '@/components/ui';
+import { evaluateAmount } from '@/lib/calc';
 import { dbErrorText } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
 import { newRequestId } from '@/lib/ids';
-import { formatINR, parseRupeesToPaise, toUpiAmount } from '@/lib/money';
+import { formatINR, toUpiAmount } from '@/lib/money';
 import { useRecordPayment } from '@/lib/mutations';
 import { useRoom, useRoomPeople } from '@/lib/queries';
 import { openAnyUpi, openInApp, payLink, UPI_APPS } from '@/lib/upi';
@@ -84,6 +87,21 @@ export default function PayScreen() {
   const [upiError, setUpiError] = useState<string | null>(null);
   const [checkOpen, setCheckOpen] = useState(false);
   const [recordError, setRecordError] = useState<string | null>(null);
+  const [recorded, setRecorded] = useState<{ paise: number; name: string } | null>(null);
+
+  function backToRoom() {
+    router.replace({ pathname: '/room/[id]', params: { id: roomId } });
+  }
+
+  // Back from the "Recorded" screen goes to the room, never to Pay again.
+  useEffect(() => {
+    if (!recorded) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      router.replace({ pathname: '/room/[id]', params: { id: roomId } });
+      return true;
+    });
+    return () => sub.remove();
+  }, [recorded, roomId, router]);
 
   const isIosWeb =
     Platform.OS === 'web' &&
@@ -143,7 +161,7 @@ export default function PayScreen() {
     };
   }, []);
 
-  const parsedPaise = parseRupeesToPaise(amountInput);
+  const parsedPaise = evaluateAmount(amountInput);
   const amountValid =
     parsedPaise !== null &&
     parsedPaise >= MIN_UPI_PAISE &&
@@ -217,6 +235,43 @@ export default function PayScreen() {
     }
   }
 
+  function finishAmount() {
+    if (parsedPaise !== null) setAmountInput(toUpiAmount(parsedPaise).replace(/\.00$/, ''));
+    setEditingAmount(false);
+  }
+
+  if (recorded) {
+    return (
+      <SafeAreaView style={styles.recordedSafe} edges={['top', 'bottom']}>
+        <Stack.Screen options={{ gestureEnabled: false }} />
+        <StatusBar style="dark" />
+        <View style={styles.recordedBody} accessibilityLiveRegion="polite">
+          <View style={styles.recordedBadge}>
+            <Check size={48} strokeWidth={3} color={c.positive} />
+          </View>
+          <Text style={styles.recordedTitle} accessibilityRole="header">
+            Recorded
+          </Text>
+          <Text style={styles.recordedAmount}>{formatINR(recorded.paise)}</Text>
+          <Text style={styles.recordedNote}>
+            Waiting for {recorded.name} to confirm they got it.
+          </Text>
+        </View>
+        <Pressable
+          style={({ pressed }) => [
+            styles.recordedButton,
+            pressed && { opacity: 0.85 },
+            Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+          ]}
+          onPress={backToRoom}
+          accessibilityRole="button"
+        >
+          <Text style={styles.recordedButtonText}>Back to room</Text>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
+
   if (!ready || peopleLoading) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -224,10 +279,10 @@ export default function PayScreen() {
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.skeletonWrap}>
-              <Card tone="structure" style={styles.amountCard}>
+              <View style={styles.amountCard}>
                 <Skeleton width={80} height={14} />
                 <Skeleton width={160} height={36} />
-              </Card>
+              </View>
               <Card>
                 <Skeleton width="60%" height={20} />
                 <Skeleton width="45%" height={16} />
@@ -307,7 +362,6 @@ export default function PayScreen() {
     );
   }
 
-  const inputWidth = Math.max(40, Math.min(240, (amountInput.length || 1) * 19 + 14));
   const showDifferentBankName =
     Boolean(receiver.upi_name) &&
     receiver.upi_name!.trim().toLowerCase() !== receiver.display_name.trim().toLowerCase();
@@ -321,73 +375,46 @@ export default function PayScreen() {
         <View style={styles.wrapper}>
           <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
             {/* 1. Amount */}
-            <Card tone="structure" style={styles.amountCard}>
+            <View style={styles.amountCard}>
               <Text style={styles.amountEyebrow}>Paying {receiver.display_name}</Text>
-              {editingAmount ? (
-                <>
-                  <View style={styles.amountEditRow}>
-                    <Text style={styles.rupeePrefix}>₹</Text>
-                    <TextInput
-                      style={[styles.amountInput, { width: inputWidth }]}
-                      value={amountInput}
-                      onChangeText={setAmountInput}
-                      keyboardType="decimal-pad"
-                      inputMode="decimal"
-                      placeholder="0"
-                      placeholderTextColor={c.textFaint}
-                      autoFocus
-                      accessibilityLabel="Payment amount in rupees"
-                    />
-                  </View>
+              <AmountDisplay
+                expression={amountInput}
+                label="Payment amount"
+                onPress={() => setEditingAmount(true)}
+              />
+              {editingAmount ? null : (
+                <View style={styles.amountLinksRow}>
                   <Pressable
                     style={styles.linkBtn}
-                    onPress={() => setEditingAmount(false)}
+                    onPress={() => setEditingAmount(true)}
                     accessibilityRole="button"
-                    accessibilityLabel="Done editing amount"
+                    accessibilityLabel="Change amount"
                   >
-                    <Text style={styles.linkText}>Done</Text>
+                    <Text style={styles.linkText}>Change amount</Text>
                   </Pressable>
-                </>
-              ) : (
-                <>
-                  {amountValid && parsedPaise !== null ? (
-                    <Money paise={parsedPaise} tone="neutral" size="display" />
-                  ) : (
-                    <Text style={styles.amountEyebrow}>Enter amount</Text>
-                  )}
-                  <View style={styles.amountLinksRow}>
+                  {amountValid && parsedPaise !== null && parsedPaise % 100 !== 0 ? (
                     <Pressable
                       style={styles.linkBtn}
-                      onPress={() => setEditingAmount(true)}
-                      accessibilityRole="button"
-                      accessibilityLabel="Change amount"
+                      onPress={() => {
+                        const rounded = Math.min(
+                          MAX_UPI_PAISE,
+                          Math.max(MIN_UPI_PAISE, Math.round(parsedPaise / 100) * 100)
+                        );
+                        setAmountInput(String(rounded / 100));
+                      }}
                     >
-                      <Text style={styles.linkText}>Change amount</Text>
-                    </Pressable>
-                    {amountValid && parsedPaise !== null && parsedPaise % 100 !== 0 ? (
-                      <Pressable
-                        style={styles.linkBtn}
-                        onPress={() => {
-                          const rounded = Math.min(
+                      <Text style={styles.linkText}>
+                        Round to{' '}
+                        {formatINR(
+                          Math.min(
                             MAX_UPI_PAISE,
                             Math.max(MIN_UPI_PAISE, Math.round(parsedPaise / 100) * 100)
-                          );
-                          setAmountInput(String(rounded / 100));
-                        }}
-                      >
-                        <Text style={styles.linkText}>
-                          Round to{' '}
-                          {formatINR(
-                            Math.min(
-                              MAX_UPI_PAISE,
-                              Math.max(MIN_UPI_PAISE, Math.round(parsedPaise / 100) * 100)
-                            )
-                          )}
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                </>
+                          )
+                        )}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
               )}
 
               {!amountValid ? (
@@ -395,7 +422,7 @@ export default function PayScreen() {
                   UPI payments must be between ₹1 and ₹1,00,000.
                 </Text>
               ) : null}
-            </Card>
+            </View>
 
             {/* 2. Single payee block: name + UPI ID once */}
             <Card>
@@ -545,6 +572,13 @@ export default function PayScreen() {
             </Text>
           </ScrollView>
 
+          {editingAmount ? (
+            <View style={styles.padFooter}>
+              <AmountPad onChange={setAmountInput} disabled={checkOpen} />
+              <Button label="Done" variant="primary" onPress={finishAmount} fullWidth />
+            </View>
+          ) : null}
+
           {toast ? (
             <View style={styles.toastOverlay}>
               <Toast text={toast} />
@@ -571,8 +605,7 @@ export default function PayScreen() {
               client_request_id: requestId,
             });
             setCheckOpen(false);
-            showToast(`Marked as paid. Waiting for ${receiver.display_name} to confirm.`);
-            router.replace({ pathname: '/room/[id]', params: { id: roomId } });
+            setRecorded({ paise: parsedPaise, name: receiver.display_name });
           } catch (e) {
             setRecordError(dbErrorText(e));
           }

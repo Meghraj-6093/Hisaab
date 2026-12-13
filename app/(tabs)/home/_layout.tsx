@@ -1,12 +1,8 @@
 import { Stack } from 'expo-router';
-import { largeTitleStack } from '@/styles/navigation';
 import { useTheme } from '@/styles/theme';
 
+// Home draws its own header: greeting and one large figure.
 export default function HomeLayout() {
   const c = useTheme();
-  return (
-    <Stack screenOptions={{ ...largeTitleStack(c), title: 'Home' }}>
-      <Stack.Screen name="index" options={{ title: 'Home' }} />
-    </Stack>
-  );
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }} />;
 }

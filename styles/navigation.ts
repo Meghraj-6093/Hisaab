@@ -9,7 +9,7 @@ export function largeTitleStack(c: ThemeColors): NativeStackNavigationOptions {
     headerLargeTitleShadowVisible: false,
     headerShadowVisible: false,
     headerTintColor: c.primary,
-    headerStyle: { backgroundColor: c.structure },
+    headerStyle: { backgroundColor: c.bg },
     headerLargeStyle: { backgroundColor: c.structure },
     headerTitleStyle:
       Platform.OS === 'web'

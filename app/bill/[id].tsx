@@ -24,7 +24,6 @@ import {
   Card,
   EmptyState,
   IconButton,
-  Money,
   ScreenHeader,
   Skeleton,
 } from '@/components/ui';
@@ -230,17 +229,23 @@ export default function BillDetailScreen() {
               </View>
             ) : null}
 
-            <Card>
-              <View style={styles.heroTop}>
-                <View style={styles.catBadge}>
-                  <CatIcon size={16} strokeWidth={2} color={c.textMuted} />
-                  <Text style={styles.catText}>{catMeta.label}</Text>
-                </View>
+            <View
+              style={[
+                styles.hero,
+                { backgroundColor: c.categories[expense.category] ?? c.categories.other },
+              ]}
+            >
+              <View style={styles.catBadge}>
+                <CatIcon size={16} strokeWidth={2} color={c.onBright} />
+                <Text style={styles.catText}>{catMeta.label}</Text>
               </View>
-
               <Text style={styles.title}>{expense.title}</Text>
-              <Money paise={expense.amount_paise} tone="neutral" size="display" />
+              <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
+                {formatINR(expense.amount_paise)}
+              </Text>
+            </View>
 
+            <Card>
               <View style={styles.metaList}>
                 <View style={styles.metaRow}>
                   <Text style={styles.metaLabel}>Paid by</Text>

@@ -65,7 +65,7 @@ export function makeSettingsStyles(c: ThemeColors) {
       gap: spacing.md,
     },
     rowDivider: {
-      borderBottomWidth: 2,
+      borderBottomWidth: 1,
       borderBottomColor: c.border,
     },
     rowLeft: {
@@ -126,7 +126,7 @@ export function makeSettingsStyles(c: ThemeColors) {
       maxWidth: 420,
       backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: c.border,
       padding: spacing.xl,
       gap: spacing.md,

@@ -43,7 +43,7 @@ export function SegmentedControl<T extends string>({
               active && {
                 backgroundColor: c.primary,
                 borderColor: c.border,
-                borderWidth: 2,
+                borderWidth: 1,
               },
               pressed && !active && { backgroundColor: c.surfaceAlt },
             ]}
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
     borderRadius: radius.button,
-    borderWidth: 2,
+    borderWidth: 1,
     padding: spacing.xs,
     gap: spacing.xs,
   },

@@ -25,34 +25,25 @@ export function makeBalancesStyles(c: ThemeColors) {
     },
 
     // Hero
-    heroCard: {
+    hero: {
       gap: spacing.xs,
-    },
-    heroEyebrow: {
-      ...typography.caption,
-      color: c.textMuted,
     },
     heroWords: {
       ...typography.label,
-      marginTop: spacing.xs,
-    },
-    justSettledText: {
-      ...typography.caption,
-      color: c.positive,
-      marginTop: spacing.xs,
+      color: c.textMuted,
     },
     heroActions: {
       flexDirection: 'row',
       gap: spacing.sm,
-      marginTop: spacing.md,
-      paddingTop: spacing.md,
-      borderTopWidth: 2,
-      borderTopColor: c.border,
+      marginTop: spacing.sm,
     },
     heroActionSlot: {
       flex: 1,
     },
 
+    section: {
+      gap: spacing.sm,
+    },
     sectionHeading: {
       ...typography.heading,
       color: c.text,
@@ -62,70 +53,101 @@ export function makeBalancesStyles(c: ThemeColors) {
       color: c.textMuted,
     },
 
-    // Merged people list
-    peopleList: {
+    // People, three across
+    grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      rowGap: spacing.md,
+    },
+    person: {
+      width: '33.333%',
+      alignItems: 'center',
+      paddingHorizontal: spacing.xs,
+      paddingVertical: spacing.xs,
+      gap: 2,
+    },
+    personPressed: {
+      opacity: 0.7,
+    },
+    personName: {
+      ...typography.label,
+      color: c.text,
       marginTop: spacing.xs,
     },
-    personRow: {
-      paddingVertical: spacing.md,
-      borderBottomWidth: 2,
-      borderBottomColor: c.border,
+    personNet: {
+      ...typography.bodyStrong,
+      ...tabularNums,
+      color: c.textMuted,
+    },
+    personWords: {
+      ...typography.caption,
+      color: c.textMuted,
+    },
+    waitingDot: {
+      position: 'absolute',
+      right: -2,
+      bottom: -2,
+      width: 20,
+      height: 20,
+      borderRadius: radius.full,
+      backgroundColor: c.warning,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    // Who pays whom, on the white sheet
+    planSheet: {
+      backgroundColor: c.sheet,
+      borderRadius: radius.sheet,
+      padding: spacing.md,
+    },
+    planHeading: {
+      ...typography.heading,
+      color: c.onSheet,
+      marginBottom: spacing.xs,
+    },
+    planRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
       gap: spacing.sm,
+      minHeight: 64,
     },
-    personRowLast: {
-      borderBottomWidth: 0,
-      paddingBottom: 0,
+    planRowDivider: {
+      borderBottomWidth: 1,
+      borderBottomColor: c.sheetLine,
     },
-    personTop: {
+    planText: {
+      ...typography.caption,
+      color: c.onSheetMuted,
+      flex: 1,
+    },
+    planAmount: {
+      ...typography.bodyStrong,
+      ...tabularNums,
+      color: c.onSheet,
+    },
+
+    // Person sheet
+    detail: {
+      gap: spacing.md,
+    },
+    detailTop: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.md,
     },
-    personNameCol: {
-      flex: 1,
-      minWidth: 0,
+    detailCol: {
+      alignItems: 'flex-start',
       gap: 2,
-    },
-    personName: {
-      ...typography.bodyStrong,
-      color: c.text,
-    },
-    personSubNote: {
-      ...typography.caption,
-      color: c.textMuted,
-    },
-    personPendingNote: {
-      ...typography.caption,
-      color: c.warning,
-    },
-    personBalanceRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      flexWrap: 'wrap',
-      gap: spacing.xs,
-      paddingLeft: 48,
-    },
-    personNetWords: {
-      ...typography.label,
-      color: c.textMuted,
-    },
-    expandedDrawer: {
-      marginLeft: 48,
-      paddingTop: spacing.sm,
-      borderTopWidth: 2,
-      borderTopColor: c.border,
-      gap: spacing.sm,
     },
     breakdownText: {
       ...typography.caption,
       ...tabularNums,
       color: c.textMuted,
     },
-    drawerActions: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: spacing.sm,
+    pendingNote: {
+      ...typography.caption,
+      color: c.warning,
     },
 
     // Sheets / Modals
@@ -141,7 +163,7 @@ export function makeBalancesStyles(c: ThemeColors) {
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
       borderRadius: radius.card,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: c.border,
       backgroundColor: c.surfaceAlt,
     },
@@ -176,7 +198,7 @@ export function makeBalancesStyles(c: ThemeColors) {
       maxWidth: 420,
       backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: c.border,
       padding: spacing.xl,
       gap: spacing.md,

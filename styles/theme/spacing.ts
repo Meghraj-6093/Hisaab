@@ -11,17 +11,17 @@ export const spacing = {
 } as const;
 
 export const radius = {
-  input: 10,
-  card: 14,
-  button: 10,
-  bubble: 14,
-  bubbleTail: 2,
-  sheet: 20,
+  input: 14,
+  card: 22,
+  button: 9999,
+  bubble: 20,
+  bubbleTail: 6,
+  sheet: 28,
   full: 9999,
 } as const;
 
 /** Outline weight for cards, buttons, inputs and dividers. */
-export const stroke = 2;
+export const stroke = 1;
 
 export const motion = {
   // Press feedback: quick and slightly springy.

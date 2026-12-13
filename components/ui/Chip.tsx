@@ -56,6 +56,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.input,
-    borderWidth: 2,
+    borderWidth: 1,
   },
 });

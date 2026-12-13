@@ -37,11 +37,9 @@ function makeStyles(c: ThemeColors) {
     card: {
       backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 2,
-      borderColor: c.border,
       padding: spacing.md,
       gap: spacing.sm,
-      minWidth: 230,
+      minWidth: 288,
     },
     topRow: {
       flexDirection: 'row',
@@ -117,7 +115,7 @@ function makeStyles(c: ThemeColors) {
       maxWidth: 420,
       backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: c.border,
       padding: spacing.xl,
       gap: spacing.lg,

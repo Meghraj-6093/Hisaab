@@ -9,9 +9,10 @@ type Props = {
   message: Message;
   roomName: string;
   amount?: ActivityAmount;
-  /** Rows join into one outlined list, so the ends get the rounded corners. */
-  first: boolean;
+  /** No divider under the last row. */
   last: boolean;
+  /** Set when the row sits on the white sheet. */
+  onSheet?: boolean;
   onPress: () => void;
 };
 
@@ -29,10 +30,12 @@ export function formatActivityWhen(iso: string): string {
  * One bill, payment or system event. The body is the same sentence the room
  * chat shows, so both places read the same.
  */
-export function ActivityRow({ message, roomName, amount, first, last, onPress }: Props) {
+export function ActivityRow({ message, roomName, amount, last, onSheet = false, onPress }: Props) {
   const c = useTheme();
   const Icon = message.kind === 'expense' ? Receipt : message.kind === 'payment' ? Send : Info;
   const money = amount ? formatINR(amount.paise) : null;
+  const text = onSheet ? c.onSheet : c.text;
+  const muted = onSheet ? c.onSheetMuted : c.textMuted;
 
   return (
     <Pressable
@@ -43,33 +46,35 @@ export function ActivityRow({ message, roomName, amount, first, last, onPress }:
         .join(', ')}
       style={({ pressed }) => [
         styles.row,
-        { backgroundColor: pressed ? c.surfaceAlt : c.surface, borderColor: c.border },
-        first && styles.first,
-        last && styles.last,
+        pressed && { backgroundColor: onSheet ? c.sheetPressed : c.surface },
         Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
       ]}
     >
-      <Icon size={20} strokeWidth={2} color={c.textMuted} />
-      <View style={styles.main}>
-        <Text style={[typography.body, { color: c.text }]} numberOfLines={2}>
+      <View style={[styles.icon, { backgroundColor: onSheet ? c.sheetPressed : c.surfaceAlt }]}>
+        <Icon size={20} strokeWidth={2} color={text} />
+      </View>
+      <View style={[styles.main, !last && styles.divider, !last && { borderBottomColor: onSheet ? c.sheetLine : c.border }]}>
+        <View style={styles.words}>
+        <Text style={[typography.label, { color: text }]} numberOfLines={2}>
           {message.body}
         </Text>
-        <Text style={[typography.caption, { color: c.textMuted }]} numberOfLines={1}>
+        <Text style={[typography.caption, { color: muted }]} numberOfLines={1}>
           {roomName} · {formatActivityWhen(message.created_at)}
         </Text>
-      </View>
-      {money ? (
+        </View>
+        {money ? (
         <Text
           style={[
             typography.bodyStrong,
             tabularNums,
-            { color: amount?.cancelled ? c.textMuted : c.text },
+            { color: amount?.cancelled ? muted : text },
             amount?.cancelled && styles.cancelled,
           ]}
         >
           {money}
         </Text>
-      ) : null}
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -79,23 +84,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: 64,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderLeftWidth: 2,
-    borderRightWidth: 2,
-    borderBottomWidth: 2,
   },
-  first: {
-    borderTopWidth: 2,
-    borderTopLeftRadius: radius.card,
-    borderTopRightRadius: radius.card,
-  },
-  last: {
-    borderBottomLeftRadius: radius.card,
-    borderBottomRightRadius: radius.card,
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   main: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 68,
+    paddingVertical: spacing.sm,
+  },
+  divider: {
+    borderBottomWidth: 1,
+  },
+  words: {
     flex: 1,
     gap: 2,
   },

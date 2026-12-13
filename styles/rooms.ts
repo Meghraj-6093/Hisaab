@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import {
-  fonts,
   radius,
+  shadows,
   spacing,
   tabularNums,
   typography,
@@ -12,15 +12,26 @@ export function makeRoomsStyles(c: ThemeColors) {
   return StyleSheet.create({
     safe: {
       flex: 1,
-      backgroundColor: c.structure,
-    },
-    bodyWrap: {
-      flex: 1,
       backgroundColor: c.bg,
     },
-    innerWrap: {
-      flex: 1,
+    header: {
       width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+    },
+    headerTitle: {
+      ...typography.largeTitle,
+      color: c.text,
+      flex: 1,
+    },
+    headerBtn: {
+      minHeight: 48,
+      paddingHorizontal: spacing.md,
     },
     bannerWrap: {
       width: '100%',
@@ -31,18 +42,20 @@ export function makeRoomsStyles(c: ThemeColors) {
       width: '100%',
       maxWidth: 560,
       alignSelf: 'center',
-      padding: spacing.lg,
-      gap: spacing.md,
+      paddingHorizontal: spacing.md,
+      paddingTop: spacing.sm,
+      gap: spacing.sm,
       flexGrow: 1,
     },
 
-    // Hero card
-    heroCard: {
-      gap: 0,
-      paddingVertical: spacing.sm,
+    // Total
+    hero: {
+      marginBottom: spacing.sm,
+      gap: spacing.xs,
     },
     heroWords: {
       ...typography.label,
+      color: c.textMuted,
     },
     heroFooter: {
       paddingHorizontal: spacing.xs,
@@ -62,14 +75,14 @@ export function makeRoomsStyles(c: ThemeColors) {
       gap: spacing.xs,
     },
     heroUpgradeBtn: {
-      minHeight: 36,
-      paddingHorizontal: spacing.sm,
+      minHeight: 48,
+      paddingHorizontal: spacing.md,
       justifyContent: 'center',
-      borderRadius: radius.input,
+      borderRadius: radius.full,
     },
     heroUpgradeText: {
       ...typography.label,
-      color: c.primary,
+      color: c.text,
     },
 
     // Push banner
@@ -100,73 +113,93 @@ export function makeRoomsStyles(c: ThemeColors) {
       justifyContent: 'flex-end',
     },
 
-    // Section heading
-    sectionRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginTop: spacing.md,
-    },
-    sectionTitle: {
-      ...typography.heading,
-      color: c.text,
-    },
-
-    // Room cards
+    // Room cards: solid colour, set per room
     roomCard: {
-      backgroundColor: c.surface,
-      borderWidth: 2,
-      borderColor: c.border,
+      minHeight: 136,
+      justifyContent: 'space-between',
       borderRadius: radius.card,
-      padding: spacing.lg,
+      padding: spacing.md,
       gap: spacing.md,
     },
+    roomCardArchived: {
+      opacity: 0.6,
+    },
     roomCardPressed: {
-      backgroundColor: c.surfaceAlt,
-      transform: [{ scale: 0.985 }],
+      transform: [{ scale: 0.98 }],
     },
     roomTopRow: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
       gap: spacing.md,
     },
-    roomMainCol: {
-      flex: 1,
-      minWidth: 0,
-      gap: 2,
-    },
     roomName: {
-      ...typography.bodyStrong,
-      color: c.text,
+      ...typography.heading,
+      flex: 1,
     },
     roomMeta: {
       ...typography.caption,
-      color: c.textMuted,
     },
-    roomBalanceRow: {
-      paddingTop: spacing.sm,
-      borderTopWidth: 2,
-      borderTopColor: c.border,
+    roomWords: {
+      ...typography.caption,
+    },
+    roomAmount: {
+      ...typography.largeTitle,
+      ...tabularNums,
+    },
+
+    // Floating "you owe" bar above the tabs
+    oweWrap: {
+      position: 'absolute',
+      left: spacing.md,
+      right: spacing.md,
+      alignItems: 'center',
+      pointerEvents: 'box-none',
+    },
+    oweBar: {
+      ...shadows.floating,
+      width: '100%',
+      maxWidth: 528,
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
-      flexWrap: 'wrap',
-      gap: spacing.xs,
+      gap: spacing.md,
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: radius.full,
+      paddingLeft: spacing.xl,
+      paddingRight: spacing.sm,
+      paddingVertical: spacing.sm,
     },
-    roomAmountCol: {
-      flexShrink: 0,
-      alignItems: 'flex-end',
-      gap: 2,
+    oweTextCol: {
+      flex: 1,
+      minWidth: 0,
     },
-    roomBalanceWords: {
+    oweTitle: {
+      ...typography.label,
+      ...tabularNums,
+      color: c.text,
+    },
+    oweRoom: {
       ...typography.caption,
       color: c.textMuted,
+    },
+    owePill: {
+      backgroundColor: c.primary,
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.xl,
+      minHeight: 40,
+      justifyContent: 'center',
+    },
+    owePillText: {
+      ...typography.label,
+      color: c.onPrimary,
     },
 
     // Archived accordion
     archivedSection: {
       marginTop: spacing.sm,
-      gap: spacing.md,
+      gap: spacing.sm,
     },
     archivedToggle: {
       flexDirection: 'row',
@@ -192,47 +225,8 @@ export function makeRoomsStyles(c: ThemeColors) {
       width: '100%',
       maxWidth: 560,
       alignSelf: 'center',
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    skeletonHero: {
-      gap: spacing.md,
-    },
-    skeletonCard: {
-      backgroundColor: c.surface,
-      borderWidth: 2,
-      borderColor: c.border,
-      borderRadius: radius.card,
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    skeletonRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.md,
-    },
-
-    // Bottom CTA bar above tabs
-    ctaOuter: {
-      backgroundColor: c.bg,
-      borderTopWidth: 2,
-      borderTopColor: c.border,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.sm,
-    },
-    ctaInner: {
-      width: '100%',
-      maxWidth: 560,
-      alignSelf: 'center',
-      flexDirection: 'row',
+      padding: spacing.md,
       gap: spacing.sm,
-    },
-    ctaBtn: {
-      flex: 1,
-    },
-    unusedTabular: {
-      ...tabularNums,
-      fontFamily: fonts.regular,
     },
   });
 }

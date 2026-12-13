@@ -4,8 +4,8 @@
   "description": "Split bills with friends. Pay back with UPI.",
   "start_url": "/rooms",
   "display": "standalone",
-  "theme_color": "#E8E7F0",
-  "background_color": "#F4F4F8",
+  "theme_color": "#0D0D10",
+  "background_color": "#0D0D10",
   "icons": [
     {
       "src": "/icon-192.png",

@@ -2,7 +2,6 @@ import { useAuth } from '@clerk/expo';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  CheckCircle2,
   ChevronRight,
   Clock,
   Plus,
@@ -31,7 +30,6 @@ import {
   Card,
   EmptyState,
   IconButton,
-  Money,
   ScreenHeader,
   Skeleton,
   Toast,
@@ -53,7 +51,7 @@ import {
 } from '@/lib/queries';
 import { useRoomChannel } from '@/lib/realtime';
 import { makeRoomStyles } from '@/styles/room';
-import { useTheme } from '@/styles/theme';
+import { pickById, useTheme } from '@/styles/theme';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -168,20 +166,14 @@ export default function RoomChatScreen() {
   );
 
   const myNet = myRoomRow?.my_net_paise ?? 0;
-  const netTone: 'positive' | 'negative' | 'muted' =
-    myNet >= SETTLED_THRESHOLD_PAISE
-      ? 'positive'
-      : myNet <= -SETTLED_THRESHOLD_PAISE
-      ? 'negative'
-      : 'muted';
-  const netDirection: 'getBack' | 'owe' | 'settled' =
-    netTone === 'positive' ? 'getBack' : netTone === 'negative' ? 'owe' : 'settled';
   const netWords =
-    netTone === 'positive'
+    myNet >= SETTLED_THRESHOLD_PAISE
       ? 'You get back'
-      : netTone === 'negative'
+      : myNet <= -SETTLED_THRESHOLD_PAISE
       ? 'You owe'
       : 'All settled';
+  const settled = netWords === 'All settled';
+  const roomColour = pickById(roomId, c.roomPalette);
 
   const todayKey = istDayKey(new Date(todayRefMs).toISOString());
   const yesterdayKey = istDayKey(new Date(todayRefMs - 86_400_000).toISOString());
@@ -423,41 +415,27 @@ export default function RoomChatScreen() {
           <Pressable
             style={({ pressed }) => [
               styles.balanceStrip,
-              pressed && { backgroundColor: c.surfaceAlt },
+              { backgroundColor: roomColour.bg },
+              pressed && { opacity: 0.85 },
               Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
             ]}
             onPress={() =>
               router.push({ pathname: '/balances/[roomId]', params: { roomId } })
             }
             accessibilityRole="button"
-            accessibilityLabel={`${netWords} ${formatINR(Math.abs(myNet))}. Open balances`}
+            accessibilityLabel={`${netWords}${settled ? '' : ` ${formatINR(Math.abs(myNet))}`}. Open balances`}
           >
             <View style={styles.balanceLeft}>
-              <Text
-                style={
-                  netTone === 'positive'
-                    ? styles.balanceWordsPositive
-                    : netTone === 'negative'
-                    ? styles.balanceWordsNegative
-                    : styles.balanceWordsSettled
-                }
-              >
-                {netWords}
-              </Text>
-              {netDirection !== 'settled' ? (
-                <Money
-                  paise={myNet}
-                  tone={netTone}
-                  direction={netDirection}
-                  size="label"
-                />
-              ) : (
-                <CheckCircle2 size={16} strokeWidth={2} color={c.textMuted} />
+              <Text style={[styles.balanceWords, { color: roomColour.ink }]}>{netWords}</Text>
+              {settled ? null : (
+                <Text style={[styles.balanceAmount, { color: roomColour.ink }]} numberOfLines={1} adjustsFontSizeToFit>
+                  {formatINR(Math.abs(myNet))}
+                </Text>
               )}
             </View>
-            <View style={styles.balanceAction}>
-              <Text style={styles.balanceLink}>Balances</Text>
-              <ChevronRight size={18} strokeWidth={2} color={c.primary} />
+            <View style={[styles.balanceAction, { backgroundColor: roomColour.ink }]}>
+              <Text style={[styles.balanceActionText, { color: roomColour.bg }]}>Balances</Text>
+              <ChevronRight size={16} strokeWidth={2} color={roomColour.bg} />
             </View>
           </Pressable>
         </View>
@@ -481,7 +459,7 @@ export default function RoomChatScreen() {
                 {memberNames.get(pendingForMe.from_user) ?? 'Someone'} says they paid you{' '}
                 {formatINR(pendingForMe.amount_paise)}. Check your bank app, then confirm.
               </Text>
-              <Text style={styles.balanceLink}>Review</Text>
+              <Text style={styles.reviewText}>Review</Text>
             </Pressable>
           </View>
         ) : null}
@@ -587,7 +565,7 @@ export default function RoomChatScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Add bill"
                     >
-                      <Plus size={18} strokeWidth={2} color={c.primary} />
+                      <Plus size={20} strokeWidth={2} color={c.onPrimary} />
                       <Text style={styles.addBillBtnText}>Add bill</Text>
                     </Pressable>
 

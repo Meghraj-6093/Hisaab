@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProUpsellSheet } from '@/components/ProUpsellSheet';
+import { useTabBarSpace } from '@/components/TabBar';
 import {
   Avatar,
   Button,
@@ -43,6 +44,7 @@ import { useTheme } from '@/styles/theme';
 
 export default function SettingsScreen({ title = 'Settings' }: { title?: string }) {
   const c = useTheme();
+  const tabSpace = useTabBarSpace();
   const styles = useMemo(() => makeSettingsStyles(c), [c]);
 
   const { ready } = useGuard();
@@ -251,7 +253,7 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
 
       <View style={styles.bodyWrap}>
         <View style={styles.wrapper}>
-          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: tabSpace }]} keyboardShouldPersistTaps="handled">
             {/* Profile card */}
             <Text style={styles.sectionLabel}>Profile</Text>
             <Card>

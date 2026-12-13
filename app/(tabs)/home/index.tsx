@@ -4,11 +4,12 @@ import { useMemo } from 'react';
 import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActivityRow } from '@/components/ActivityRow';
-import { Avatar, Button, Card, EmptyState, Money, Skeleton } from '@/components/ui';
+import { useTabBarSpace } from '@/components/TabBar';
+import { Avatar, Button, EmptyState, HeroAmount, Skeleton } from '@/components/ui';
 import { useGuard } from '@/lib/guard';
 import { SETTLED_THRESHOLD_PAISE, formatINR } from '@/lib/money';
 import { useActivityAmounts, useMyProfile, useMyRooms, useRoomActivity } from '@/lib/queries';
-import { radius, spacing, typography, useTheme } from '@/styles/theme';
+import { pickById, radius, spacing, tabularNums, typography, useTheme } from '@/styles/theme';
 import type { Message, MyRoom } from '@/types/db';
 
 const RECENT_COUNT = 6;
@@ -22,6 +23,7 @@ function greeting(now: Date): string {
 
 export default function HomeScreen() {
   const c = useTheme();
+  const tabSpace = useTabBarSpace();
   const { ready } = useGuard();
   const { data: profile } = useMyProfile();
   const { data: rooms, isLoading, isRefetching, refetch } = useMyRooms();
@@ -61,11 +63,11 @@ export default function HomeScreen() {
 
   if (!ready || (isLoading && !rooms)) {
     return (
-      <SafeAreaView edges={['left', 'right']} style={[styles.safe, { backgroundColor: c.bg }]}>
-        <View style={styles.content}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, { backgroundColor: c.bg }]}>
+        <View style={[styles.column, styles.top]}>
           <Skeleton width="40%" height={14} />
-          <Skeleton width="100%" height={150} borderRadius={radius.card} />
-          <Skeleton width="100%" height={110} borderRadius={radius.card} />
+          <Skeleton width="60%" height={48} />
+          <Skeleton width="100%" height={120} borderRadius={radius.card} />
         </View>
       </SafeAreaView>
     );
@@ -73,7 +75,7 @@ export default function HomeScreen() {
 
   if (activeRooms.length === 0) {
     return (
-      <SafeAreaView edges={['left', 'right']} style={[styles.safe, { backgroundColor: c.bg }]}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, { backgroundColor: c.bg }]}>
         <EmptyState
           icon={<Users size={28} strokeWidth={2} color={c.textMuted} />}
           title="Start with a room"
@@ -85,14 +87,14 @@ export default function HomeScreen() {
     );
   }
 
-  // The hero leads with one thing: what you owe first, then what is owed to you.
+  // The top leads with one thing: what you owe first, then what is owed to you.
   const heroTone = toPay.length > 0 ? 'owe' : toCollect.length > 0 ? 'collect' : 'settled';
   const nextToPay = toPay[0];
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.safe, { backgroundColor: c.bg }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, { backgroundColor: c.bg }]}>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={styles.scroll}
         refreshControl={
           <RefreshControl
             refreshing={isRefetching || activityRefetching}
@@ -104,51 +106,75 @@ export default function HomeScreen() {
           />
         }
       >
-        <Text style={[typography.label, { color: c.textMuted }]}>
-          {greeting(new Date())}
-          {firstName ? `, ${firstName}` : ''}
-        </Text>
+        <View style={[styles.column, styles.top]}>
+          <View style={styles.greetingRow}>
+            {profile ? <Avatar userId={profile.id} name={profile.display_name} size={36} /> : null}
+            <Text style={[typography.label, { color: c.textMuted }]}>
+              {greeting(new Date())}
+              {firstName ? `, ${firstName}` : ''}
+            </Text>
+          </View>
 
-        <Card tone="structure" style={styles.hero}>
-          {heroTone === 'owe' ? (
-            <>
-              <Text style={[typography.heading, { color: c.text }]}>You owe</Text>
-              <Money paise={totalOwe} tone="negative" direction="owe" size="display" />
-              <Text style={[typography.caption, { color: c.textMuted }]}>
-                across {toPay.length} {toPay.length === 1 ? 'room' : 'rooms'}
-                {totalCollect > 0 ? ` · ${formatINR(totalCollect)} owed to you` : ''}
-              </Text>
-              {nextToPay ? (
-                <View style={styles.heroAction}>
-                  <Button label={`Settle up in ${nextToPay.name}`} onPress={() => openBalances(nextToPay)} fullWidth />
-                </View>
-              ) : null}
-            </>
-          ) : heroTone === 'collect' ? (
-            <>
-              <Text style={[typography.label, { color: c.text }]}>
-                You get back across {toCollect.length} {toCollect.length === 1 ? 'room' : 'rooms'}
-              </Text>
-              <Money paise={totalCollect} tone="positive" direction="getBack" size="display" />
-            </>
-          ) : (
-            <>
-              <CheckCircle2 size={32} strokeWidth={2} color={c.positive} />
-              <Text style={[typography.title, { color: c.text }]}>All settled</Text>
-              <Text style={[typography.caption, { color: c.textMuted }]}>Nothing to settle across your rooms.</Text>
-            </>
-          )}
-        </Card>
+          <View style={styles.hero}>
+            {heroTone === 'owe' ? (
+              <>
+                <Text style={[typography.label, { color: c.negative }]}>You owe</Text>
+                <HeroAmount paise={totalOwe} />
+                <Text style={[typography.caption, { color: c.textMuted }]}>
+                  across {toPay.length} {toPay.length === 1 ? 'room' : 'rooms'}
+                </Text>
+                {nextToPay ? (
+                  <Button
+                    label={`Settle up in ${nextToPay.name}`}
+                    onPress={() => openBalances(nextToPay)}
+                    style={styles.heroAction}
+                  />
+                ) : null}
+              </>
+            ) : heroTone === 'collect' ? (
+              <>
+                <Text style={[typography.label, { color: c.positive }]}>
+                  You get back across {toCollect.length} {toCollect.length === 1 ? 'room' : 'rooms'}
+                </Text>
+                <HeroAmount paise={totalCollect} />
+              </>
+            ) : (
+              <>
+                <CheckCircle2 size={40} strokeWidth={2} color={c.positive} />
+                <Text style={[typography.hero, { color: c.text }]}>All settled</Text>
+                <Text style={[typography.caption, { color: c.textMuted }]}>Nothing to settle across your rooms.</Text>
+              </>
+            )}
+          </View>
 
-        <View style={styles.sectionRow}>
-          <Text style={[typography.heading, { color: c.text }]}>Rooms</Text>
+          {heroTone === 'owe' && totalCollect > 0 ? (
+            <View style={[styles.collect, { backgroundColor: c.surface }]}>
+              <View>
+                <Text style={[typography.caption, { color: c.textMuted }]}>Owed to you</Text>
+                <Text style={[typography.title, tabularNums, { color: c.positive }]}>{formatINR(totalCollect)}</Text>
+              </View>
+              <View style={styles.stack}>
+                {toCollect.slice(0, 3).map((room, index) => (
+                  <View key={room.room_id} style={index > 0 && styles.overlap}>
+                    <Avatar userId={room.room_id} name={room.name} size={36} />
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tiles}>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.tileRow}
+          contentContainerStyle={styles.tiles}
+        >
           {activeRooms.map((room) => {
             const owe = room.my_net_paise <= -SETTLED_THRESHOLD_PAISE;
             const get = room.my_net_paise >= SETTLED_THRESHOLD_PAISE;
-            const dot = owe ? c.negative : get ? c.positive : c.surface;
             const label = owe ? 'You owe' : get ? 'You get back' : 'All settled';
+            const colour = pickById(room.room_id, c.roomPalette);
             return (
               <Pressable
                 key={room.room_id}
@@ -157,61 +183,64 @@ export default function HomeScreen() {
                 accessibilityLabel={`${room.name}, ${label}`}
                 style={({ pressed }) => [
                   styles.tile,
-                  { backgroundColor: pressed ? c.surfaceAlt : c.surface, borderColor: c.border },
+                  { backgroundColor: colour.bg },
+                  pressed && styles.tilePressed,
                   Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
                 ]}
               >
-                <Avatar userId={room.room_id} name={room.name} size={44} />
-                <Text style={[typography.bodyStrong, { color: c.text }]} numberOfLines={1}>
+                <Text style={[typography.bodyStrong, { color: colour.ink }]} numberOfLines={2}>
                   {room.name}
                 </Text>
-                <View style={styles.tileStatus}>
-                  <View style={[styles.dot, { backgroundColor: dot, borderColor: c.border }]} />
-                  <Text style={[typography.caption, { color: c.textMuted }]} numberOfLines={1}>
+                <View>
+                  <Text style={[typography.caption, { color: colour.ink }]} numberOfLines={1}>
                     {label}
                   </Text>
+                  {owe || get ? (
+                    <Text style={[typography.title, tabularNums, { color: colour.ink }]} numberOfLines={1} adjustsFontSizeToFit>
+                      {formatINR(Math.abs(room.my_net_paise))}
+                    </Text>
+                  ) : null}
                 </View>
               </Pressable>
             );
           })}
         </ScrollView>
 
-        <View style={styles.sectionRow}>
-          <Text style={[typography.heading, { color: c.text }]}>Lately</Text>
-          <Pressable
-            onPress={() => router.push('/activity/index')}
-            accessibilityRole="button"
-            accessibilityLabel="See all activity"
-            style={({ pressed }) => [styles.seeAll, pressed && { opacity: 0.6 }]}
-          >
-            <Text style={[typography.label, { color: c.primary }]}>See all</Text>
-          </Pressable>
-        </View>
+        <View style={[styles.sheet, { backgroundColor: c.sheet, paddingBottom: tabSpace }]}>
+          <View style={[styles.column, styles.sheetColumn]}>
+            <View style={styles.sectionRow}>
+              <Text style={[typography.heading, { color: c.onSheet }]}>Lately</Text>
+              <Pressable
+                onPress={() => router.push('/activity/index')}
+                accessibilityRole="button"
+                accessibilityLabel="See all activity"
+                style={({ pressed }) => [styles.seeAll, pressed && { opacity: 0.6 }]}
+              >
+                <Text style={[typography.label, { color: c.onSheetMuted }]}>See all</Text>
+              </Pressable>
+            </View>
 
-        {recent.length > 0 ? (
-          <View>
-            {recent.map((message, index) => (
-              <ActivityRow
-                key={`${message.room_id}-${message.id}`}
-                message={message}
-                roomName={roomNames.get(message.room_id) ?? 'Room'}
-                amount={amounts?.[message.expense_id ?? message.payment_id ?? '']}
-                first={index === 0}
-                last={index === recent.length - 1}
-                onPress={() => openRoom(message.room_id)}
-              />
-            ))}
+            {recent.length > 0 ? (
+              <View>
+                {recent.map((message, index) => (
+                  <ActivityRow
+                    key={`${message.room_id}-${message.id}`}
+                    message={message}
+                    roomName={roomNames.get(message.room_id) ?? 'Room'}
+                    amount={amounts?.[message.expense_id ?? message.payment_id ?? '']}
+                    last={index === recent.length - 1}
+                    onSheet
+                    onPress={() => openRoom(message.room_id)}
+                  />
+                ))}
+              </View>
+            ) : (
+              <Text style={[typography.body, styles.emptyLine, { color: c.onSheetMuted }]}>
+                {activityLoading ? 'Loading…' : 'No bills or payments yet.'}
+              </Text>
+            )}
           </View>
-        ) : activityLoading ? (
-          <View style={styles.skeletonList}>
-            <Skeleton width="100%" height={56} />
-            <Skeleton width="100%" height={56} />
-          </View>
-        ) : (
-          <Card style={styles.block}>
-            <Text style={[typography.body, { color: c.textMuted }]}>No bills or payments yet.</Text>
-          </Card>
-        )}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -221,62 +250,88 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
   },
-  content: {
+  scroll: {
+    flexGrow: 1,
+  },
+  column: {
     width: '100%',
     maxWidth: 560,
     alignSelf: 'center',
+  },
+  top: {
     padding: spacing.md,
     gap: spacing.md,
-    paddingBottom: spacing.xxl,
+  },
+  greetingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   hero: {
-    gap: 0,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
     alignItems: 'flex-start',
+    marginTop: spacing.sm,
+    gap: spacing.xs,
   },
   heroAction: {
-    alignSelf: 'stretch',
     marginTop: spacing.sm,
+  },
+  collect: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: radius.card,
+    padding: spacing.md,
+    gap: spacing.md,
+  },
+  stack: {
+    flexDirection: 'row',
+  },
+  overlap: {
+    marginLeft: -spacing.sm,
+  },
+  tileRow: {
+    flexGrow: 0,
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+    marginBottom: spacing.md,
+  },
+  tiles: {
+    paddingHorizontal: spacing.md,
+    gap: spacing.sm,
+  },
+  tile: {
+    width: 156,
+    minHeight: 128,
+    justifyContent: 'space-between',
+    padding: spacing.md,
+    borderRadius: radius.card,
+    gap: spacing.sm,
+  },
+  tilePressed: {
+    transform: [{ scale: 0.97 }],
+  },
+  sheet: {
+    flexGrow: 1,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    paddingTop: spacing.sm,
+  },
+  sheetColumn: {
+    gap: spacing.xs,
   },
   sectionRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: spacing.xs,
+    paddingHorizontal: spacing.md,
   },
   seeAll: {
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
   },
-  tiles: {
-    gap: spacing.md,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.sm,
-    paddingRight: spacing.sm,
-  },
-  tile: {
-    width: 150,
-    padding: spacing.md,
-    borderRadius: radius.card,
-    borderWidth: 2,
-    gap: spacing.xs,
-  },
-  tileStatus: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 2,
-  },
-  block: {
-    padding: spacing.md,
-  },
-  skeletonList: {
-    gap: spacing.sm,
+  emptyLine: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
   },
 });

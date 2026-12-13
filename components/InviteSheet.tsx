@@ -37,9 +37,9 @@ function makeStyles(c: ThemeColors) {
       left: 0,
     },
     sheet: {
-      borderTopWidth: 2,
-      borderLeftWidth: 2,
-      borderRightWidth: 2,
+      borderTopWidth: 1,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
       borderColor: c.border,
       width: '100%',
       maxWidth: 560,
@@ -72,7 +72,7 @@ function makeStyles(c: ThemeColors) {
     codeBox: {
       backgroundColor: c.surfaceAlt,
       borderRadius: radius.card,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: c.border,
       paddingVertical: spacing.xl,
       paddingHorizontal: spacing.lg,

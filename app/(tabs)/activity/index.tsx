@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActivityRow } from '@/components/ActivityRow';
+import { useTabBarSpace } from '@/components/TabBar';
 import { Chip, EmptyState, Skeleton } from '@/components/ui';
 import { useGuard } from '@/lib/guard';
 import { useActivityAmounts, useMyRooms, useRoomActivity } from '@/lib/queries';
@@ -13,6 +14,7 @@ import type { Message } from '@/types/db';
 
 export default function ActivityScreen() {
   const c = useTheme();
+  const tabSpace = useTabBarSpace();
   const { ready } = useGuard();
   const { data: rooms, isLoading: roomsLoading, isRefetching: roomsRefetching, refetch: refetchRooms } = useMyRooms();
 
@@ -54,7 +56,7 @@ export default function ActivityScreen() {
       <FlatList
         data={items}
         keyExtractor={(m) => `${m.room_id}-${m.id}`}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: tabSpace }]}
         refreshControl={
           <RefreshControl
             refreshing={roomsRefetching || activityRefetching}
@@ -82,16 +84,13 @@ export default function ActivityScreen() {
           ) : undefined
         }
         renderItem={({ item, index }) => (
-          <View style={styles.rowWrap}>
           <ActivityRow
             message={item}
             amount={amounts?.[item.expense_id ?? item.payment_id ?? '']}
-            first={index === 0}
             last={index === items.length - 1}
             roomName={roomNames.get(item.room_id) ?? 'Room'}
             onPress={() => router.push({ pathname: '/room/[id]', params: { id: item.room_id } })}
           />
-          </View>
         )}
         ListEmptyComponent={
           activityLoading ? (
@@ -121,11 +120,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 560,
     alignSelf: 'center',
-    paddingBottom: spacing.xxl,
     flexGrow: 1,
-  },
-  rowWrap: {
-    paddingHorizontal: spacing.md,
   },
   chips: {
     paddingHorizontal: spacing.md,

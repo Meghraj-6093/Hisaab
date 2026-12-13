@@ -1,5 +1,5 @@
 import { Platform, StyleSheet } from 'react-native';
-import { radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
 
 export function makeRoomStyles(c: ThemeColors) {
   return StyleSheet.create({
@@ -17,9 +17,8 @@ export function makeRoomStyles(c: ThemeColors) {
     },
     balanceStripOuter: {
       width: '100%',
-      backgroundColor: c.structure,
-      borderBottomWidth: 2,
-      borderBottomColor: c.border,
+      paddingHorizontal: spacing.md,
+      paddingBottom: spacing.sm,
     },
     balanceStrip: {
       width: '100%',
@@ -28,46 +27,43 @@ export function makeRoomStyles(c: ThemeColors) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      flexWrap: 'wrap',
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.sm,
-      gap: spacing.sm,
-      minHeight: 48,
+      padding: spacing.md,
+      gap: spacing.md,
+      minHeight: 72,
+      borderRadius: radius.card,
     },
     balanceLeft: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.xs,
-      flexWrap: 'wrap',
-      flexShrink: 1,
+      flex: 1,
+      minWidth: 0,
     },
-    balanceWordsPositive: {
-      ...typography.label,
-      color: c.positive,
+    balanceWords: {
+      ...typography.caption,
     },
-    balanceWordsNegative: {
-      ...typography.label,
-      color: c.negative,
-    },
-    balanceWordsSettled: {
-      ...typography.label,
-      color: c.textMuted,
+    balanceAmount: {
+      ...typography.largeTitle,
+      ...tabularNums,
     },
     balanceAction: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 2,
       flexShrink: 0,
+      minHeight: 40,
+      paddingLeft: spacing.md,
+      paddingRight: spacing.sm,
+      borderRadius: radius.full,
     },
-    balanceLink: {
+    balanceActionText: {
       ...typography.label,
-      color: c.primary,
+    },
+    reviewText: {
+      ...typography.label,
+      color: c.text,
     },
     pendingBanner: {
       width: '100%',
-      backgroundColor: c.surfaceAlt,
-      borderBottomWidth: 2,
-      borderBottomColor: c.border,
+      paddingHorizontal: spacing.md,
+      paddingBottom: spacing.sm,
     },
     pendingInner: {
       width: '100%',
@@ -76,9 +72,11 @@ export function makeRoomStyles(c: ThemeColors) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
       minHeight: 48,
+      backgroundColor: c.surface,
+      borderRadius: radius.card,
     },
     pendingText: {
       ...typography.caption,
@@ -99,10 +97,8 @@ export function makeRoomStyles(c: ThemeColors) {
       marginVertical: spacing.sm,
     },
     dayPill: {
-      backgroundColor: c.structure,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.xs,
-      borderRadius: radius.input,
     },
     dayText: {
       ...typography.caption,
@@ -114,10 +110,10 @@ export function makeRoomStyles(c: ThemeColors) {
       paddingHorizontal: spacing.md,
     },
     systemPill: {
-      backgroundColor: c.structure,
+      backgroundColor: c.surface,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.xs,
-      borderRadius: radius.card,
+      borderRadius: radius.full,
     },
     systemText: {
       ...typography.caption,
@@ -138,7 +134,7 @@ export function makeRoomStyles(c: ThemeColors) {
     },
     senderName: {
       ...typography.caption,
-      color: c.primary,
+      color: c.textMuted,
       marginLeft: spacing.xs,
       marginBottom: 2,
     },
@@ -146,18 +142,17 @@ export function makeRoomStyles(c: ThemeColors) {
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
       borderRadius: radius.bubble,
-      borderWidth: 2,
+      borderWidth: 1,
+      borderColor: 'transparent',
       maxWidth: '100%',
       flexShrink: 1,
     },
     bubbleMine: {
       backgroundColor: c.bubbleMine,
-      borderColor: c.border,
       borderBottomRightRadius: radius.bubbleTail,
     },
     bubbleOther: {
       backgroundColor: c.bubbleOther,
-      borderColor: c.border,
       borderBottomLeftRadius: radius.bubbleTail,
     },
     bubbleSending: {
@@ -189,9 +184,7 @@ export function makeRoomStyles(c: ThemeColors) {
     // Composer near thumb
     composerOuter: {
       width: '100%',
-      borderTopWidth: 2,
-      borderTopColor: c.border,
-      backgroundColor: c.surface,
+      backgroundColor: c.bg,
     },
     composerWrap: {
       width: '100%',
@@ -218,11 +211,9 @@ export function makeRoomStyles(c: ThemeColors) {
       gap: spacing.sm,
     },
     addBillBtn: {
-      minHeight: 44,
-      borderRadius: radius.button,
-      backgroundColor: c.surface,
-      borderWidth: 2,
-      borderColor: c.border,
+      minHeight: 48,
+      borderRadius: radius.full,
+      backgroundColor: c.primary,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -230,20 +221,18 @@ export function makeRoomStyles(c: ThemeColors) {
       gap: spacing.xs,
     },
     addBillBtnPressed: {
-      backgroundColor: c.surfaceAlt,
+      backgroundColor: c.primaryPressed,
     },
     addBillBtnText: {
       ...typography.label,
-      color: c.text,
+      color: c.onPrimary,
     },
     input: {
       flex: 1,
-      minHeight: 44,
+      minHeight: 48,
       maxHeight: 120,
-      borderRadius: radius.button,
+      borderRadius: 24,
       backgroundColor: c.surface,
-      borderWidth: 2,
-      borderColor: c.border,
       paddingHorizontal: spacing.lg,
       paddingVertical: 10,
       textAlignVertical: 'center',
@@ -251,14 +240,12 @@ export function makeRoomStyles(c: ThemeColors) {
       color: c.text,
     },
     sendIconBtn: {
-      width: 44,
-      height: 44,
-      borderRadius: radius.button,
+      width: 48,
+      height: 48,
+      borderRadius: radius.full,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: c.primary,
-      borderWidth: 2,
-      borderColor: c.border,
     },
     sendIconBtnDisabled: {
       backgroundColor: c.surfaceAlt,

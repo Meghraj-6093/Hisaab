@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 48,
     borderRadius: radius.input,
-    borderWidth: 2,
+    borderWidth: 1,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },

@@ -1,3 +1,5 @@
+import { ErrorNote } from '@/components/ErrorNote';
+import { LoadError } from '@/components/LoadError';
 import { useAuth } from '@clerk/expo';
 import { useLocalSearchParams } from 'expo-router';
 import { Check, Plus, Repeat } from 'lucide-react-native';
@@ -211,17 +213,10 @@ export default function RecurringBillsScreen() {
         <View style={styles.wrapper}>
           <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
             {error ? (
-              <Card>
-                <Text style={styles.errorText}>{dbErrorText(error)}</Text>
-                <Button
-                  label="Try again"
-                  variant="secondary"
-                  onPress={() => void refetch()}
-                />
-              </Card>
+              <LoadError message={dbErrorText(error)} onRetry={() => void refetch()} />
             ) : null}
 
-            {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
+            {actionError ? <ErrorNote>{actionError}</ErrorNote> : null}
 
             {!formOpen && ((bills ?? []).length > 0 || error) ? (
               <Button
@@ -355,15 +350,13 @@ export default function RecurringBillsScreen() {
                       ))}
 
                   {splitType === 'exact' && exactCheck && !exactCheck.ok ? (
-                    <Text style={styles.errorText}>
-                      {exactCheck.leftPaise > 0
+                    <ErrorNote>{exactCheck.leftPaise > 0
                         ? `${formatINR(exactCheck.leftPaise)} left to assign`
-                        : `${formatINR(-exactCheck.leftPaise)} too much`}
-                    </Text>
+                        : `${formatINR(-exactCheck.leftPaise)} too much`}</ErrorNote>
                   ) : null}
                 </View>
 
-                {formError ? <Text style={styles.errorText}>{formError}</Text> : null}
+                {formError ? <ErrorNote>{formError}</ErrorNote> : null}
 
                 <Button
                   label="Save monthly bill"

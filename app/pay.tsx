@@ -1,3 +1,5 @@
+import { ErrorNote } from '@/components/ErrorNote';
+import { LoadError } from '@/components/LoadError';
 import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import { Asset, requestPermissionsAsync } from 'expo-media-library';
@@ -305,14 +307,7 @@ export default function PayScreen() {
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.centerBox}>
-              <Card>
-                <Text style={styles.errorText}>{dbErrorText(peopleError)}</Text>
-                <Button
-                  label="Try again"
-                  variant="secondary"
-                  onPress={() => void refetchPeople()}
-                />
-              </Card>
+              <LoadError message={dbErrorText(peopleError)} onRetry={() => void refetchPeople()} />
             </View>
           </View>
         </View>
@@ -418,9 +413,7 @@ export default function PayScreen() {
               )}
 
               {!amountValid ? (
-                <Text style={styles.errorText}>
-                  UPI payments must be between ₹1 and ₹1,00,000.
-                </Text>
+                <ErrorNote>UPI payments must be between ₹1 and ₹1,00,000.</ErrorNote>
               ) : null}
             </View>
 
@@ -504,7 +497,7 @@ export default function PayScreen() {
                 </>
               ) : null}
 
-              {upiError ? <Text style={styles.errorText}>{upiError}</Text> : null}
+              {upiError ? <ErrorNote>{upiError}</ErrorNote> : null}
             </Card>
             ) : null}
 

@@ -1,3 +1,4 @@
+import { ErrorNote } from '@/components/ErrorNote';
 import { useAuth } from '@clerk/expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -118,15 +119,11 @@ export default function JoinScreen() {
                 ) : null}
 
                 {validCode && previewError ? (
-                  <Text style={styles.errorText} accessibilityLiveRegion="polite">
-                    {dbErrorText(previewError)}
-                  </Text>
+                  <ErrorNote>{dbErrorText(previewError)}</ErrorNote>
                 ) : null}
 
                 {validCode && !previewLoading && !previewError && preview === null ? (
-                  <Text style={styles.errorText} accessibilityLiveRegion="polite">
-                    No room with that code. Check it with the person who invited you.
-                  </Text>
+                  <ErrorNote>No room with that code. Check it with the person who invited you.</ErrorNote>
                 ) : null}
 
                 {validCode && preview ? (
@@ -146,9 +143,7 @@ export default function JoinScreen() {
                 ) : null}
 
                 {joinError ? (
-                  <Text style={styles.errorText} accessibilityLiveRegion="polite">
-                    {joinError}
-                  </Text>
+                  <ErrorNote>{joinError}</ErrorNote>
                 ) : null}
 
                 <Button

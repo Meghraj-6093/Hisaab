@@ -1,3 +1,4 @@
+import { ErrorNote } from '@/components/ErrorNote';
 import { buttonLook } from '@/styles/buttons';
 import { X } from 'lucide-react-native';
 import { Avatar } from '@/components/ui/Avatar';
@@ -351,8 +352,8 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
             <IconButton icon={<X size={24} strokeWidth={2} color={c.textMuted} />} label="Close" onPress={handleClose} />
           </View>
 
-          <ScrollView contentContainerStyle={styles.scroll}>
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+            {error ? <ErrorNote>{error}</ErrorNote> : null}
             {notice ? <Text style={styles.toastText}>{notice}</Text> : null}
 
             {!isArchived ? (

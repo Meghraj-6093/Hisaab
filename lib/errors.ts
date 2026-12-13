@@ -48,15 +48,13 @@ export function errorCode(err: unknown): string | null {
   return trimmed in DB_ERROR_MESSAGES ? trimmed : null;
 }
 
-function isNetworkError(err: unknown): boolean {
+export function isNetworkError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
-  const msg = String((err as { message?: unknown }).message ?? '').toLowerCase();
-  const name = String((err as { name?: unknown }).name ?? '').toLowerCase();
-  return (
-    name === 'typeerror' && msg.includes('network') ||
-    msg.includes('network request failed') ||
-    msg.includes('failed to fetch') ||
-    msg.includes('networkerror')
+  const e = err as { message?: unknown; name?: unknown; code?: unknown };
+  const text = `${e.name ?? ''} ${e.code ?? ''} ${e.message ?? ''}`.toLowerCase();
+  // The last two are what sign-in (Clerk) reports when it can't get a token offline.
+  return /network request failed|failed to fetch|networkerror|network error|network_error|clerk_offline|clerkofflineerror/.test(
+    text
   );
 }
 
@@ -65,5 +63,5 @@ export function dbErrorText(err: unknown): string {
   if (code) return DB_ERROR_MESSAGES[code];
   if (isNetworkError(err)) return "You're offline. Check your internet.";
   if (err) console.error('[db]', err);
-  return 'Something went wrong. Try again.';
+  return 'Something went wrong. Try again, and if it keeps happening, tell Meghraj.';
 }

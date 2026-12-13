@@ -1,3 +1,5 @@
+import { ErrorNote } from '@/components/ErrorNote';
+import { LoadError } from '@/components/LoadError';
 import { useAuth } from '@clerk/expo';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -768,7 +770,7 @@ function BillForm({
                   <Text style={styles.amountHint}>Calculated from items split</Text>
                 ) : null}
                 {amountError ? (
-                  <Text style={styles.errorText}>{amountError}</Text>
+                  <ErrorNote>{amountError}</ErrorNote>
                 ) : null}
               </View>
 
@@ -932,14 +934,12 @@ function BillForm({
                     </View>
                   </Pressable>
 
-                  {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
+                  {scanError ? <ErrorNote>{scanError}</ErrorNote> : null}
 
                   {scanResult ? (
                     <View style={styles.scanSummaryBox}>
                       {scanResult.warnings.includes('totals_differ') ? (
-                        <Text style={styles.errorText}>
-                          Totals differ. Open Split above to double check the items.
-                        </Text>
+                        <ErrorNote>Totals differ. Open Split above to double check the items.</ErrorNote>
                       ) : null}
                       {scanResult.items.map((it, idx) => (
                         <View key={`${it.name}-${idx}`} style={styles.scanLine}>
@@ -988,9 +988,7 @@ function BillForm({
           <View style={styles.footerOuter}>
             <View style={styles.footer}>
               {submitError ? (
-                <Text style={styles.errorText} accessibilityLiveRegion="polite">
-                  {submitError}
-                </Text>
+                <ErrorNote>{submitError}</ErrorNote>
               ) : null}
               {showPad ? <AmountPad onChange={changeAmount} disabled={saving || sheetOpen} /> : null}
               <Button
@@ -1177,7 +1175,7 @@ function BillForm({
               );
             })}
             {selectedIds.length === 0 ? (
-              <Text style={styles.errorText}>Pick at least one person</Text>
+              <ErrorNote>Pick at least one person</ErrorNote>
             ) : null}
           </View>
         ) : null}
@@ -1475,17 +1473,10 @@ export default function NewBillScreen() {
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.centerBox}>
-              <Card style={{ gap: 12 }}>
-                <Text style={styles.errorText}>{dbErrorText(loadError)}</Text>
-                <Button
-                  label="Try again"
-                  variant="secondary"
-                  onPress={() => {
+              <LoadError message={dbErrorText(loadError)} onRetry={() => {
                     void refetchPeople();
                     if (isEdit) void refetchExpense();
-                  }}
-                />
-              </Card>
+                  }} />
             </View>
           </View>
         </View>

@@ -1,3 +1,4 @@
+import { AppCrash, ScreenCrash } from '@/components/CrashScreen';
 import 'react-native-url-polyfill/auto';
 
 import {
@@ -18,6 +19,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ProfileErrorScreen } from '@/components/ProfileErrorScreen';
 import { setPendingJoinCode } from '@/lib/guard';
 import { canUsePush } from '@/lib/push';
 import { colors } from '@/styles/theme';
@@ -109,6 +111,10 @@ function NotificationTapWatcher() {
   return null;
 }
 
+/* A crash shows our own screen, not a blank one or the default. */
+export { AppCrash as ErrorBoundary };
+export const unstable_settings = { screenErrorBoundary: ScreenCrash };
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -140,6 +146,7 @@ export default function RootLayout() {
             <ThemeProvider value={navigationTheme}>
               <StatusBar style="light" />
               <Stack screenOptions={{ headerShown: false }} />
+              <ProfileErrorScreen />
             </ThemeProvider>
           </SafeAreaProvider>
         </QueryClientProvider>

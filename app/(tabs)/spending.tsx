@@ -1,3 +1,5 @@
+import { ErrorNote } from '@/components/ErrorNote';
+import { LoadError } from '@/components/LoadError';
 import { useAuth } from '@clerk/expo';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart3, Download } from 'lucide-react-native';
@@ -249,14 +251,7 @@ export default function SpendingScreen() {
                     <Skeleton width="100%" height={130} />
                   </Card>
                 ) : error ? (
-                  <Card>
-                    <Text style={styles.errorText}>{dbErrorText(error)}</Text>
-                    <Button
-                      label="Try again"
-                      variant="secondary"
-                      onPress={() => void refetch()}
-                    />
-                  </Card>
+                  <LoadError message={dbErrorText(error)} onRetry={() => void refetch()} />
                 ) : totalBills === 0 ? (
                   <EmptyState
                     icon={<BarChart3 size={28} strokeWidth={2} color={c.textMuted} />}
@@ -347,7 +342,7 @@ export default function SpendingScreen() {
                 {selectedRoom ? (
                   <Card>
                     <Text style={styles.sectionHeading}>Export {selectedRoom.name}</Text>
-                    {exportError ? <Text style={styles.errorText}>{exportError}</Text> : null}
+                    {exportError ? <ErrorNote>{exportError}</ErrorNote> : null}
                     <View style={styles.rowBtns}>
                       <View style={styles.rowBtnSlot}>
                         <Button

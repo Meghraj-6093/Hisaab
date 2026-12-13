@@ -1,3 +1,5 @@
+import { ErrorNote } from '@/components/ErrorNote';
+import { LoadError } from '@/components/LoadError';
 import { useAuth, useClerk } from '@clerk/expo';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Application from 'expo-application';
@@ -221,14 +223,7 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.centerBox}>
-              <Card>
-                <Text style={styles.errorText}>{dbErrorText(profileError)}</Text>
-                <Button
-                  label="Try again"
-                  variant="secondary"
-                  onPress={() => void refetchProfile()}
-                />
-              </Card>
+              <LoadError message={dbErrorText(profileError)} onRetry={() => void refetchProfile()} />
             </View>
           </View>
         </View>
@@ -302,7 +297,7 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
                 placeholder="Bank account name"
               />
 
-              {saveError ? <Text style={styles.errorText}>{saveError}</Text> : null}
+              {saveError ? <ErrorNote>{saveError}</ErrorNote> : null}
               {saveNotice ? <Text style={styles.validText}>{saveNotice}</Text> : null}
 
               <Button
@@ -516,7 +511,7 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
               autoCorrect={false}
               editable={!deleting}
             />
-            {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
+            {deleteError ? <ErrorNote>{deleteError}</ErrorNote> : null}
             {unsettledRooms.map((r) => (
               <Text key={r.name} style={styles.errorText}>
                 • {r.name}: {r.net > 0 ? `owed ${formatINR(r.net)}` : `owe ${formatINR(-r.net)}`}

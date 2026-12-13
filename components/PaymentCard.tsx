@@ -1,3 +1,4 @@
+import { ErrorNote } from '@/components/ErrorNote';
 import { Banknote, Smartphone } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -251,9 +252,7 @@ export function PaymentCard({
         <Text style={styles.title}>{headline}</Text>
 
         {actionError ? (
-          <Text style={styles.errorText} accessibilityLiveRegion="polite">
-            {actionError}
-          </Text>
+          <ErrorNote>{actionError}</ErrorNote>
         ) : null}
 
         {isPending && isReceiver ? (

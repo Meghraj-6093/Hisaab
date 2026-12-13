@@ -1,3 +1,4 @@
+import { isNetworkError } from '@/lib/errors';
 import { isClerkAPIResponseError, useSignIn, useSignUp, useSSO } from '@clerk/expo';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -20,6 +21,7 @@ type EmailStep = 'email' | 'code';
 type AuthMode = 'signIn' | 'signUp';
 
 function clerkErrorMessage(err: unknown, fallback: string): string {
+  if (isNetworkError(err)) return "You're offline. Check your internet.";
   if (isClerkAPIResponseError(err)) {
     const first = err.errors?.[0];
     if (first?.code === 'form_code_incorrect' || first?.code === 'verification_failed') {

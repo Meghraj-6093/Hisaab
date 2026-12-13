@@ -1,3 +1,4 @@
+import { ErrorNote } from '@/components/ErrorNote';
 import { buttonLook } from '@/styles/buttons';
 import { useMemo } from 'react';
 import {
@@ -133,9 +134,7 @@ export function PaymentCheckSheet({
           </Text>
 
           {error ? (
-            <Text style={styles.errorText} accessibilityLiveRegion="polite">
-              {error}
-            </Text>
+            <ErrorNote>{error}</ErrorNote>
           ) : null}
 
           <Pressable

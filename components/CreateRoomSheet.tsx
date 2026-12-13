@@ -1,3 +1,4 @@
+import { ErrorNote } from '@/components/ErrorNote';
 import { buttonLook } from '@/styles/buttons';
 import { X } from 'lucide-react-native';
 import { IconButton } from '@/components/ui/IconButton';
@@ -180,9 +181,7 @@ export function CreateRoomSheet({ open, onClose, onCreated }: Props) {
               onSubmitEditing={() => void handleCreate()}
             />
             {error ? (
-              <Text style={styles.errorText} accessibilityLiveRegion="polite">
-                {error}
-              </Text>
+              <ErrorNote>{error}</ErrorNote>
             ) : null}
           </View>
 

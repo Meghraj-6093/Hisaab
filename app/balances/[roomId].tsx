@@ -1,3 +1,5 @@
+import { ErrorNote } from '@/components/ErrorNote';
+import { LoadError } from '@/components/LoadError';
 import { useAuth } from '@clerk/expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowRight, Banknote, Clock, ExternalLink, Users } from 'lucide-react-native';
@@ -17,7 +19,6 @@ import {
   Avatar,
   BottomSheet,
   Button,
-  Card,
   EmptyState,
   HeroAmount,
   Money,
@@ -358,17 +359,10 @@ export default function BalancesScreen() {
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.centerBox}>
-              <Card>
-                <Text style={styles.errorText}>{dbErrorText(loadError)}</Text>
-                <Button
-                  label="Try again"
-                  variant="secondary"
-                  onPress={() => {
+              <LoadError message={dbErrorText(loadError)} onRetry={() => {
                     void refetchPeople();
                     void refetchBalances();
-                  }}
-                />
-              </Card>
+                  }} />
             </View>
           </View>
         </View>
@@ -747,12 +741,10 @@ export default function BalancesScreen() {
                 }
               />
             ) : !cashValid ? (
-              <Text style={styles.errorText}>
-                Cash must be between ₹1 and ₹10,00,000.
-              </Text>
+              <ErrorNote>Cash must be between ₹1 and ₹10,00,000.</ErrorNote>
             ) : null}
 
-            {cashError ? <Text style={styles.errorText}>{cashError}</Text> : null}
+            {cashError ? <ErrorNote>{cashError}</ErrorNote> : null}
 
             <View style={styles.dialogBtns}>
               <View style={styles.heroActionSlot}>

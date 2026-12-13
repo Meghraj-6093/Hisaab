@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/LoadError';
 import { useAuth } from '@clerk/expo';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -26,7 +27,6 @@ import { InviteSheet } from '@/components/InviteSheet';
 import { PaymentCard } from '@/components/PaymentCard';
 import { RoomInfoSheet } from '@/components/RoomInfoSheet';
 import {
-  Button,
   Card,
   EmptyState,
   IconButton,
@@ -233,14 +233,7 @@ export default function RoomChatScreen() {
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.centerBox}>
-              <Card style={styles.errorCard}>
-                <Text style={styles.errorText}>{dbErrorText(roomError)}</Text>
-                <Button
-                  label="Try again"
-                  variant="secondary"
-                  onPress={() => void refetchRoom()}
-                />
-              </Card>
+              <LoadError message={dbErrorText(roomError)} onRetry={() => void refetchRoom()} />
             </View>
           </View>
         </View>
@@ -483,14 +476,7 @@ export default function RoomChatScreen() {
               </View>
             ) : messagesError ? (
               <View style={styles.centerBox}>
-                <Card style={styles.errorCard}>
-                  <Text style={styles.errorText}>{dbErrorText(messagesError)}</Text>
-                  <Button
-                    label="Try again"
-                    variant="secondary"
-                    onPress={() => void refetchMessages()}
-                  />
-                </Card>
+                <LoadError message={dbErrorText(messagesError)} onRetry={() => void refetchMessages()} />
               </View>
             ) : messages.length === 0 ? (
               <View style={styles.centerBox}>

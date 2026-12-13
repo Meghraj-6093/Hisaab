@@ -1,3 +1,4 @@
+import { ErrorNote } from '@/components/ErrorNote';
 import { useAuth, useClerk, useUser } from '@clerk/expo';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -191,9 +192,7 @@ export default function OnboardingScreen() {
               </Text>
 
               {submitError ? (
-                <Text style={styles.errorText} accessibilityLiveRegion="polite">
-                  {submitError}
-                </Text>
+                <ErrorNote>{submitError}</ErrorNote>
               ) : null}
 
               <Button

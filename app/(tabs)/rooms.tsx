@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/LoadError';
 import { router } from 'expo-router';
 import { Bell, ChevronDown, ChevronRight, Users } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
@@ -228,14 +229,7 @@ export default function RoomsScreen() {
       ) : null}
 
       {error ? (
-        <Card style={styles.errorCard}>
-          <Text style={styles.errorText}>{dbErrorText(error)}</Text>
-          <Button
-            label="Try again"
-            variant="secondary"
-            onPress={() => void refetch()}
-          />
-        </Card>
+        <LoadError message={dbErrorText(error)} onRetry={() => void refetch()} />
       ) : null}
 
     </>

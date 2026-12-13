@@ -1,3 +1,5 @@
+import { ErrorNote } from '@/components/ErrorNote';
+import { LoadError } from '@/components/LoadError';
 import { useAuth } from '@clerk/expo';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
@@ -163,14 +165,7 @@ export default function BillDetailScreen() {
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.centerBox}>
-              <Card>
-                <Text style={styles.errorText}>{dbErrorText(expenseError)}</Text>
-                <Button
-                  label="Try again"
-                  variant="secondary"
-                  onPress={() => void refetch()}
-                />
-              </Card>
+              <LoadError message={dbErrorText(expenseError)} onRetry={() => void refetch()} />
             </View>
           </View>
         </View>
@@ -356,9 +351,7 @@ export default function BillDetailScreen() {
             ) : null}
 
             {deleteError ? (
-              <Text style={styles.errorText} accessibilityLiveRegion="polite">
-                {deleteError}
-              </Text>
+              <ErrorNote>{deleteError}</ErrorNote>
             ) : null}
 
             {canModify ? (

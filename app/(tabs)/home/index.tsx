@@ -7,6 +7,7 @@ import { ActivityRow } from '@/components/ActivityRow';
 import { BudgetNotice } from '@/components/BudgetNotice';
 import { OutboxBanner } from '@/components/OutboxBanner';
 import { useTabBarSpace } from '@/components/TabBar';
+import { UpdateBanner } from '@/components/UpdateBanner';
 import { Avatar, Button, EmptyState, HeroAmount, Skeleton } from '@/components/ui';
 import { useGuard } from '@/lib/guard';
 import { SETTLED_THRESHOLD_PAISE, formatINR } from '@/lib/money';
@@ -117,6 +118,7 @@ export default function HomeScreen() {
             </Text>
           </View>
 
+          <UpdateBanner />
           <OutboxBanner />
           <BudgetNotice />
 

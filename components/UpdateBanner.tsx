@@ -1,16 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useUpdateCheck } from '@/lib/update';
-import { spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
 
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     banner: {
-      backgroundColor: c.bubbleMine,
-      borderBottomWidth: 1,
-      borderBottomColor: c.primary,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.sm,
+      backgroundColor: c.surface,
+      borderRadius: radius.input,
+      padding: spacing.md,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -65,8 +63,7 @@ export function UpdateBanner() {
       <View style={styles.actions}>
         <Pressable
           onPress={() => {
-            const url = update.apkUrl || process.env.EXPO_PUBLIC_APK_URL || '';
-            if (url) void Linking.openURL(url);
+            void Linking.openURL(update.apkUrl);
           }}
           accessibilityRole="button"
           accessibilityLabel="Download update"

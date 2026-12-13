@@ -232,7 +232,9 @@ Each screen is described top to bottom. "Calls" names the database function or A
 
 ### My spending (`/spending`) & Monthly bills (`/recurring/[roomId]`)
 
-- **Spending (opened from Profile):** `SegmentedControl` range (`1 month`, `3 months`, `12 months`), horizontal room `Chip` filter, `react-native-svg` bar chart with `Inter` labels, category breakdown bars using `tabularNums`, and per-room CSV/PDF export buttons.
+- **Spending (opened from Profile):** a `SegmentedControl` switches between **Charts** and **Budgets**.
+  - Charts: range `1M`, `3M`, `6M`, `1Y`, `All`, room `Chip` filter, total with average a month and top category, a bar for every month (scrolls sideways when long), category bars, and per-room CSV/PDF export.
+  - Budgets: one monthly limit per category, the same every month, compared with your share of room bills. Arrows move between months. The bar is green, amber from 80% and red from 100%. Home shows one line when a budget this month is amber or red.
 - **Monthly bills:** active/paused recurring bills with clear pause explanations (`error`, `member_left`, `room_archived`), switch toggle, `Edit` and `Delete` for the creator, delete confirm dialog, and one form for adding and editing. Dates read "5 Jan 2027".
 
 ## Key flows
@@ -298,7 +300,7 @@ Each flow is the exact path a person takes. Use these as manual test scripts too
 | Offline | Saved rooms, bills and balances stay readable. A new bill or payment is kept on the device, listed in a "Not sent yet" box, and sent when the internet returns. Editing, deleting and chat messages need internet. |
 | Signed out by Clerk (token expired) | Redirect to Sign in, then back to the same screen | Handled in `_layout.tsx`. |
 | Realtime dropped | Nothing visible; reconnect in the background, and refetch the latest 50 messages when it reconnects | Also refetch when the app comes back to the foreground. |
-| App update available (Android) | Banner on Rooms "A new version of Hisaab is ready." with "Download" opening the download site | Compare the app version with `latest.json` on the download site once a day. |
+| App update available (Android) | Banner on Home "A new version (1.2.0) is ready" with "Download" and "Later" | Compare the newest GitHub release with the installed version, at most every six hours. |
 
 ## Copy and wording
 
@@ -384,7 +386,7 @@ The page never calls the database. It only passes the code on, so it needs no ke
 { "version": "1.0.0", "versionCode": 1, "apkUrl": "APK_URL", "sizeMb": 28, "notes": "First release" }
 ```
 
-The app reads this once a day to show the update Banner, and the site reads it for the version line. Update it each time a new APK is released.
+The site reads it for the APK link. The version shown on the site, and the app's update banner, come from the newest GitHub release (see `11-releasing.md`).
 
 ### iPhone web app (Expo web build)
 

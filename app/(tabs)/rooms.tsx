@@ -23,7 +23,6 @@ import {
   HeroAmount,
   Skeleton,
 } from '@/components/ui';
-import { UpdateBanner } from '@/components/UpdateBanner';
 import { dbErrorText } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
 import { SETTLED_THRESHOLD_PAISE, formatINR } from '@/lib/money';
@@ -291,7 +290,6 @@ export default function RoomsScreen() {
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
       {header}
       <View style={styles.bannerWrap}>
-        <UpdateBanner />
         <OutboxBanner inset />
       </View>
 

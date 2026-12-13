@@ -93,7 +93,7 @@ hisaab/
     mutations.ts             RPC calls with client_request_id
     realtime.ts              useRoomChannel(roomId)
     push.ts                  asks permission, saves the Expo push token
-    update.ts                checks the site's latest.json
+    update.ts                checks GitHub releases and fetches small updates
     ids.ts                   newRequestId() with expo-crypto
   types/
     db.ts                    row and RPC types (generated, then extended)
@@ -288,9 +288,11 @@ Hisaab never learns whether the bank transfer worked. The receiver's confirmatio
 
 ### App updates
 
-1. The download site serves `latest.json` with the newest version, its `versionCode` and the APK URL.
-2. On start, the Android app compares its own `versionCode` with `latest.json` and shows a banner when a newer one exists. The banner opens the APK link.
+1. **Small changes** (screens, text, fixes in JavaScript) are sent with `eas update`. The Android app downloads them in the background and uses them the next time it starts.
+2. **New releases** (anything that needs a new APK) are GitHub releases. On start, and when the app comes back to the front, the Android app compares the newest release tag with its own version. If the release is newer and has an APK, Home shows a banner that opens the download. Android asks the user to tap Install; no app outside the Play Store can skip that.
 3. The iPhone web app updates itself, because each visit loads the newest web build.
+
+See `11-releasing.md` for the steps.
 
 ## Deployment
 
@@ -298,7 +300,7 @@ Hisaab never learns whether the bank transfer worked. The receiver's confirmatio
 | --- | --- | --- |
 | Web app and `/api` | Vercel project `hisaab-app`, framework preset Other, build command `npx expo export --platform web`, output directory `dist` | Vercel |
 | Download website | Vercel project `hisaab-site`, root directory `site`, no build command | Vercel |
-| Android APK | `eas build --platform android --profile preview` (APK, not AAB), then upload the file to a GitHub release and update `latest.json` | EAS, GitHub |
+| Android APK | `eas build --platform android --profile preview` (APK, not AAB), then attach the file to a GitHub release as `hisaab.apk` (see `11-releasing.md`) | EAS, GitHub |
 | Database | Run the migration files in order in the Supabase SQL editor (or `supabase db push`) | Supabase |
 | Push webhook | Supabase Dashboard, Database webhooks, on `messages` insert, POST to `/api/hooks/message` with the secret header | Supabase |
 | Monthly bills job | Already in migration 005: `cron.schedule(..., '0 1 * * *', 'select public.run_recurring_bills()')` (06:30 India time). Check it with `select * from cron.job;` | Supabase |

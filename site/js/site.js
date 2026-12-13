@@ -30,19 +30,14 @@ const FALLBACK_APK_URL = 'https://github.com/Meghraj-6093/Hisaab/releases/latest
     }
   }
 
-  fetch('/latest.json', { cache: 'no-store' })
+  // The version shown comes from the newest GitHub release.
+  fetch('https://api.github.com/repos/Meghraj-6093/Hisaab/releases/latest')
     .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      if (!data) return;
-      if (data.apk_url && apkBtn) {
-        apkBtn.setAttribute('href', data.apk_url);
-      }
-      if (data.versionName && versionLine) {
-        versionLine.textContent = 'Version ' + data.versionName;
-      }
-      if (data.versionName && footerVersion) {
-        footerVersion.textContent = 'Version ' + data.versionName;
-      }
+    .then((release) => {
+      if (!release || !release.tag_name) return;
+      const text = 'Version ' + release.tag_name.replace(/^v/i, '');
+      if (versionLine) versionLine.textContent = text;
+      if (footerVersion) footerVersion.textContent = text;
     })
     .catch(() => {});
 })();

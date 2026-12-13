@@ -34,7 +34,7 @@ export function payLink(
     upiId: to.upiId,
     payeeName: to.upiName,
     amountPaise,
-    note: `Hisaab ${roomName}`,
+    note: `${roomName} - Hisaab`,
   });
 }
 

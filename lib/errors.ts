@@ -40,9 +40,13 @@ const DB_ERROR_MESSAGES: Record<string, string> = {
   scan_failed: "Couldn't read that receipt. Try a clearer photo or type it in.",
   no_subscription: 'No active subscription found.',
   razorpay_error: 'Payment service is busy. Please try again in a moment.',
+  member_left_bill: "This bill can't change a person who already left the room.",
+  pending_payment: 'Confirm or cancel pending payments in this room first.',
+  overpay_former_member: "You can't pay or record more than a former member's balance.",
 };
 
 export type ProFeature =
+  | 'general'
   | 'rooms'
   | 'receipt_scan'
   | 'item_split'
@@ -72,7 +76,7 @@ export function proFeatureFromError(err: unknown): ProFeature | null {
       return raw.trim() as ProFeature;
     }
   }
-  return 'rooms';
+  return 'general';
 }
 
 export function errorCode(err: unknown): string | null {

@@ -98,6 +98,7 @@ async function applySubscriptionEvent(
   }
 
   if (FINAL.has(row.status) && !FINAL.has(status)) return;
+  if (row.status === 'active' && status === 'authenticated') return;
 
   const update: Record<string, unknown> = { status, updated_at: nowIso };
   if (

@@ -44,3 +44,27 @@ export function verifyRazorpaySignature(raw: Buffer, header: string, secret: str
   const got = Buffer.from(header.trim(), 'utf8');
   return expected.length === got.length && timingSafeEqual(expected, got);
 }
+
+const TERMINAL_RZP_STATUSES = new Set(['cancelled', 'completed', 'expired']);
+
+export async function cancelPreviousSubscription(subId: string): Promise<void> {
+  try {
+    await rzp(`/subscriptions/${subId}/cancel`, {
+      method: 'POST',
+      body: { cancel_at_cycle_end: 0 },
+    });
+    return;
+  } catch (cancelErr) {
+    console.warn('[razorpay] cancel attempt failed, checking status', subId, cancelErr);
+  }
+
+  const current = await rzp<RzpSubscription>(`/subscriptions/${subId}`);
+  if (TERMINAL_RZP_STATUSES.has(current.status)) {
+    return;
+  }
+  throw new ApiError(
+    502,
+    'razorpay_error',
+    'Could not cancel the previous subscription. Please try again.'
+  );
+}

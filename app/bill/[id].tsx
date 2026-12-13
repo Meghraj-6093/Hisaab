@@ -1,17 +1,33 @@
 import { useAuth } from '@clerk/expo';
+import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  useColorScheme,
-  View,
-} from 'react-native';
+  Bed,
+  Car,
+  Home,
+  PartyPopper,
+  Receipt,
+  ShoppingBag,
+  ShoppingBasket,
+  Tag,
+  Utensils,
+  X,
+  Zap,
+} from 'lucide-react-native';
+import type { ComponentType } from 'react';
+import { useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  Button,
+  Card,
+  EmptyState,
+  IconButton,
+  Money,
+  ScreenHeader,
+  Skeleton,
+} from '@/components/ui';
 import { dbErrorText } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
 import { formatINR } from '@/lib/money';
@@ -19,18 +35,21 @@ import { useDeleteExpense } from '@/lib/mutations';
 import { useExpense, useRoom, useRoomPeople } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
 import { makeBillDetailStyles } from '@/styles/billDetail';
-import { colors } from '@/styles/theme';
+import { useTheme } from '@/styles/theme';
+import type { ExpenseCategory } from '@/types/db';
 
-const CATEGORY_LABELS: Record<string, string> = {
-  food: 'Food',
-  travel: 'Travel',
-  stay: 'Stay',
-  rent: 'Rent',
-  utilities: 'Bills & utilities',
-  groceries: 'Groceries',
-  shopping: 'Shopping',
-  fun: 'Fun',
-  other: 'Other',
+type IconComponent = ComponentType<{ size?: number; strokeWidth?: number; color?: string }>;
+
+const CATEGORY_META: Record<ExpenseCategory, { Icon: IconComponent; label: string }> = {
+  food: { Icon: Utensils, label: 'Food' },
+  travel: { Icon: Car, label: 'Travel' },
+  stay: { Icon: Bed, label: 'Stay' },
+  rent: { Icon: Home, label: 'Rent' },
+  utilities: { Icon: Zap, label: 'Bills & utilities' },
+  groceries: { Icon: ShoppingBasket, label: 'Groceries' },
+  shopping: { Icon: ShoppingBag, label: 'Shopping' },
+  fun: { Icon: PartyPopper, label: 'Fun' },
+  other: { Icon: Tag, label: 'Other' },
 };
 
 const SPLIT_LABELS: Record<string, string> = {
@@ -40,9 +59,19 @@ const SPLIT_LABELS: Record<string, string> = {
   items: 'Item-wise split',
 };
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// spent_on is a 'YYYY-MM-DD' calendar date, so format its parts directly to avoid timezone shifts.
+function formatSpentOn(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return iso;
+  const month = MONTHS[Number(match[2]) - 1];
+  if (!month) return iso;
+  return `${Number(match[3])} ${month} ${match[1]}`;
+}
+
 export default function BillDetailScreen() {
-  const scheme = useColorScheme();
-  const c = scheme === 'dark' ? colors.dark : colors.light;
+  const c = useTheme();
   const styles = useMemo(() => makeBillDetailStyles(c), [c]);
 
   const { ready } = useGuard();
@@ -52,7 +81,12 @@ export default function BillDetailScreen() {
   const expenseId = typeof id === 'string' ? id : '';
   const router = useRouter();
 
-  const { data: expense, isLoading } = useExpense(expenseId);
+  const {
+    data: expense,
+    isLoading,
+    error: expenseError,
+    refetch,
+  } = useExpense(expenseId);
   const roomId = expense?.room_id ?? '';
   const { data: room } = useRoom(roomId);
   const { data: people } = useRoomPeople(roomId);
@@ -60,27 +94,21 @@ export default function BillDetailScreen() {
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
   const [receiptOpen, setReceiptOpen] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    const path = expense?.receipt_path;
-    if (!path) {
-      setReceiptUrl(null);
-      return;
-    }
-    supabase.storage
-      .from('receipts')
-      .createSignedUrl(path, 600)
-      .then(({ data }) => {
-        if (active && data?.signedUrl) setReceiptUrl(data.signedUrl);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [expense?.receipt_path, supabase]);
+  const receiptPath = expense?.receipt_path ?? null;
+  const { data: receiptUrl } = useQuery<string | null>({
+    queryKey: ['receipt_url', receiptPath],
+    enabled: Boolean(receiptPath),
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      if (!receiptPath) return null;
+      const { data } = await supabase.storage
+        .from('receipts')
+        .createSignedUrl(receiptPath, 600);
+      return data?.signedUrl ?? null;
+    },
+  });
 
   const nameMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -105,84 +133,70 @@ export default function BillDetailScreen() {
 
   if (!ready || isLoading) {
     return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.centerBox}>
-          <ActivityIndicator color={c.primary} />
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader title="Bill details" />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.skeletonWrap}>
+              <Card>
+                <Skeleton width="40%" height={20} />
+                <Skeleton width="75%" height={24} />
+                <Skeleton width="45%" height={32} />
+                <Skeleton width="100%" height={18} />
+                <Skeleton width="100%" height={18} />
+              </Card>
+              <Card>
+                <Skeleton width="35%" height={20} />
+                <Skeleton width="100%" height={20} />
+                <Skeleton width="100%" height={20} />
+              </Card>
+            </View>
+          </View>
         </View>
-        <Modal
-        visible={receiptOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setReceiptOpen(false)}
-      >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: 'rgba(0,0,0,0.92)',
-            justifyContent: 'center',
-            alignItems: 'center',
-            padding: 16,
-          }}
-        >
-          <Pressable
-            style={{ position: 'absolute', top: 48, right: 20, padding: 12, zIndex: 2 }}
-            onPress={() => setReceiptOpen(false)}
-          >
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Close</Text>
-          </Pressable>
-          {receiptUrl ? (
-            <Image
-              source={{ uri: receiptUrl }}
-              style={{ width: '100%', height: '80%' }}
-              contentFit="contain"
-            />
-          ) : null}
+      </SafeAreaView>
+    );
+  }
+
+  if (expenseError) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader title="Bill details" />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.centerBox}>
+              <Card>
+                <Text style={styles.errorText}>{dbErrorText(expenseError)}</Text>
+                <Button
+                  label="Try again"
+                  variant="secondary"
+                  onPress={() => void refetch()}
+                />
+              </Card>
+            </View>
+          </View>
         </View>
-      </Modal>
-    </SafeAreaView>
+      </SafeAreaView>
     );
   }
 
   if (!expense) {
     return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.centerBox}>
-          <Text style={styles.sectionHeading}>Bill not found</Text>
-          <Pressable style={styles.dialogKeepBtn} onPress={() => router.back()}>
-            <Text style={styles.editBtnText}>Back</Text>
-          </Pressable>
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader title="Bill details" />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.centerBox}>
+              <EmptyState
+                icon={<Receipt size={28} strokeWidth={2} color={c.textMuted} />}
+                title="Bill not found"
+                body="This bill may have been deleted or removed."
+                actionLabel="Back"
+                onAction={() => router.back()}
+              />
+            </View>
+          </View>
         </View>
-        <Modal
-        visible={receiptOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setReceiptOpen(false)}
-      >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: 'rgba(0,0,0,0.92)',
-            justifyContent: 'center',
-            alignItems: 'center',
-            padding: 16,
-          }}
-        >
-          <Pressable
-            style={{ position: 'absolute', top: 48, right: 20, padding: 12, zIndex: 2 }}
-            onPress={() => setReceiptOpen(false)}
-          >
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Close</Text>
-          </Pressable>
-          {receiptUrl ? (
-            <Image
-              source={{ uri: receiptUrl }}
-              style={{ width: '100%', height: '80%' }}
-              contentFit="contain"
-            />
-          ) : null}
-        </View>
-      </Modal>
-    </SafeAreaView>
+      </SafeAreaView>
     );
   }
 
@@ -197,161 +211,174 @@ export default function BillDetailScreen() {
     expense.created_by === userId
       ? 'You'
       : nameMap.get(expense.created_by) ?? 'Former member';
+  const catMeta = CATEGORY_META[expense.category] ?? CATEGORY_META.other;
+  const CatIcon = catMeta.Icon;
 
   const shares = expense.expense_shares ?? [];
+  const expenseItems = expense.expense_items ?? [];
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.wrapper}>
-        <View style={styles.header}>
-          <Pressable style={styles.backBtn} onPress={() => router.back()}>
-            <Text style={styles.backText}>Back</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Bill details</Text>
-        </View>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <ScreenHeader title="Bill details" />
 
-        <ScrollView contentContainerStyle={styles.scroll}>
-          {isDeleted ? (
-            <View style={styles.deletedBanner}>
-              <Text style={styles.deletedText}>This bill was deleted.</Text>
-            </View>
-          ) : null}
-
-          <View style={styles.card}>
-            <Text style={styles.title}>{expense.title}</Text>
-            <Text style={styles.amount}>{formatINR(expense.amount_paise)}</Text>
-
-            <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>Paid by</Text>
-              <Text style={styles.metaValue}>{payerName}</Text>
-            </View>
-            <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>Category</Text>
-              <Text style={styles.metaValue}>
-                {CATEGORY_LABELS[expense.category] ?? 'Other'}
-              </Text>
-            </View>
-            <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>Date</Text>
-              <Text style={styles.metaValue}>{expense.spent_on}</Text>
-            </View>
-            <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>Split</Text>
-              <Text style={styles.metaValue}>
-                {SPLIT_LABELS[expense.split_type] ?? expense.split_type}
-              </Text>
-            </View>
-            <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>Added by</Text>
-              <Text style={styles.metaValue}>{creatorName}</Text>
-            </View>
-
-            {expense.note ? (
-              <View style={{ paddingTop: 4 }}>
-                <Text style={styles.metaLabel}>Note</Text>
-                <Text style={styles.noteText}>{expense.note}</Text>
+      <View style={styles.bodyWrap}>
+        <View style={styles.wrapper}>
+          <ScrollView contentContainerStyle={styles.scroll}>
+            {isDeleted ? (
+              <View style={styles.deletedBanner}>
+                <Text style={styles.deletedText}>This bill was deleted.</Text>
               </View>
             ) : null}
-          </View>
 
-          <View style={styles.card}>
-            <Text style={styles.sectionHeading}>Shares</Text>
-            {shares.map((s) => {
-              const personName =
-                s.user_id === userId
-                  ? 'You'
-                  : nameMap.get(s.user_id) ?? 'Former member';
-              return (
-                <View key={s.user_id} style={styles.shareRow}>
-                  <Text style={styles.shareName}>{personName}</Text>
-                  {expense.split_type === 'percent' && s.percent_bp !== null ? (
-                    <Text style={styles.sharePct}>
-                      {(s.percent_bp / 100).toFixed(2)}%
-                    </Text>
-                  ) : null}
-                  <Text style={styles.shareAmt}>{formatINR(s.share_paise)}</Text>
+            <Card>
+              <View style={styles.heroTop}>
+                <View style={styles.catBadge}>
+                  <CatIcon size={16} strokeWidth={2} color={c.textMuted} />
+                  <Text style={styles.catText}>{catMeta.label}</Text>
                 </View>
-              );
-            })}
-          </View>
+              </View>
 
-          {expense.split_type === 'items' && (expense.expense_items?.length ?? 0) > 0 ? (
-            <View style={styles.card}>
-              <Text style={styles.sectionHeading}>Items</Text>
-              {(expense.expense_items ?? []).map((it) => {
-                const who = (it.expense_item_people ?? [])
-                  .map((p) =>
-                    p.user_id === userId
-                      ? 'You'
-                      : nameMap.get(p.user_id) ?? 'Former member'
-                  )
-                  .join(', ');
-                return (
-                  <View key={it.id} style={{ paddingVertical: 4, gap: 2 }}>
-                    <View style={styles.shareRow}>
-                      <Text style={styles.shareName}>{it.name}</Text>
-                      <Text style={styles.shareAmt}>{formatINR(it.amount_paise)}</Text>
-                    </View>
-                    {who ? (
-                      <Text style={[styles.metaLabel, { fontSize: 12 }]}>{who}</Text>
-                    ) : null}
-                  </View>
-                );
-              })}
-              {expense.items_extra_paise !== 0 ? (
-                <View style={styles.shareRow}>
-                  <Text style={styles.metaLabel}>Tax, service or discount</Text>
-                  <Text style={styles.shareAmt}>
-                    {expense.items_extra_paise < 0
-                      ? `-${formatINR(-expense.items_extra_paise)}`
-                      : formatINR(expense.items_extra_paise)}
+              <Text style={styles.title}>{expense.title}</Text>
+              <Money paise={expense.amount_paise} tone="neutral" size="display" />
+
+              <View style={styles.metaList}>
+                <View style={styles.metaRow}>
+                  <Text style={styles.metaLabel}>Paid by</Text>
+                  <Text style={styles.metaValue}>{payerName}</Text>
+                </View>
+                <View style={styles.metaRow}>
+                  <Text style={styles.metaLabel}>Date</Text>
+                  <Text style={styles.metaValue}>{formatSpentOn(expense.spent_on)}</Text>
+                </View>
+                <View style={styles.metaRow}>
+                  <Text style={styles.metaLabel}>Split</Text>
+                  <Text style={styles.metaValue}>
+                    {SPLIT_LABELS[expense.split_type] ?? expense.split_type}
                   </Text>
                 </View>
+                <View style={[styles.metaRow, styles.metaRowLast]}>
+                  <Text style={styles.metaLabel}>Added by</Text>
+                  <Text style={styles.metaValue}>{creatorName}</Text>
+                </View>
+              </View>
+
+              {expense.note ? (
+                <View style={styles.noteWrap}>
+                  <Text style={styles.metaLabel}>Note</Text>
+                  <Text style={styles.noteText}>{expense.note}</Text>
+                </View>
               ) : null}
-            </View>
-          ) : null}
+            </Card>
 
-          {receiptUrl ? (
-            <View style={styles.card}>
-              <Text style={styles.sectionHeading}>Receipt</Text>
-              <Pressable onPress={() => setReceiptOpen(true)}>
-                <Image
-                  source={{ uri: receiptUrl }}
-                  style={{ width: '100%', height: 220, borderRadius: 10 }}
-                  contentFit="cover"
+            <Card>
+              <Text style={styles.sectionHeading}>Shares</Text>
+              <View>
+                {shares.map((s, idx) => {
+                  const personName =
+                    s.user_id === userId
+                      ? 'You'
+                      : nameMap.get(s.user_id) ?? 'Former member';
+                  const isLast = idx === shares.length - 1;
+                  return (
+                    <View
+                      key={s.user_id}
+                      style={[styles.shareRow, isLast && styles.shareRowLast]}
+                    >
+                      <Text style={styles.shareName}>{personName}</Text>
+                      {expense.split_type === 'percent' && s.percent_bp !== null ? (
+                        <Text style={styles.sharePct}>
+                          {(s.percent_bp / 100).toFixed(2)}%
+                        </Text>
+                      ) : null}
+                      <Text style={styles.shareAmt}>{formatINR(s.share_paise)}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </Card>
+
+            {expense.split_type === 'items' && expenseItems.length > 0 ? (
+              <Card>
+                <Text style={styles.sectionHeading}>Items</Text>
+                <View>
+                  {expenseItems.map((it) => {
+                    const who = (it.expense_item_people ?? [])
+                      .map((p) =>
+                        p.user_id === userId
+                          ? 'You'
+                          : nameMap.get(p.user_id) ?? 'Former member'
+                      )
+                      .join(', ');
+                    return (
+                      <View key={it.id} style={styles.itemBlock}>
+                        <View style={styles.itemRow}>
+                          <Text style={styles.shareName}>{it.name}</Text>
+                          <Text style={styles.shareAmt}>{formatINR(it.amount_paise)}</Text>
+                        </View>
+                        {who ? <Text style={styles.metaLabel}>{who}</Text> : null}
+                      </View>
+                    );
+                  })}
+                  {expense.items_extra_paise !== 0 ? (
+                    <View style={[styles.shareRow, styles.shareRowLast]}>
+                      <Text style={styles.metaLabel}>Tax, service or discount</Text>
+                      <Text style={styles.shareAmt}>
+                        {expense.items_extra_paise < 0
+                          ? `-${formatINR(-expense.items_extra_paise)}`
+                          : formatINR(expense.items_extra_paise)}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              </Card>
+            ) : null}
+
+            {receiptUrl ? (
+              <Card>
+                <Text style={styles.sectionHeading}>Receipt</Text>
+                <Pressable
+                  onPress={() => setReceiptOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="View full receipt image"
+                >
+                  <Image
+                    source={{ uri: receiptUrl }}
+                    style={styles.receiptThumb}
+                    contentFit="cover"
+                  />
+                </Pressable>
+              </Card>
+            ) : null}
+
+            {deleteError ? (
+              <Text style={styles.errorText} accessibilityLiveRegion="polite">
+                {deleteError}
+              </Text>
+            ) : null}
+
+            {canModify ? (
+              <View style={styles.actionsRow}>
+                <Button
+                  label="Edit bill"
+                  variant="primary"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/bill/new',
+                      params: { roomId: expense.room_id, editId: expense.id },
+                    })
+                  }
+                  fullWidth
                 />
-              </Pressable>
-            </View>
-          ) : null}
-
-          {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
-
-          {canModify ? (
-            <View style={styles.actionsRow}>
-              <Pressable
-                style={styles.editBtn}
-                onPress={() =>
-                  router.push({
-                    pathname: '/bill/new',
-                    params: { roomId: expense.room_id, editId: expense.id },
-                  })
-                }
-                accessibilityRole="button"
-                accessibilityLabel="Edit bill"
-              >
-                <Text style={styles.editBtnText}>Edit</Text>
-              </Pressable>
-              <Pressable
-                style={styles.deleteBtn}
-                onPress={() => setConfirmOpen(true)}
-                accessibilityRole="button"
-                accessibilityLabel="Delete bill"
-              >
-                <Text style={styles.deleteBtnText}>Delete</Text>
-              </Pressable>
-            </View>
-          ) : null}
-        </ScrollView>
+                <Button
+                  label="Delete bill"
+                  variant="danger"
+                  onPress={() => setConfirmOpen(true)}
+                  fullWidth
+                />
+              </View>
+            ) : null}
+          </ScrollView>
+        </View>
       </View>
 
       <Modal
@@ -361,59 +388,58 @@ export default function BillDetailScreen() {
         onRequestClose={() => setConfirmOpen(false)}
       >
         <View style={styles.dialogOverlay}>
+          <Pressable
+            style={styles.dialogBackdrop}
+            onPress={() => setConfirmOpen(false)}
+          />
           <View style={styles.dialogCard}>
             <Text style={styles.dialogTitle}>Delete this bill?</Text>
             <Text style={styles.dialogBody}>
-              Delete this bill? Everyone's balances will change.
+              Everyone&apos;s balances in the room will update.
             </Text>
             <View style={styles.dialogButtons}>
-              <Pressable
-                style={styles.dialogKeepBtn}
-                onPress={() => setConfirmOpen(false)}
-                disabled={deleteExpense.isPending}
-              >
-                <Text style={styles.editBtnText}>Keep</Text>
-              </Pressable>
-              <Pressable
-                style={styles.dialogDeleteBtn}
-                onPress={() => void handleDelete()}
-                disabled={deleteExpense.isPending}
-              >
-                {deleteExpense.isPending ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.dialogDeleteText}>Delete bill</Text>
-                )}
-              </Pressable>
+              <View style={styles.actionSlot}>
+                <Button
+                  label="Keep"
+                  variant="secondary"
+                  disabled={deleteExpense.isPending}
+                  onPress={() => setConfirmOpen(false)}
+                  fullWidth
+                />
+              </View>
+              <View style={styles.actionSlot}>
+                <Button
+                  label="Delete bill"
+                  variant="dangerSolid"
+                  loading={deleteExpense.isPending}
+                  disabled={deleteExpense.isPending}
+                  onPress={() => void handleDelete()}
+                  fullWidth
+                />
+              </View>
             </View>
           </View>
         </View>
       </Modal>
+
       <Modal
         visible={receiptOpen}
         transparent
         animationType="fade"
         onRequestClose={() => setReceiptOpen(false)}
       >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: 'rgba(0,0,0,0.92)',
-            justifyContent: 'center',
-            alignItems: 'center',
-            padding: 16,
-          }}
-        >
-          <Pressable
-            style={{ position: 'absolute', top: 48, right: 20, padding: 12, zIndex: 2 }}
-            onPress={() => setReceiptOpen(false)}
-          >
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Close</Text>
-          </Pressable>
+        <View style={styles.receiptModalOverlay}>
+          <View style={styles.receiptCloseWrap}>
+            <IconButton
+              icon={<X size={24} strokeWidth={2} color={c.text} />}
+              label="Close receipt preview"
+              onPress={() => setReceiptOpen(false)}
+            />
+          </View>
           {receiptUrl ? (
             <Image
               source={{ uri: receiptUrl }}
-              style={{ width: '100%', height: '80%' }}
+              style={styles.receiptFull}
               contentFit="contain"
             />
           ) : null}

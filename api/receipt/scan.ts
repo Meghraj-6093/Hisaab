@@ -74,26 +74,25 @@ export const POST = handle(async (request) => {
   const { data: pro } = await db.rpc('is_pro', { p_user: userId });
   if (pro !== true) throw new ApiError(403, 'pro_required', 'Receipt scan is a Pro feature.');
 
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const { count } = await db
-    .from('receipt_scans')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .gte('created_at', since);
-  const used = count ?? 0;
-  if (used >= DAILY_LIMIT) {
-    throw new ApiError(
-      429,
-      'scan_limit_reached',
-      "You have used today's 30 receipt scans. Try again tomorrow."
-    );
-  }
-
-  const { data: scanRow } = await db
-    .from('receipt_scans')
-    .insert({ user_id: userId, room_id: roomId, ok: false })
-    .select('id')
+  const { data: claimData, error: claimErr } = await db
+    .rpc('claim_receipt_scan', {
+      p_user: userId,
+      p_room_id: roomId,
+      p_limit: DAILY_LIMIT,
+    })
     .single();
+  if (claimErr) {
+    if (claimErr.message === 'scan_limit_reached') {
+      throw new ApiError(
+        429,
+        'scan_limit_reached',
+        "You have used today's 30 receipt scans. Try again tomorrow."
+      );
+    }
+    console.error('[scan] claim', claimErr);
+    throw new ApiError(500, 'db_error', 'Could not check scan limit. Please try again.');
+  }
+  const claim = claimData as { scan_id: number; scans_left: number } | null;
 
   const { data: blob, error: dlErr } = await db.storage.from('receipts').download(path);
   if (dlErr || !blob) {
@@ -106,8 +105,8 @@ export const POST = handle(async (request) => {
   const parsed = await askGemini(base64, mime);
   const result = validate(parsed);
 
-  if (scanRow?.id) await db.from('receipt_scans').update({ ok: true }).eq('id', scanRow.id);
-  return json(200, { ...result, scans_left_today: Math.max(0, DAILY_LIMIT - used - 1) });
+  if (claim?.scan_id) await db.from('receipt_scans').update({ ok: true }).eq('id', claim.scan_id);
+  return json(200, { ...result, scans_left_today: claim?.scans_left ?? 0 });
 });
 
 async function askGemini(base64: string, mime: string): Promise<any> {

@@ -1,81 +1,58 @@
 import { StyleSheet } from 'react-native';
-import { radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
 
 export function makeBalancesStyles(c: ThemeColors) {
   return StyleSheet.create({
     safe: {
+      flex: 1,
+      backgroundColor: c.structure,
+    },
+    bodyWrap: {
       flex: 1,
       backgroundColor: c.bg,
     },
     wrapper: {
       flex: 1,
       width: '100%',
-      maxWidth: 560,
-      alignSelf: 'center',
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
-      backgroundColor: c.surface,
-      gap: spacing.sm,
-      minHeight: 56,
-    },
-    backBtn: {
-      minHeight: 48,
-      minWidth: 48,
-      justifyContent: 'center',
-    },
-    backText: {
-      ...typography.label,
-      color: c.primary,
-    },
-    headerTitle: {
-      ...typography.title,
-      color: c.text,
     },
     scroll: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       padding: spacing.lg,
       gap: spacing.lg,
       paddingBottom: spacing.xxxl,
     },
+
+    // Hero
     heroCard: {
-      backgroundColor: c.surface,
-      borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      padding: spacing.xl,
-      alignItems: 'center',
       gap: spacing.xs,
     },
-    heroPositive: {
-      ...typography.display,
-      color: c.positive,
-      textAlign: 'center',
-      fontVariant: ['tabular-nums'],
-    },
-    heroNegative: {
-      ...typography.display,
-      color: c.negative,
-      textAlign: 'center',
-      fontVariant: ['tabular-nums'],
-    },
-    heroSettled: {
-      ...typography.title,
+    heroEyebrow: {
+      ...typography.caption,
       color: c.textMuted,
-      textAlign: 'center',
     },
-    card: {
-      backgroundColor: c.surface,
-      borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      padding: spacing.lg,
-      gap: spacing.md,
+    heroWords: {
+      ...typography.label,
+      marginTop: spacing.xs,
     },
+    justSettledText: {
+      ...typography.caption,
+      color: c.positive,
+      marginTop: spacing.xs,
+    },
+    heroActions: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      marginTop: spacing.md,
+      paddingTop: spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+    },
+    heroActionSlot: {
+      flex: 1,
+    },
+
     sectionHeading: {
       ...typography.heading,
       color: c.text,
@@ -84,86 +61,150 @@ export function makeBalancesStyles(c: ThemeColors) {
       ...typography.caption,
       color: c.textMuted,
     },
-    planRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
-      gap: spacing.md,
-      minHeight: 52,
-    },
-    planTextMine: {
-      flex: 1,
-      ...typography.bodyStrong,
-      color: c.text,
-      fontVariant: ['tabular-nums'],
-    },
-    planTextOther: {
-      flex: 1,
-      ...typography.body,
-      color: c.textMuted,
-      fontVariant: ['tabular-nums'],
-    },
-    payBtnDisabled: {
-      backgroundColor: c.surfaceAlt,
-      borderWidth: 1,
-      borderColor: c.border,
-      borderRadius: radius.button,
-      paddingHorizontal: spacing.md,
-      height: 36,
-      justifyContent: 'center',
-      alignItems: 'center',
-      opacity: 0.6,
-    },
-    payBtnDisabledText: {
-      ...typography.caption,
-      color: c.textMuted,
+
+    // Merged people list
+    peopleList: {
+      marginTop: spacing.xs,
     },
     personRow: {
-      paddingVertical: spacing.sm,
+      paddingVertical: spacing.md,
       borderBottomWidth: 1,
       borderBottomColor: c.border,
-      gap: spacing.xs,
+      gap: spacing.sm,
+    },
+    personRowLast: {
+      borderBottomWidth: 0,
+      paddingBottom: 0,
     },
     personTop: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
-      minHeight: 40,
       gap: spacing.md,
+    },
+    personNameCol: {
+      flex: 1,
+      minWidth: 0,
+      gap: 2,
     },
     personName: {
       ...typography.bodyStrong,
       color: c.text,
+    },
+    personSubNote: {
+      ...typography.caption,
+      color: c.textMuted,
+    },
+    personPendingNote: {
+      ...typography.caption,
+      color: c.warning,
+    },
+    personBalanceRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: spacing.xs,
+      paddingLeft: 48,
+    },
+    personNetWords: {
+      ...typography.label,
+      color: c.textMuted,
+    },
+    expandedDrawer: {
+      marginLeft: 48,
+      paddingTop: spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+      gap: spacing.sm,
+    },
+    breakdownText: {
+      ...typography.caption,
+      ...tabularNums,
+      color: c.textMuted,
+    },
+    drawerActions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+    },
+
+    // Sheets / Modals
+    sheetList: {
+      gap: spacing.xs,
+    },
+    sheetRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+      minHeight: 56,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surfaceAlt,
+    },
+    sheetRowLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
       flex: 1,
+      minWidth: 0,
+    },
+    sheetRowName: {
+      ...typography.bodyStrong,
+      color: c.text,
       flexShrink: 1,
     },
-    netPositive: {
-      ...typography.label,
-      color: c.positive,
-      fontVariant: ['tabular-nums'],
+    dialogOverlay: {
+      flex: 1,
+      backgroundColor: c.overlay,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: spacing.lg,
     },
-    netNegative: {
-      ...typography.label,
-      color: c.negative,
-      fontVariant: ['tabular-nums'],
+    dialogBackdrop: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
     },
-    netSettled: {
+    dialogCard: {
+      width: '100%',
+      maxWidth: 420,
+      backgroundColor: c.surface,
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: c.border,
+      padding: spacing.xl,
+      gap: spacing.md,
+    },
+    dialogBtns: {
+      flexDirection: 'row',
+      gap: spacing.md,
+      marginTop: spacing.xs,
+    },
+    errorText: {
       ...typography.caption,
-      color: c.textMuted,
-    },
-    personDetail: {
-      ...typography.caption,
-      color: c.textMuted,
-      fontVariant: ['tabular-nums'],
+      color: c.danger,
     },
     centerBox: {
       flex: 1,
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       justifyContent: 'center',
-      alignItems: 'center',
-      padding: spacing.xl,
+      padding: spacing.lg,
+      gap: spacing.md,
+    },
+    skeletonWrap: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
+      padding: spacing.lg,
+      gap: spacing.lg,
     },
   });
 }

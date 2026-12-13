@@ -1,75 +1,46 @@
 import { StyleSheet } from 'react-native';
-import { radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
 
 export function makeRecurringStyles(c: ThemeColors) {
   return StyleSheet.create({
     safe: {
+      flex: 1,
+      backgroundColor: c.structure,
+    },
+    bodyWrap: {
       flex: 1,
       backgroundColor: c.bg,
     },
     wrapper: {
       flex: 1,
       width: '100%',
-      maxWidth: 560,
-      alignSelf: 'center',
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
-      backgroundColor: c.surface,
-      gap: spacing.md,
-    },
-    backBtn: {
-      minHeight: 48,
-      minWidth: 48,
-      justifyContent: 'center',
-    },
-    backText: {
-      ...typography.label,
-      color: c.primary,
-    },
-    headerTitle: {
-      ...typography.heading,
-      color: c.text,
-      flex: 1,
-    },
-    centerBox: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: spacing.xxl,
     },
     scroll: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       padding: spacing.lg,
-      gap: spacing.md,
-      paddingBottom: spacing.xxxxl,
-    },
-    card: {
-      backgroundColor: c.surface,
-      borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      padding: spacing.lg,
-      gap: spacing.md,
+      gap: spacing.lg,
+      paddingBottom: spacing.xxxl,
     },
     rowBetween: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: spacing.md,
+      flexWrap: 'wrap',
     },
     billTitle: {
       ...typography.heading,
       color: c.text,
       flex: 1,
+      minWidth: 0,
     },
     billAmount: {
       ...typography.heading,
+      ...tabularNums,
       color: c.text,
+      flexShrink: 0,
     },
     meta: {
       ...typography.caption,
@@ -79,145 +50,97 @@ export function makeRecurringStyles(c: ThemeColors) {
       ...typography.caption,
       color: c.warning,
     },
+    fieldGroup: {
+      gap: spacing.xs,
+    },
     label: {
       ...typography.label,
       color: c.text,
-    },
-    helper: {
-      ...typography.caption,
-      color: c.textMuted,
-    },
-    input: {
-      minHeight: 48,
-      borderRadius: radius.input,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surfaceAlt,
-      paddingHorizontal: spacing.md,
-      ...typography.body,
-      color: c.text,
-    },
-    smallInput: {
-      width: 96,
-      minHeight: 42,
-      borderRadius: radius.input,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surfaceAlt,
-      paddingHorizontal: spacing.sm,
-      textAlign: 'right',
-      ...typography.body,
-      color: c.text,
-    },
-    segmented: {
-      flexDirection: 'row',
-      backgroundColor: c.surfaceAlt,
-      borderRadius: radius.button,
-      padding: 4,
-      gap: 4,
-    },
-    segment: {
-      flex: 1,
-      minHeight: 40,
-      borderRadius: radius.input,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    segmentActive: {
-      backgroundColor: c.surface,
-    },
-    segmentText: {
-      ...typography.label,
-      color: c.textMuted,
-    },
-    segmentTextActive: {
-      color: c.primary,
     },
     chipsRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: spacing.sm,
     },
-    chip: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs,
-      borderRadius: radius.full,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surfaceAlt,
-    },
-    chipSelected: {
-      borderColor: c.primary,
-      backgroundColor: c.bubbleMine,
-    },
-    chipText: {
-      ...typography.caption,
-      color: c.textMuted,
-    },
-    chipTextSelected: {
-      color: c.primary,
-      fontWeight: '600',
-    },
     personRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      minHeight: 48,
       paddingVertical: spacing.xs,
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
       gap: spacing.md,
     },
-    personName: {
-      ...typography.body,
-      color: c.text,
+    personLeft: {
       flex: 1,
-    },
-    primaryBtn: {
-      minHeight: 48,
-      borderRadius: radius.button,
-      backgroundColor: c.primary,
+      minWidth: 0,
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
+      gap: spacing.md,
     },
-    primaryBtnText: {
-      ...typography.label,
-      color: c.onPrimary,
-    },
-    outlineBtn: {
-      minHeight: 44,
-      borderRadius: radius.button,
-      borderWidth: 1,
+    checkbox: {
+      width: 24,
+      height: 24,
+      borderRadius: 6,
+      borderWidth: 2,
       borderColor: c.border,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: spacing.md,
     },
-    outlineBtnText: {
-      ...typography.label,
+    checkboxChecked: {
+      borderColor: c.primary,
+      backgroundColor: c.primary,
+    },
+    personName: {
+      ...typography.bodyStrong,
+      color: c.text,
+      flex: 1,
+      minWidth: 0,
+    },
+    smallInput: {
+      width: 108,
+      height: 44,
+      borderRadius: radius.input,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.bg,
+      paddingHorizontal: spacing.sm,
+      textAlign: 'right',
+      ...typography.bodyStrong,
+      ...tabularNums,
       color: c.text,
     },
-    dangerText: {
-      ...typography.label,
-      color: c.danger,
+    switchRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
     },
     errorText: {
       ...typography.caption,
       color: c.danger,
     },
-    disabled: {
-      opacity: 0.45,
-    },
     modalOverlay: {
       flex: 1,
       backgroundColor: c.overlay,
       justifyContent: 'center',
+      alignItems: 'center',
       padding: spacing.xl,
+    },
+    modalBackdrop: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
     },
     modalCard: {
       width: '100%',
       maxWidth: 420,
-      alignSelf: 'center',
       backgroundColor: c.surface,
       borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: c.border,
       padding: spacing.xl,
       gap: spacing.md,
     },
@@ -231,8 +154,18 @@ export function makeRecurringStyles(c: ThemeColors) {
     },
     modalActions: {
       flexDirection: 'row',
-      justifyContent: 'flex-end',
       gap: spacing.md,
+      marginTop: spacing.xs,
+    },
+    modalSlot: {
+      flex: 1,
+    },
+    skeletonWrap: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
+      padding: spacing.lg,
+      gap: spacing.lg,
     },
   });
 }

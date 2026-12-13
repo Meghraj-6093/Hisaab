@@ -22,82 +22,16 @@ export function makeOnboardingStyles(c: ThemeColors) {
       ...typography.title,
       color: c.text,
     },
-    card: {
-      backgroundColor: c.surface,
-      borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      padding: spacing.xl,
-      gap: spacing.lg,
-    },
-    fieldGroup: {
-      gap: spacing.xs,
-    },
-    label: {
-      ...typography.label,
-      color: c.text,
-    },
-    input: {
-      height: 52,
-      borderRadius: radius.input,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surface,
-      paddingHorizontal: spacing.md,
-      ...typography.body,
-      color: c.text,
-    },
-    inputError: {
-      borderColor: c.danger,
-    },
-    inputValid: {
-      borderColor: c.positive,
-    },
-    helper: {
+    warningNote: {
       ...typography.caption,
       color: c.textMuted,
-    },
-    validText: {
-      ...typography.caption,
-      color: c.positive,
+      backgroundColor: c.structure,
+      padding: spacing.md,
+      borderRadius: radius.input,
     },
     errorText: {
       ...typography.caption,
       color: c.danger,
-    },
-    warningNote: {
-      ...typography.caption,
-      color: c.textMuted,
-      backgroundColor: c.surfaceAlt,
-      padding: spacing.md,
-      borderRadius: radius.input,
-    },
-    primaryButton: {
-      backgroundColor: c.primary,
-      borderRadius: radius.button,
-      height: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
-    },
-    primaryButtonPressed: {
-      backgroundColor: c.primaryPressed,
-    },
-    primaryButtonText: {
-      ...typography.label,
-      color: c.onPrimary,
-    },
-    disabled: {
-      opacity: 0.4,
-    },
-    signOutButton: {
-      minHeight: 48,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    signOutText: {
-      ...typography.label,
-      color: c.textMuted,
     },
   });
 }

@@ -1,33 +1,23 @@
 import { useAuth, useClerk, useUser } from '@clerk/expo';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { useMemo, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button, Card, Skeleton, TextField } from '@/components/ui';
 import { dbErrorText } from '@/lib/errors';
-import { consumePendingJoinCode, useAuthScreenRedirect } from '@/lib/guard';
+import { useAuthScreenRedirect } from '@/lib/guard';
 import { isValidUpiId, normaliseUpiId } from '@/lib/money';
 import { unregisterPush } from '@/lib/push';
 import { useSupabase } from '@/lib/supabase';
 import { makeOnboardingStyles } from '@/styles/onboarding';
-import { colors } from '@/styles/theme';
+import { useTheme } from '@/styles/theme';
 
 export default function OnboardingScreen() {
-  const scheme = useColorScheme();
-  const c = scheme === 'dark' ? colors.dark : colors.light;
+  const c = useTheme();
   const styles = useMemo(() => makeOnboardingStyles(c), [c]);
 
-  const { checking } = useAuthScreenRedirect('onboarding');
+  const { checking, profileError, retryProfile } = useAuthScreenRedirect('onboarding');
   const { userId } = useAuth();
   const { user } = useUser();
   const { signOut } = useClerk();
@@ -35,19 +25,15 @@ export default function OnboardingScreen() {
   const queryClient = useQueryClient();
   const router = useRouter();
 
-  const [displayName, setDisplayName] = useState('');
+  const [displayNameDraft, setDisplayNameDraft] = useState<string | null>(null);
   const [upiId, setUpiId] = useState('');
   const [upiTouched, setUpiTouched] = useState(false);
   const [upiName, setUpiName] = useState('');
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!displayName && user) {
-      const initial = (user.firstName ?? user.fullName ?? '').trim().slice(0, 40);
-      if (initial) setDisplayName(initial);
-    }
-  }, [user, displayName]);
+  const defaultName = (user?.firstName ?? user?.fullName ?? '').trim().slice(0, 40);
+  const displayName = displayNameDraft ?? defaultName;
 
   const trimmedName = displayName.trim();
   const normUpi = normaliseUpiId(upiId);
@@ -81,13 +67,10 @@ export default function OnboardingScreen() {
         setSubmitError(dbErrorText(error));
         return;
       }
+      // The redirect (back to /join with a pending invite code, or /rooms) is
+      // handled once by useAuthScreenRedirect when the profile arrives. Doing it
+      // here too raced with the guard and could drop the invite code.
       await queryClient.invalidateQueries({ queryKey: ['profile', userId] });
-      const code = consumePendingJoinCode();
-      if (code) {
-        router.replace({ pathname: '/join' as never, params: { code } } as never);
-      } else {
-        router.replace('/rooms');
-      }
     } catch (e) {
       setSubmitError(dbErrorText(e));
     } finally {
@@ -101,10 +84,35 @@ export default function OnboardingScreen() {
     router.replace('/');
   }
 
+  if (profileError) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.scroll}>
+          <View style={styles.container}>
+            <Card>
+              <Text style={styles.title}>We couldn’t load your profile</Text>
+              <Text>Check your internet and try again.</Text>
+              <Button label="Try again" onPress={retryProfile} />
+            </Card>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   if (checking) {
     return (
-      <SafeAreaView style={[styles.safe, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator color={c.primary} />
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.scroll}>
+          <View style={styles.container}>
+            <Skeleton width="70%" height={28} />
+            <Card>
+              <Skeleton width="100%" height={48} />
+              <Skeleton width="100%" height={48} />
+              <Skeleton width="100%" height={48} />
+            </Card>
+          </View>
+        </View>
       </SafeAreaView>
     );
   }
@@ -122,82 +130,61 @@ export default function OnboardingScreen() {
           <View style={styles.container}>
             <Text style={styles.title}>Set up how friends pay you</Text>
 
-            <View style={styles.card}>
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Your name</Text>
-                <TextInput
-                  style={styles.input}
-                  value={displayName}
-                  onChangeText={(t) => {
-                    setDisplayName(t);
-                    if (submitError) setSubmitError(null);
-                  }}
-                  placeholder="Riya"
-                  placeholderTextColor={c.textFaint}
-                  maxLength={40}
-                  autoCapitalize="words"
-                  editable={!saving}
-                />
-                <Text style={styles.helper}>What friends see in rooms, 1 to 40 characters.</Text>
-              </View>
+            <Card>
+              <TextField
+                label="Your name"
+                value={displayName}
+                onChangeText={(t) => {
+                  setDisplayNameDraft(t);
+                  if (submitError) setSubmitError(null);
+                }}
+                placeholder="Riya"
+                maxLength={40}
+                autoCapitalize="words"
+                editable={!saving}
+                helper="What friends see in rooms, 1 to 40 characters."
+              />
 
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>UPI ID</Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    upiError ? styles.inputError : upiTouched && upiValid ? styles.inputValid : null,
-                  ]}
-                  value={upiId}
-                  onChangeText={(t) => {
-                    setUpiId(t);
-                    if (submitError) setSubmitError(null);
-                  }}
-                  onBlur={() => {
-                    setUpiTouched(true);
-                    setUpiId((v) => normaliseUpiId(v));
-                  }}
-                  placeholder="name@okaxis"
-                  placeholderTextColor={c.textFaint}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!saving}
-                />
-                {upiError ? (
-                  <Text style={styles.errorText} accessibilityLiveRegion="polite">
-                    {upiError}
-                  </Text>
-                ) : upiTouched && upiValid ? (
-                  <Text style={styles.validText} accessibilityLiveRegion="polite">
-                    Looks right
-                  </Text>
-                ) : (
-                  <Text style={styles.helper}>
-                    Like name@okaxis or 98xxxxxx10@paytm. Find it in your UPI app under your profile.
-                  </Text>
-                )}
-              </View>
+              <TextField
+                label="UPI ID"
+                value={upiId}
+                onChangeText={(t) => {
+                  setUpiId(t);
+                  if (submitError) setSubmitError(null);
+                }}
+                onBlur={() => {
+                  setUpiTouched(true);
+                  setUpiId((v) => normaliseUpiId(v));
+                }}
+                placeholder="name@okaxis"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!saving}
+                error={upiError}
+                valid={upiTouched && upiValid}
+                helper={
+                  upiError
+                    ? undefined
+                    : upiTouched && upiValid
+                    ? 'Looks right'
+                    : 'Like name@okaxis or 98xxxxxx10@paytm. Find it in your UPI app under your profile.'
+                }
+              />
 
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Name on your bank account</Text>
-                <TextInput
-                  style={styles.input}
-                  value={upiName}
-                  onChangeText={(t) => {
-                    setUpiName(t);
-                    if (submitError) setSubmitError(null);
-                  }}
-                  placeholder="Riya Shah"
-                  placeholderTextColor={c.textFaint}
-                  maxLength={60}
-                  autoCapitalize="words"
-                  editable={!saving}
-                />
-                <Text style={styles.helper}>
-                  Shown in the UPI app when friends pay you, so they know it's really you.
-                </Text>
-              </View>
+              <TextField
+                label="Name on your bank account"
+                value={upiName}
+                onChangeText={(t) => {
+                  setUpiName(t);
+                  if (submitError) setSubmitError(null);
+                }}
+                placeholder="Riya Shah"
+                maxLength={60}
+                autoCapitalize="words"
+                editable={!saving}
+                helper="Shown in the UPI app when friends pay you, so they know it&apos;s really you."
+              />
 
               <Text style={styles.warningNote}>
                 Double-check it. Money sent to a wrong UPI ID is hard to get back.
@@ -209,34 +196,23 @@ export default function OnboardingScreen() {
                 </Text>
               ) : null}
 
-              <Pressable
-                style={({ pressed }) => [
-                  styles.primaryButton,
-                  pressed && styles.primaryButtonPressed,
-                  (!formValid || saving) && styles.disabled,
-                ]}
-                onPress={() => void handleSave()}
+              <Button
+                label="Save and continue"
+                variant="primary"
+                loading={saving}
                 disabled={!formValid || saving}
-                accessibilityRole="button"
-                accessibilityLabel="Save and continue"
-              >
-                {saving ? (
-                  <ActivityIndicator color={c.onPrimary} />
-                ) : (
-                  <Text style={styles.primaryButtonText}>Save and continue</Text>
-                )}
-              </Pressable>
-            </View>
+                onPress={() => void handleSave()}
+                fullWidth
+              />
+            </Card>
 
-            <Pressable
-              style={styles.signOutButton}
-              onPress={() => void handleSignOut()}
+            <Button
+              label="Sign out"
+              variant="ghost"
               disabled={saving}
-              accessibilityRole="button"
-              accessibilityLabel="Sign out"
-            >
-              <Text style={styles.signOutText}>Sign out</Text>
-            </Pressable>
+              onPress={() => void handleSignOut()}
+              fullWidth
+            />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

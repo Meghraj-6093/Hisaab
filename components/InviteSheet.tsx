@@ -159,8 +159,8 @@ export function InviteSheet({ room, onClose, onOpenRoom }: Props) {
   const siteUrl = (process.env.EXPO_PUBLIC_SITE_URL ?? '').replace(/\/$/, '');
   const inviteLink = siteUrl ? `${siteUrl}/join.html?code=${room.invite_code}` : '';
   const shareMessage = inviteLink
-    ? `Join my room ${room.emoji} ${room.name} on Hisaab: ${inviteLink}  Code: ${room.invite_code}`
-    : `Join my room ${room.emoji} ${room.name} on Hisaab. Code: ${room.invite_code}`;
+    ? `Join my room ${room.name} on Hisaab: ${inviteLink}  Code: ${room.invite_code}`
+    : `Join my room ${room.name} on Hisaab. Code: ${room.invite_code}`;
 
   function showToast(msg: string) {
     setFeedback(msg);
@@ -205,7 +205,7 @@ export function InviteSheet({ room, onClose, onOpenRoom }: Props) {
           </View>
 
           <Text style={styles.subtitle}>
-            Share this code or link for {room.emoji} {room.name}.
+            Share this code or link for {room.name}.
           </Text>
 
           <View style={styles.codeBox}>

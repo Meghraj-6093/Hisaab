@@ -16,7 +16,8 @@ import { useCreateRoom } from '@/lib/mutations';
 import { colors, radius, spacing, typography, type ThemeColors } from '@/styles/theme';
 import type { Room } from '@/types/db';
 
-const EMOJIS = ['🏖️', '🏠', '🍕', '✈️', '🎉', '🏕️', '🚗', '🎬', '⚽', '📚', '💼', '💸'];
+// Rooms no longer show an emoji. The API still expects one, so save this default.
+const DEFAULT_ROOM_EMOJI = '💸';
 
 type Props = {
   open: boolean;
@@ -75,29 +76,6 @@ function makeStyles(c: ThemeColors) {
       ...typography.label,
       color: c.textMuted,
     },
-    emojiGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: spacing.sm,
-    },
-    emojiCell: {
-      width: 48,
-      height: 48,
-      borderRadius: radius.input,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surfaceAlt,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    emojiCellSelected: {
-      borderColor: c.primary,
-      borderWidth: 2,
-      backgroundColor: c.bubbleMine,
-    },
-    emojiText: {
-      fontSize: 22,
-    },
     fieldGroup: {
       gap: spacing.xs,
     },
@@ -154,7 +132,6 @@ export function CreateRoomSheet({ open, onClose, onCreated, onProRequired }: Pro
   const styles = useMemo(() => makeStyles(c), [c]);
 
   const [name, setName] = useState('');
-  const [emoji, setEmoji] = useState('💸');
   const [error, setError] = useState<string | null>(null);
   const createRoom = useCreateRoom();
 
@@ -165,9 +142,8 @@ export function CreateRoomSheet({ open, onClose, onCreated, onProRequired }: Pro
     if (!valid || createRoom.isPending) return;
     setError(null);
     try {
-      const room = await createRoom.mutateAsync({ name: trimmed, emoji });
+      const room = await createRoom.mutateAsync({ name: trimmed, emoji: DEFAULT_ROOM_EMOJI });
       setName('');
-      setEmoji('💸');
       onCreated(room);
     } catch (e) {
       const feat = proFeatureFromError(e);
@@ -200,23 +176,6 @@ export function CreateRoomSheet({ open, onClose, onCreated, onProRequired }: Pro
             <Pressable style={styles.closeBtn} onPress={handleClose} accessibilityLabel="Close">
               <Text style={styles.closeText}>Close</Text>
             </Pressable>
-          </View>
-
-          <View style={styles.emojiGrid}>
-            {EMOJIS.map((em) => {
-              const selected = emoji === em;
-              return (
-                <Pressable
-                  key={em}
-                  style={[styles.emojiCell, selected && styles.emojiCellSelected]}
-                  onPress={() => setEmoji(em)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Select ${em}`}
-                >
-                  <Text style={styles.emojiText}>{em}</Text>
-                </Pressable>
-              );
-            })}
           </View>
 
           <View style={styles.fieldGroup}>

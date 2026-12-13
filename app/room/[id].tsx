@@ -1,7 +1,16 @@
 import { useAuth } from '@clerk/expo';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Plus,
+  Receipt,
+  SendHorizontal,
+  UserPlus,
+} from 'lucide-react-native';
+import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -10,7 +19,6 @@ import {
   Pressable,
   Text,
   TextInput,
-  useColorScheme,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,8 +26,19 @@ import { BillCard } from '@/components/BillCard';
 import { InviteSheet } from '@/components/InviteSheet';
 import { PaymentCard } from '@/components/PaymentCard';
 import { RoomInfoSheet } from '@/components/RoomInfoSheet';
+import {
+  Button,
+  Card,
+  EmptyState,
+  IconButton,
+  Money,
+  ScreenHeader,
+  Skeleton,
+  Toast,
+} from '@/components/ui';
+import { dbErrorText } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
-import { formatINR, netLabel } from '@/lib/money';
+import { formatINR, SETTLED_THRESHOLD_PAISE } from '@/lib/money';
 import { useSendMessage } from '@/lib/mutations';
 import {
   useExpenses,
@@ -34,7 +53,7 @@ import {
 } from '@/lib/queries';
 import { useRoomChannel } from '@/lib/realtime';
 import { makeRoomStyles } from '@/styles/room';
-import { colors } from '@/styles/theme';
+import { useTheme } from '@/styles/theme';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -65,8 +84,7 @@ function formatTime(iso: string): string {
 }
 
 export default function RoomChatScreen() {
-  const scheme = useColorScheme();
-  const c = scheme === 'dark' ? colors.dark : colors.light;
+  const c = useTheme();
   const styles = useMemo(() => makeRoomStyles(c), [c]);
 
   const { ready } = useGuard();
@@ -75,13 +93,20 @@ export default function RoomChatScreen() {
   const roomId = typeof id === 'string' ? id : '';
   const router = useRouter();
 
-  const { data: room, isLoading: roomLoading } = useRoom(roomId);
+  const {
+    data: room,
+    isLoading: roomLoading,
+    error: roomError,
+    refetch: refetchRoom,
+  } = useRoom(roomId);
   const { data: members } = useRoomMembers(roomId);
   const { data: people } = useRoomPeople(roomId);
   const { data: myRooms } = useMyRooms();
   const {
     data: messagesData,
     isLoading: messagesLoading,
+    error: messagesError,
+    refetch: refetchMessages,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -94,6 +119,8 @@ export default function RoomChatScreen() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [todayRefMs] = useState(() => Date.now());
 
   const memberNames = useMemo(() => {
     const map = new Map<string, string>();
@@ -139,15 +166,30 @@ export default function RoomChatScreen() {
     () => (myRooms ?? []).find((r) => r.room_id === roomId),
     [myRooms, roomId]
   );
-  const netInfo = netLabel(myRoomRow?.my_net_paise ?? 0);
 
-  const nowMs = Date.now();
-  const todayKey = istDayKey(new Date(nowMs).toISOString());
-  const yesterdayKey = istDayKey(new Date(nowMs - 86_400_000).toISOString());
+  const myNet = myRoomRow?.my_net_paise ?? 0;
+  const netTone: 'positive' | 'negative' | 'muted' =
+    myNet >= SETTLED_THRESHOLD_PAISE
+      ? 'positive'
+      : myNet <= -SETTLED_THRESHOLD_PAISE
+      ? 'negative'
+      : 'muted';
+  const netDirection: 'getBack' | 'owe' | 'settled' =
+    netTone === 'positive' ? 'getBack' : netTone === 'negative' ? 'owe' : 'settled';
+  const netWords =
+    netTone === 'positive'
+      ? 'You get back'
+      : netTone === 'negative'
+      ? 'You owe'
+      : 'All settled';
+
+  const todayKey = istDayKey(new Date(todayRefMs).toISOString());
+  const yesterdayKey = istDayKey(new Date(todayRefMs - 86_400_000).toISOString());
 
   function showToast(msg: string) {
     setToast(msg);
-    setTimeout(() => setToast(null), 1800);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 1800);
   }
 
   function handleSend() {
@@ -159,9 +201,56 @@ export default function RoomChatScreen() {
 
   if (!ready || roomLoading) {
     return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.centerBox}>
-          <ActivityIndicator color={c.primary} />
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader
+          title="Room"
+          onBack={() => router.replace('/rooms')}
+          backLabel="Back to rooms"
+        />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.skeletonList}>
+              <Card style={styles.skeletonBubbleLeft}>
+                <Skeleton width="40%" height={12} />
+                <Skeleton width="85%" height={18} />
+                <Skeleton width="55%" height={14} />
+              </Card>
+              <Card style={styles.skeletonBubbleRight}>
+                <Skeleton width="50%" height={14} />
+                <Skeleton width="90%" height={18} />
+              </Card>
+              <Card style={styles.skeletonBubbleLeft}>
+                <Skeleton width="35%" height={12} />
+                <Skeleton width="78%" height={18} />
+              </Card>
+            </View>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (roomError) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader
+          title="Room"
+          onBack={() => router.replace('/rooms')}
+          backLabel="Back to rooms"
+        />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.centerBox}>
+              <Card style={styles.errorCard}>
+                <Text style={styles.errorText}>{dbErrorText(roomError)}</Text>
+                <Button
+                  label="Try again"
+                  variant="secondary"
+                  onPress={() => void refetchRoom()}
+                />
+              </Card>
+            </View>
+          </View>
         </View>
       </SafeAreaView>
     );
@@ -169,12 +258,23 @@ export default function RoomChatScreen() {
 
   if (!room) {
     return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.centerBox}>
-          <Text style={styles.notMemberTitle}>You're not in this room</Text>
-          <Pressable style={styles.backCardBtn} onPress={() => router.replace('/rooms')}>
-            <Text style={styles.headerBtnText}>Back to rooms</Text>
-          </Pressable>
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader
+          title="Room"
+          onBack={() => router.replace('/rooms')}
+          backLabel="Back to rooms"
+        />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.centerBox}>
+              <EmptyState
+                title="You are not in this room"
+                body="It may have been deleted or your invite access changed."
+                actionLabel="Back to rooms"
+                onAction={() => router.replace('/rooms')}
+              />
+            </View>
+          </View>
         </View>
       </SafeAreaView>
     );
@@ -182,6 +282,7 @@ export default function RoomChatScreen() {
 
   const memberCount = members?.length ?? 1;
   const isArchived = Boolean(room.archived_at);
+  const canSend = text.trim().length > 0 && text.trim().length <= 2000;
 
   function renderMessage({ item, index }: { item: UiMessage; index: number }) {
     const dayKey = istDayKey(item.created_at);
@@ -250,6 +351,7 @@ export default function RoomChatScreen() {
               mine ? styles.bubbleMine : styles.bubbleOther,
               isSending && styles.bubbleSending,
               isError && styles.bubbleError,
+              Platform.OS === 'web' && isError && ({ cursor: 'pointer' } as object),
             ]}
             onPress={() => {
               if (isError) {
@@ -258,13 +360,17 @@ export default function RoomChatScreen() {
             }}
             onLongPress={() => {
               void Clipboard.setStringAsync(item.body);
-              showToast('Copied');
+              showToast('Copied message');
             }}
           >
             <Text style={styles.bubbleText}>{item.body}</Text>
           </Pressable>
           {isError ? (
-            <Pressable onPress={() => void send(item.body, item.id)}>
+            <Pressable
+              onPress={() => void send(item.body, item.id)}
+              accessibilityRole="button"
+              accessibilityLabel="Retry sending message"
+            >
               <Text style={styles.retryText}>Not sent. Tap to retry</Text>
             </Pressable>
           ) : (
@@ -298,155 +404,228 @@ export default function RoomChatScreen() {
         style={styles.safe}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.wrapper}>
-          <View style={styles.header}>
-            <Pressable
-              style={styles.headerBtn}
-              onPress={() => router.replace('/rooms')}
-              accessibilityRole="button"
-              accessibilityLabel="Back to rooms"
-            >
-              <Text style={styles.headerBtnText}>Back</Text>
-            </Pressable>
-
-            <Pressable
-              style={styles.headerCenter}
-              onPress={() => setInfoOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Room info"
-            >
-              <Text style={styles.headerTitle} numberOfLines={1}>
-                {room.emoji} {room.name}
-              </Text>
-              <Text style={styles.headerSub}>
-                {memberCount} {memberCount === 1 ? 'member' : 'members'} · Info
-              </Text>
-            </Pressable>
-
-            <Pressable
-              style={styles.headerBtn}
+        <ScreenHeader
+          title={room.name}
+          subtitle={`${memberCount} ${memberCount === 1 ? 'person' : 'people'} · Room info`}
+          onBack={() => router.replace('/rooms')}
+          backLabel="Back to rooms"
+          onTitlePress={() => setInfoOpen(true)}
+          right={
+            <IconButton
+              icon={<UserPlus size={24} strokeWidth={2} color={c.text} />}
+              label="Invite friends"
               onPress={() => setInviteOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Invite friends"
-            >
-              <Text style={styles.headerBtnText}>Invite</Text>
-            </Pressable>
-          </View>
+            />
+          }
+        />
 
+        <View style={styles.balanceStripOuter}>
           <Pressable
-            style={styles.balanceStrip}
+            style={({ pressed }) => [
+              styles.balanceStrip,
+              pressed && { backgroundColor: c.surfaceAlt },
+              Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+            ]}
             onPress={() =>
               router.push({ pathname: '/balances/[roomId]', params: { roomId } })
             }
             accessibilityRole="button"
-            accessibilityLabel={`${netInfo.text}. Open balances`}
+            accessibilityLabel={`${netWords} ${formatINR(Math.abs(myNet))}. Open balances`}
           >
-            <Text
-              style={
-                netInfo.kind === 'getBack'
-                  ? styles.balanceTextPositive
-                  : netInfo.kind === 'owe'
-                  ? styles.balanceTextNegative
-                  : styles.balanceTextSettled
-              }
-            >
-              {netInfo.kind === 'settled' ? 'All settled ✓' : netInfo.text}
-            </Text>
-            <Text style={styles.balanceLink}>Balances →</Text>
+            <View style={styles.balanceLeft}>
+              <Text
+                style={
+                  netTone === 'positive'
+                    ? styles.balanceWordsPositive
+                    : netTone === 'negative'
+                    ? styles.balanceWordsNegative
+                    : styles.balanceWordsSettled
+                }
+              >
+                {netWords}
+              </Text>
+              {netDirection !== 'settled' ? (
+                <Money
+                  paise={myNet}
+                  tone={netTone}
+                  direction={netDirection}
+                  size="label"
+                />
+              ) : (
+                <CheckCircle2 size={16} strokeWidth={2} color={c.textMuted} />
+              )}
+            </View>
+            <View style={styles.balanceAction}>
+              <Text style={styles.balanceLink}>Balances</Text>
+              <ChevronRight size={18} strokeWidth={2} color={c.primary} />
+            </View>
           </Pressable>
+        </View>
 
-          {pendingForMe ? (
+        {pendingForMe ? (
+          <View style={styles.pendingBanner}>
             <Pressable
-              style={[styles.balanceStrip, { backgroundColor: c.surfaceAlt }]}
+              style={({ pressed }) => [
+                styles.pendingInner,
+                pressed && { opacity: 0.8 },
+                Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+              ]}
               onPress={() =>
                 router.push({ pathname: '/balances/[roomId]', params: { roomId } })
               }
+              accessibilityRole="button"
+              accessibilityLabel="Review pending payment confirmation"
             >
-              <Text style={[styles.headerSub, { color: c.warning, flex: 1 }]}>
+              <Clock size={18} strokeWidth={2} color={c.warning} />
+              <Text style={styles.pendingText}>
                 {memberNames.get(pendingForMe.from_user) ?? 'Someone'} says they paid you{' '}
                 {formatINR(pendingForMe.amount_paise)}. Check your bank app, then confirm.
               </Text>
               <Text style={styles.balanceLink}>Review</Text>
             </Pressable>
-          ) : null}
+          </View>
+        ) : null}
 
-          {messagesLoading ? (
-            <View style={styles.centerBox}>
-              <ActivityIndicator color={c.primary} />
-            </View>
-          ) : (
-            <FlatList
-              inverted
-              data={messages}
-              keyExtractor={(item) => String(item.id)}
-              renderItem={renderMessage}
-              contentContainerStyle={styles.listContent}
-              keyboardShouldPersistTaps="handled"
-              onEndReachedThreshold={0.3}
-              onEndReached={() => {
-                if (hasNextPage && !isFetchingNextPage) {
-                  void fetchNextPage();
-                }
-              }}
-              ListFooterComponent={
-                isFetchingNextPage ? (
-                  <ActivityIndicator color={c.primary} style={{ marginVertical: 12 }} />
-                ) : undefined
-              }
-            />
-          )}
-
-          {toast ? (
-            <View style={styles.toast}>
-              <Text style={styles.toastText}>{toast}</Text>
-            </View>
-          ) : null}
-
-          {isArchived ? (
-            <View style={styles.composerWrap}>
-              <Text style={styles.systemText}>
-                This room is archived. You can read it but not add to it.
-              </Text>
-            </View>
-          ) : (
-            <View style={styles.composerWrap}>
-              {text.length > 1800 ? (
-                <Text style={styles.counterText}>{text.length}/2000</Text>
-              ) : null}
-              <View style={styles.composerRow}>
-                <Pressable
-                  style={styles.addBillBtn}
-                  onPress={() => router.push({ pathname: '/bill/new', params: { roomId } })}
-                  accessibilityRole="button"
-                  accessibilityLabel="Add bill"
-                >
-                  <Text style={styles.addBillBtnText}>+ Bill</Text>
-                </Pressable>
-                <TextInput
-                  style={styles.input}
-                  value={text}
-                  onChangeText={setText}
-                  placeholder="Message"
-                  placeholderTextColor={c.textFaint}
-                  multiline
-                  maxLength={2000}
-                />
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.sendBtn,
-                    pressed && styles.sendBtnPressed,
-                    (!text.trim() || text.trim().length > 2000) && styles.sendBtnDisabled,
-                  ]}
-                  onPress={handleSend}
-                  disabled={!text.trim() || text.trim().length > 2000}
-                  accessibilityRole="button"
-                  accessibilityLabel="Send message"
-                >
-                  <Text style={styles.sendBtnText}>Send</Text>
-                </Pressable>
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            {messagesLoading ? (
+              <View style={styles.skeletonList}>
+                <Card style={styles.skeletonBubbleLeft}>
+                  <Skeleton width="38%" height={12} />
+                  <Skeleton width="82%" height={18} />
+                </Card>
+                <Card style={styles.skeletonBubbleRight}>
+                  <Skeleton width="55%" height={14} />
+                  <Skeleton width="90%" height={18} />
+                </Card>
+                <Card style={styles.skeletonBubbleLeft}>
+                  <Skeleton width="42%" height={12} />
+                  <Skeleton width="76%" height={18} />
+                </Card>
               </View>
+            ) : messagesError ? (
+              <View style={styles.centerBox}>
+                <Card style={styles.errorCard}>
+                  <Text style={styles.errorText}>{dbErrorText(messagesError)}</Text>
+                  <Button
+                    label="Try again"
+                    variant="secondary"
+                    onPress={() => void refetchMessages()}
+                  />
+                </Card>
+              </View>
+            ) : messages.length === 0 ? (
+              <View style={styles.centerBox}>
+                <EmptyState
+                  icon={<Receipt size={28} strokeWidth={2} color={c.textMuted} />}
+                  title="No bills or messages yet"
+                  body={
+                    isArchived
+                      ? 'This room is archived and has no messages.'
+                      : 'Add the first bill to split, or send a message below.'
+                  }
+                  actionLabel={isArchived ? undefined : 'Add bill'}
+                  onAction={
+                    isArchived
+                      ? undefined
+                      : () => router.push({ pathname: '/bill/new', params: { roomId } })
+                  }
+                />
+              </View>
+            ) : (
+              <FlatList
+                inverted
+                data={messages}
+                keyExtractor={(item) => String(item.id)}
+                renderItem={renderMessage}
+                contentContainerStyle={styles.listContent}
+                keyboardShouldPersistTaps="handled"
+                onEndReachedThreshold={0.3}
+                onEndReached={() => {
+                  if (hasNextPage && !isFetchingNextPage) {
+                    void fetchNextPage();
+                  }
+                }}
+                ListFooterComponent={
+                  isFetchingNextPage ? (
+                    <ActivityIndicator color={c.primary} style={{ marginVertical: 12 }} />
+                  ) : undefined
+                }
+              />
+            )}
+
+            {toast ? (
+              <View style={styles.toastOverlay}>
+                <Toast text={toast} />
+              </View>
+            ) : null}
+          </View>
+
+          <View style={styles.composerOuter}>
+            <View style={styles.composerWrap}>
+              {isArchived ? (
+                <View style={styles.archivedNotice}>
+                  <Text style={styles.systemText}>
+                    This room is archived. You can read it but not add to it.
+                  </Text>
+                </View>
+              ) : (
+                <>
+                  {text.length > 1800 ? (
+                    <Text style={styles.counterText}>{text.length}/2000</Text>
+                  ) : null}
+                  <View style={styles.composerRow}>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.addBillBtn,
+                        pressed && styles.addBillBtnPressed,
+                        Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+                      ]}
+                      onPress={() =>
+                        router.push({ pathname: '/bill/new', params: { roomId } })
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel="Add bill"
+                    >
+                      <Plus size={18} strokeWidth={2} color={c.primary} />
+                      <Text style={styles.addBillBtnText}>Add bill</Text>
+                    </Pressable>
+
+                    <TextInput
+                      style={styles.input}
+                      value={text}
+                      onChangeText={setText}
+                      placeholder="Message"
+                      placeholderTextColor={c.textFaint}
+                      multiline
+                      maxLength={2000}
+                      {...(Platform.OS === 'web' ? { rows: 1 } : {})}
+                    />
+
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.sendIconBtn,
+                        !canSend && styles.sendIconBtnDisabled,
+                        pressed && canSend && { backgroundColor: c.primaryPressed },
+                        Platform.OS === 'web' &&
+                          ({ cursor: canSend ? 'pointer' : 'not-allowed' } as object),
+                      ]}
+                      onPress={handleSend}
+                      disabled={!canSend}
+                      accessibilityRole="button"
+                      accessibilityLabel="Send message"
+                    >
+                      <SendHorizontal
+                        size={20}
+                        strokeWidth={2}
+                        color={canSend ? c.onPrimary : c.textFaint}
+                      />
+                    </Pressable>
+                  </View>
+                </>
+              )}
             </View>
-          )}
+          </View>
         </View>
       </KeyboardAvoidingView>
 

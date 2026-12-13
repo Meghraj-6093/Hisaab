@@ -1,43 +1,24 @@
 import { StyleSheet } from 'react-native';
-import { radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
 
 export function makeBillDetailStyles(c: ThemeColors) {
   return StyleSheet.create({
     safe: {
+      flex: 1,
+      backgroundColor: c.structure,
+    },
+    bodyWrap: {
       flex: 1,
       backgroundColor: c.bg,
     },
     wrapper: {
       flex: 1,
       width: '100%',
-      maxWidth: 560,
-      alignSelf: 'center',
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
-      backgroundColor: c.surface,
-      gap: spacing.sm,
-      minHeight: 56,
-    },
-    backBtn: {
-      minHeight: 48,
-      minWidth: 48,
-      justifyContent: 'center',
-    },
-    backText: {
-      ...typography.label,
-      color: c.primary,
-    },
-    headerTitle: {
-      ...typography.title,
-      color: c.text,
     },
     scroll: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       padding: spacing.lg,
       gap: spacing.lg,
       paddingBottom: spacing.xxxl,
@@ -54,29 +35,44 @@ export function makeBillDetailStyles(c: ThemeColors) {
       color: c.danger,
       textAlign: 'center',
     },
-    card: {
-      backgroundColor: c.surface,
-      borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      padding: spacing.lg,
-      gap: spacing.md,
+    heroTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    catBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      backgroundColor: c.structure,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 4,
+      borderRadius: radius.full,
+    },
+    catText: {
+      ...typography.caption,
+      color: c.textMuted,
     },
     title: {
       ...typography.title,
       color: c.text,
     },
-    amount: {
-      ...typography.display,
-      color: c.text,
-      fontVariant: ['tabular-nums'],
+    metaList: {
+      marginTop: spacing.xs,
     },
     metaRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      paddingVertical: spacing.xs,
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+      paddingVertical: spacing.sm,
       borderBottomWidth: 1,
       borderBottomColor: c.border,
+    },
+    metaRowLast: {
+      borderBottomWidth: 0,
+      paddingBottom: 0,
     },
     metaLabel: {
       ...typography.caption,
@@ -85,6 +81,14 @@ export function makeBillDetailStyles(c: ThemeColors) {
     metaValue: {
       ...typography.bodyStrong,
       color: c.text,
+      flexShrink: 1,
+      textAlign: 'right',
+    },
+    noteWrap: {
+      paddingTop: spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+      gap: 4,
     },
     noteText: {
       ...typography.body,
@@ -103,57 +107,53 @@ export function makeBillDetailStyles(c: ThemeColors) {
       borderBottomColor: c.border,
       gap: spacing.sm,
     },
+    shareRowLast: {
+      borderBottomWidth: 0,
+      paddingBottom: 0,
+    },
     shareName: {
       flex: 1,
+      minWidth: 0,
       ...typography.body,
       color: c.text,
     },
     sharePct: {
       ...typography.caption,
+      ...tabularNums,
       color: c.textMuted,
-      width: 64,
+      flexShrink: 0,
       textAlign: 'right',
-      fontVariant: ['tabular-nums'],
     },
     shareAmt: {
       ...typography.bodyStrong,
+      ...tabularNums,
       color: c.text,
-      minWidth: 88,
       flexShrink: 0,
       textAlign: 'right',
-      fontVariant: ['tabular-nums'],
+    },
+    itemBlock: {
+      paddingVertical: spacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+      gap: 4,
+    },
+    itemRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    receiptThumb: {
+      width: '100%',
+      height: 220,
+      borderRadius: radius.input,
     },
     actionsRow: {
-      flexDirection: 'row',
-      gap: spacing.md,
+      gap: spacing.sm,
+      marginTop: spacing.sm,
     },
-    editBtn: {
+    actionSlot: {
       flex: 1,
-      height: 52,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    editBtnText: {
-      ...typography.label,
-      color: c.text,
-    },
-    deleteBtn: {
-      flex: 1,
-      height: 52,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.danger,
-      backgroundColor: c.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    deleteBtnText: {
-      ...typography.label,
-      color: c.danger,
     },
     errorText: {
       ...typography.caption,
@@ -162,10 +162,19 @@ export function makeBillDetailStyles(c: ThemeColors) {
     },
     centerBox: {
       flex: 1,
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       justifyContent: 'center',
-      alignItems: 'center',
-      padding: spacing.xl,
+      padding: spacing.lg,
       gap: spacing.md,
+    },
+    skeletonWrap: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
+      padding: spacing.lg,
+      gap: spacing.lg,
     },
     dialogOverlay: {
       flex: 1,
@@ -174,11 +183,20 @@ export function makeBillDetailStyles(c: ThemeColors) {
       alignItems: 'center',
       padding: spacing.lg,
     },
+    dialogBackdrop: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    },
     dialogCard: {
       width: '100%',
       maxWidth: 420,
       backgroundColor: c.surface,
       borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: c.border,
       padding: spacing.xl,
       gap: spacing.lg,
     },
@@ -194,26 +212,26 @@ export function makeBillDetailStyles(c: ThemeColors) {
       flexDirection: 'row',
       gap: spacing.md,
     },
-    dialogKeepBtn: {
+    receiptModalOverlay: {
       flex: 1,
-      height: 48,
-      borderRadius: radius.button,
+      backgroundColor: c.overlay,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: spacing.lg,
+    },
+    receiptCloseWrap: {
+      position: 'absolute',
+      top: 48,
+      right: 20,
+      zIndex: 2,
+      backgroundColor: c.surface,
+      borderRadius: radius.card,
       borderWidth: 1,
       borderColor: c.border,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
-    dialogDeleteBtn: {
-      flex: 1,
-      height: 48,
-      borderRadius: radius.button,
-      backgroundColor: c.danger,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    dialogDeleteText: {
-      ...typography.label,
-      color: '#FFFFFF',
+    receiptFull: {
+      width: '100%',
+      height: '80%',
     },
   });
 }

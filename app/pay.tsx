@@ -1,20 +1,31 @@
 import * as Clipboard from 'expo-clipboard';
+import { File, Paths } from 'expo-file-system';
+import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Copy, Download, ExternalLink, QrCode, UserX } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   AppState,
   Platform,
   Pressable,
   ScrollView,
   Text,
   TextInput,
-  useColorScheme,
   View,
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PaymentCheckSheet } from '@/components/PaymentCheckSheet';
+import {
+  Avatar,
+  Button,
+  Card,
+  EmptyState,
+  Money,
+  ScreenHeader,
+  Skeleton,
+  Toast,
+} from '@/components/ui';
 import { dbErrorText } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
 import { newRequestId } from '@/lib/ids';
@@ -23,14 +34,13 @@ import { useRecordPayment } from '@/lib/mutations';
 import { useRoom, useRoomPeople } from '@/lib/queries';
 import { openAnyUpi, openInApp, payLink, UPI_APPS } from '@/lib/upi';
 import { makePayStyles } from '@/styles/pay';
-import { colors } from '@/styles/theme';
+import { useTheme } from '@/styles/theme';
 
 const MIN_UPI_PAISE = 100; // ₹1
 const MAX_UPI_PAISE = 10_000_000; // ₹1,00,000
 
 export default function PayScreen() {
-  const scheme = useColorScheme();
-  const c = scheme === 'dark' ? colors.dark : colors.light;
+  const c = useTheme();
   const styles = useMemo(() => makePayStyles(c), [c]);
 
   const { ready } = useGuard();
@@ -45,48 +55,92 @@ export default function PayScreen() {
   const router = useRouter();
 
   const { data: room } = useRoom(roomId);
-  const { data: people, isLoading: peopleLoading } = useRoomPeople(roomId);
+  const {
+    data: people,
+    isLoading: peopleLoading,
+    error: peopleError,
+    refetch: refetchPeople,
+  } = useRoomPeople(roomId);
 
   const receiver = useMemo(
     () => (people ?? []).find((p) => p.user_id === toUserId),
     [people, toUserId]
   );
 
+  const hasInitialAmount = Number.isSafeInteger(initialPaise) && initialPaise > 0;
   const [requestId] = useState(() => newRequestId());
   const awaitingReturnRef = useRef(false);
+  const noAppTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const qrRef = useRef<{ toDataURL?: (cb: (data: string) => void) => void } | null>(null);
   const recordPayment = useRecordPayment(roomId);
 
-  const [editingAmount, setEditingAmount] = useState(false);
+  const [editingAmount, setEditingAmount] = useState(() => !hasInitialAmount);
   const [amountInput, setAmountInput] = useState(() =>
-    Number.isSafeInteger(initialPaise) && initialPaise > 0
-      ? toUpiAmount(initialPaise).replace(/\.00$/, '')
-      : '1'
+    hasInitialAmount ? toUpiAmount(initialPaise).replace(/\.00$/, '') : ''
   );
+  const [savingQr, setSavingQr] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [upiError, setUpiError] = useState<string | null>(null);
   const [checkOpen, setCheckOpen] = useState(false);
   const [recordError, setRecordError] = useState<string | null>(null);
 
+  const isIosWeb =
+    Platform.OS === 'web' &&
+    typeof navigator !== 'undefined' &&
+    /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  function clearNoAppTimer() {
+    if (noAppTimerRef.current) {
+      clearTimeout(noAppTimerRef.current);
+      noAppTimerRef.current = null;
+    }
+  }
+
+  function startUpiWait() {
+    awaitingReturnRef.current = true;
+    clearNoAppTimer();
+    noAppTimerRef.current = setTimeout(() => {
+      noAppTimerRef.current = null;
+      if (awaitingReturnRef.current) {
+        awaitingReturnRef.current = false;
+        setUpiError('No UPI app opened. Use the QR code or copy the UPI ID.');
+      }
+    }, 2000);
+  }
+
   useEffect(() => {
     if (Platform.OS === 'web') {
       if (typeof document === 'undefined') return;
       const onVis = () => {
-        if (document.visibilityState === 'visible' && awaitingReturnRef.current) {
+        if (document.visibilityState === 'hidden') {
+          clearNoAppTimer();
+        } else if (document.visibilityState === 'visible' && awaitingReturnRef.current) {
+          clearNoAppTimer();
           awaitingReturnRef.current = false;
           setCheckOpen(true);
         }
       };
       document.addEventListener('visibilitychange', onVis);
-      return () => document.removeEventListener('visibilitychange', onVis);
+      return () => {
+        clearNoAppTimer();
+        document.removeEventListener('visibilitychange', onVis);
+      };
     }
 
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && awaitingReturnRef.current) {
+      if (state !== 'active') {
+        clearNoAppTimer();
+      } else if (awaitingReturnRef.current) {
+        clearNoAppTimer();
         awaitingReturnRef.current = false;
         setCheckOpen(true);
       }
     });
-    return () => sub.remove();
+    return () => {
+      clearNoAppTimer();
+      sub.remove();
+    };
   }, []);
 
   const parsedPaise = parseRupeesToPaise(amountInput);
@@ -95,6 +149,7 @@ export default function PayScreen() {
     parsedPaise >= MIN_UPI_PAISE &&
     parsedPaise <= MAX_UPI_PAISE;
 
+  const roomName = room?.name ?? 'Room';
   const upiLink = useMemo(() => {
     if (!receiver?.upi_id || !receiver?.upi_name || !amountValid || parsedPaise === null) {
       return null;
@@ -103,118 +158,291 @@ export default function PayScreen() {
       return payLink(
         { upiId: receiver.upi_id, upiName: receiver.upi_name },
         parsedPaise,
-        room?.name ?? 'Room'
+        roomName
       );
     } catch {
       return null;
     }
-  }, [receiver, amountValid, parsedPaise, room?.name]);
+  }, [receiver, amountValid, parsedPaise, roomName]);
 
   function showToast(msg: string) {
     setToast(msg);
-    setTimeout(() => setToast(null), 2500);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 2500);
   }
 
   async function handleCopyUpi() {
     if (!receiver?.upi_id) return;
     await Clipboard.setStringAsync(receiver.upi_id);
-    showToast(`Copied ${receiver.upi_id}`);
+    showToast('Copied UPI ID');
+  }
+
+  async function handleSaveQr() {
+    if (Platform.OS !== 'android' || !qrRef.current?.toDataURL || savingQr) return;
+    setSavingQr(true);
+    try {
+      const perm = await requestPermissionsAsync(true);
+      if (!perm.granted) {
+        setUpiError('Allow photo permission to save the QR code.');
+        return;
+      }
+      const b64 = await new Promise<string>((resolve) => {
+        qrRef.current?.toDataURL?.((data) => resolve(data));
+      });
+      const raw = atob(b64);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) {
+        bytes[i] = raw.charCodeAt(i);
+      }
+      const file = new File(Paths.cache, `hisaab-qr-${requestId}.png`);
+      file.create({ overwrite: true });
+      file.write(bytes);
+      await Asset.create(file.uri);
+      showToast('Saved QR to gallery');
+    } catch {
+      setUpiError('Could not save the QR code. Try taking a screenshot.');
+    } finally {
+      setSavingQr(false);
+    }
+  }
+
+  async function handleOpenAnyUpi() {
+    if (!upiLink) return;
+    setUpiError(null);
+    const res = await openAnyUpi(upiLink);
+    if (res.ok) {
+      startUpiWait();
+    } else if (res.error) {
+      setUpiError(res.error);
+    }
   }
 
   if (!ready || peopleLoading) {
     return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.centerBox}>
-          <ActivityIndicator color={c.primary} />
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader title="Pay" />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.skeletonWrap}>
+              <Card tone="structure" style={styles.amountCard}>
+                <Skeleton width={80} height={14} />
+                <Skeleton width={160} height={36} />
+              </Card>
+              <Card>
+                <Skeleton width="60%" height={20} />
+                <Skeleton width="45%" height={16} />
+              </Card>
+              <Card>
+                <Skeleton width="100%" height={48} />
+                <Skeleton width={220} height={220} />
+              </Card>
+            </View>
+          </View>
         </View>
       </SafeAreaView>
     );
   }
 
-  return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.wrapper}>
-        <View style={styles.header}>
-          <Pressable style={styles.backBtn} onPress={() => router.back()}>
-            <Text style={styles.backText}>Back</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Pay</Text>
-        </View>
-
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          {!receiver?.upi_id ? (
-            <View style={styles.card}>
-              <Text style={styles.payeeName}>
-                {receiver?.display_name ?? 'This member'} hasn't added a UPI ID
-              </Text>
-              <Text style={styles.helper}>
-                You can pay them outside the app or in cash.
-              </Text>
+  if (peopleError) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader title="Pay" />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.centerBox}>
+              <Card>
+                <Text style={styles.errorText}>{dbErrorText(peopleError)}</Text>
+                <Button
+                  label="Try again"
+                  variant="secondary"
+                  onPress={() => void refetchPeople()}
+                />
+              </Card>
             </View>
-          ) : (
-            <>
-              <View style={styles.amountCard}>
-                {editingAmount ? (
-                  <>
-                    <View style={styles.amountEditRow}>
-                      <Text style={styles.rupeePrefix}>₹</Text>
-                      <TextInput
-                        style={styles.amountInput}
-                        value={amountInput}
-                        onChangeText={setAmountInput}
-                        keyboardType="decimal-pad"
-                        inputMode="decimal"
-                        autoFocus
-                      />
-                    </View>
-                    <Pressable onPress={() => setEditingAmount(false)}>
-                      <Text style={styles.changeLink}>Done</Text>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!receiver) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader title="Pay" />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.centerBox}>
+              <EmptyState
+                icon={<UserX size={28} strokeWidth={2} color={c.textMuted} />}
+                title="Person not found"
+                body="Go back to balances and pick who you want to pay."
+                actionLabel="Back"
+                onAction={() => router.back()}
+              />
+            </View>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!receiver.upi_id) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <ScreenHeader title="Pay" />
+        <View style={styles.bodyWrap}>
+          <View style={styles.wrapper}>
+            <View style={styles.centerBox}>
+              <EmptyState
+                icon={<QrCode size={28} strokeWidth={2} color={c.textMuted} />}
+                title={`${receiver.display_name} has not added a UPI ID`}
+                body="You can pay them outside the app or in cash and have them record it."
+                actionLabel="Back"
+                onAction={() => router.back()}
+              />
+            </View>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const inputWidth = Math.max(40, Math.min(240, (amountInput.length || 1) * 19 + 14));
+  const showDifferentBankName =
+    Boolean(receiver.upi_name) &&
+    receiver.upi_name!.trim().toLowerCase() !== receiver.display_name.trim().toLowerCase();
+  const showOpenUpi = Platform.OS !== 'web' || isIosWeb;
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <ScreenHeader title="Pay" />
+
+      <View style={styles.bodyWrap}>
+        <View style={styles.wrapper}>
+          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+            {/* 1. Amount */}
+            <Card tone="structure" style={styles.amountCard}>
+              <Text style={styles.amountEyebrow}>Paying {receiver.display_name}</Text>
+              {editingAmount ? (
+                <>
+                  <View style={styles.amountEditRow}>
+                    <Text style={styles.rupeePrefix}>₹</Text>
+                    <TextInput
+                      style={[styles.amountInput, { width: inputWidth }]}
+                      value={amountInput}
+                      onChangeText={setAmountInput}
+                      keyboardType="decimal-pad"
+                      inputMode="decimal"
+                      placeholder="0"
+                      placeholderTextColor={c.textFaint}
+                      autoFocus
+                      accessibilityLabel="Payment amount in rupees"
+                    />
+                  </View>
+                  <Pressable
+                    style={styles.linkBtn}
+                    onPress={() => setEditingAmount(false)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Done editing amount"
+                  >
+                    <Text style={styles.linkText}>Done</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  {amountValid && parsedPaise !== null ? (
+                    <Money paise={parsedPaise} tone="neutral" size="display" />
+                  ) : (
+                    <Text style={styles.amountEyebrow}>Enter amount</Text>
+                  )}
+                  <View style={styles.amountLinksRow}>
+                    <Pressable
+                      style={styles.linkBtn}
+                      onPress={() => setEditingAmount(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Change amount"
+                    >
+                      <Text style={styles.linkText}>Change amount</Text>
                     </Pressable>
-                  </>
-                ) : (
-                  <>
-                    <Text style={styles.amountBig}>
-                      {amountValid && parsedPaise !== null
-                        ? formatINR(parsedPaise)
-                        : 'Invalid amount'}
-                    </Text>
-                    <Pressable onPress={() => setEditingAmount(true)}>
-                      <Text style={styles.changeLink}>Change amount</Text>
-                    </Pressable>
-                  </>
-                )}
-                {!amountValid ? (
-                  <Text style={styles.errorText}>
-                    UPI payments must be between ₹1 and ₹1,00,000.
+                    {amountValid && parsedPaise !== null && parsedPaise % 100 !== 0 ? (
+                      <Pressable
+                        style={styles.linkBtn}
+                        onPress={() => {
+                          const rounded = Math.min(
+                            MAX_UPI_PAISE,
+                            Math.max(MIN_UPI_PAISE, Math.round(parsedPaise / 100) * 100)
+                          );
+                          setAmountInput(String(rounded / 100));
+                        }}
+                      >
+                        <Text style={styles.linkText}>
+                          Round to{' '}
+                          {formatINR(
+                            Math.min(
+                              MAX_UPI_PAISE,
+                              Math.max(MIN_UPI_PAISE, Math.round(parsedPaise / 100) * 100)
+                            )
+                          )}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                </>
+              )}
+
+              {!amountValid ? (
+                <Text style={styles.errorText}>
+                  UPI payments must be between ₹1 and ₹1,00,000.
+                </Text>
+              ) : null}
+            </Card>
+
+            {/* 2. Single payee block: name + UPI ID once */}
+            <Card>
+              <View style={styles.payeeTopRow}>
+                <Avatar userId={receiver.user_id} name={receiver.display_name} size={44} />
+                <View style={styles.payeeTextCol}>
+                  <Text style={styles.payeeName}>{receiver.display_name}</Text>
+                  <Text style={styles.payeeUpi} selectable>
+                    {receiver.upi_id}
                   </Text>
-                ) : null}
+                  {showDifferentBankName ? (
+                    <Text style={styles.payeeBankName}>
+                      UPI account name: {receiver.upi_name}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
+              <Text style={styles.checkNameNote}>
+                Check this name in your UPI app before you pay.
+              </Text>
+            </Card>
 
-              <View style={styles.card}>
-                <Text style={styles.payeeName}>
-                  Paying {receiver.upi_name} ({receiver.upi_id})
-                </Text>
-                <Text style={styles.payeeUpi}>{receiver.display_name}</Text>
-                <Text style={styles.checkNameNote}>
-                  Check this name in your UPI app before you pay.
-                </Text>
-                <Pressable
-                  style={styles.secondaryButton}
-                  onPress={() => void handleCopyUpi()}
-                >
-                  <Text style={styles.secondaryButtonText}>Copy UPI ID</Text>
-                </Pressable>
-                {toast ? <Text style={styles.toast}>{toast}</Text> : null}
-              </View>
+            {/* 3. Primary Open UPI app (hidden on desktop web) */}
+            {showOpenUpi ? <Text style={styles.sectionLabel}>Pay in a UPI app</Text> : null}
+            {showOpenUpi || upiError ? (
+            <Card>
+              {showOpenUpi ? (
+                <>
+                  <Button
+                    label="Open UPI app"
+                    variant="primary"
+                    icon={<ExternalLink size={20} strokeWidth={2} color={c.onPrimary} />}
+                    disabled={!upiLink}
+                    onPress={() => void handleOpenAnyUpi()}
+                    fullWidth
+                  />
 
-              <View style={styles.card}>
-                {Platform.OS === 'android' ? (
-                  <>
+                  {Platform.OS === 'android' ? (
                     <View style={styles.appsGrid}>
                       {UPI_APPS.map((app) => (
                         <Pressable
                           key={app.key}
-                          style={[styles.appBtn, !upiLink && styles.disabled]}
+                          style={({ pressed }) => [
+                            styles.appBtn,
+                            pressed && styles.appBtnPressed,
+                            !upiLink && styles.disabled,
+                          ]}
                           disabled={!upiLink || parsedPaise === null}
                           onPress={async () => {
                             if (!upiLink || !receiver.upi_id || parsedPaise === null) return;
@@ -227,104 +455,108 @@ export default function PayScreen() {
                               showToast
                             );
                             if (res.ok) {
-                              awaitingReturnRef.current = true;
+                              startUpiWait();
                             } else if (res.error) {
                               setUpiError(res.error);
                             }
                           }}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Open ${app.label}`}
                         >
                           <Text style={styles.appBtnText}>{app.label}</Text>
                         </Pressable>
                       ))}
                     </View>
-                    <Pressable
-                      style={({ pressed }) => [
-                        styles.primaryButton,
-                        pressed && styles.primaryButtonPressed,
-                        !upiLink && styles.disabled,
-                      ]}
-                      disabled={!upiLink}
-                      onPress={async () => {
-                        if (!upiLink) return;
-                        setUpiError(null);
-                        const res = await openAnyUpi(upiLink);
-                        if (res.ok) {
-                          awaitingReturnRef.current = true;
-                        } else if (res.error) {
-                          setUpiError(res.error);
-                        }
-                      }}
-                    >
-                      <Text style={styles.primaryButtonText}>Other UPI app</Text>
-                    </Pressable>
-                  </>
-                ) : (
-                  <>
-                    <Pressable
-                      style={({ pressed }) => [
-                        styles.primaryButton,
-                        pressed && styles.primaryButtonPressed,
-                        !upiLink && styles.disabled,
-                      ]}
-                      disabled={!upiLink}
-                      onPress={async () => {
-                        if (!upiLink) return;
-                        setUpiError(null);
-                        const res = await openAnyUpi(upiLink);
-                        if (res.ok) {
-                          awaitingReturnRef.current = true;
-                        } else if (res.error) {
-                          setUpiError(res.error);
-                        }
-                      }}
-                    >
-                      <Text style={styles.primaryButtonText}>Open UPI app</Text>
-                    </Pressable>
+                  ) : null}
+
+                  {isIosWeb ? (
                     <Text style={styles.helper}>
-                      GPay and PhonePe may refuse links on iPhone. Use the QR code or Copy UPI ID if it doesn't open.
+                      GPay and PhonePe may refuse links on iPhone. Use the QR code or Copy UPI ID below if it does not open.
                     </Text>
-                  </>
-                )}
-
-                {upiError ? <Text style={styles.errorText}>{upiError}</Text> : null}
-              </View>
-
-              {upiLink ? (
-                <View style={styles.card}>
-                  <View style={styles.qrWrap}>
-                    <View style={styles.qrBox}>
-                      <QRCode value={upiLink} size={220} />
-                    </View>
-                    <Text style={styles.helper}>Scan from any UPI app</Text>
-                  </View>
-                </View>
+                  ) : null}
+                </>
               ) : null}
 
-              <Pressable
-                style={[styles.secondaryButton, !amountValid && styles.disabled]}
-                disabled={!amountValid}
-                onPress={() => {
-                  setRecordError(null);
-                  setCheckOpen(true);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="I've paid"
-              >
-                <Text style={styles.secondaryButtonText}>I've paid</Text>
-              </Pressable>
+              {upiError ? <Text style={styles.errorText}>{upiError}</Text> : null}
+            </Card>
+            ) : null}
 
-              <Text style={styles.helper}>
-                Paid in cash? Ask {receiver.display_name} to record it.
-              </Text>
-            </>
-          )}
-        </ScrollView>
+            {/* 4. QR code and Copy UPI ID */}
+            <Text style={styles.sectionLabel}>Or scan the QR code or copy the UPI ID</Text>
+            <Card>
+              <View style={styles.qrWrap}>
+                {upiLink ? (
+                  <>
+                    <View style={styles.qrBox}>
+                      <QRCode
+                        value={upiLink}
+                        size={220}
+                        getRef={(ref) => {
+                          qrRef.current = ref;
+                        }}
+                      />
+                    </View>
+                    <Text style={styles.helper}>Scan from any UPI app</Text>
+                  </>
+                ) : (
+                  <Text style={styles.helper}>
+                    Enter a valid amount (₹1 to ₹1,00,000) to generate a QR code.
+                  </Text>
+                )}
+
+                <View style={styles.qrActions}>
+                  <Button
+                    label="Copy UPI ID"
+                    variant="secondary"
+                    icon={<Copy size={18} strokeWidth={2} color={c.text} />}
+                    onPress={() => void handleCopyUpi()}
+                    fullWidth
+                  />
+                  {Platform.OS === 'android' && upiLink ? (
+                    <Button
+                      label={savingQr ? 'Saving…' : 'Save QR to gallery'}
+                      variant="secondary"
+                      icon={<Download size={18} strokeWidth={2} color={c.text} />}
+                      loading={savingQr}
+                      disabled={savingQr}
+                      onPress={() => void handleSaveQr()}
+                      fullWidth
+                    />
+                  ) : null}
+                </View>
+              </View>
+            </Card>
+
+            {/* 5. Record confirmation */}
+            <Button
+              label="I've paid"
+              variant="secondary"
+              disabled={!amountValid}
+              onPress={() => {
+                setRecordError(null);
+                setCheckOpen(true);
+              }}
+              accessibilityLabel="Mark payment as sent"
+              fullWidth
+            />
+
+            <Text style={styles.helper}>
+              Paid in cash? Ask {receiver.display_name} to record it.
+            </Text>
+          </ScrollView>
+
+          {toast ? (
+            <View style={styles.toastOverlay}>
+              <Toast text={toast} />
+            </View>
+          ) : null}
+        </View>
       </View>
 
       <PaymentCheckSheet
         open={checkOpen}
         amountPaise={parsedPaise ?? 0}
-        receiverName={receiver?.display_name ?? 'your friend'}
+        receiverName={receiver.display_name}
         loading={recordPayment.isPending}
         error={recordError}
         onClose={() => setCheckOpen(false)}
@@ -339,7 +571,7 @@ export default function PayScreen() {
               client_request_id: requestId,
             });
             setCheckOpen(false);
-            showToast(`Marked as paid. Waiting for ${receiver?.display_name ?? 'them'} to confirm.`);
+            showToast(`Marked as paid. Waiting for ${receiver.display_name} to confirm.`);
             router.replace({ pathname: '/room/[id]', params: { id: roomId } });
           } catch (e) {
             setRecordError(dbErrorText(e));

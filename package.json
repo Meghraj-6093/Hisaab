@@ -5,6 +5,7 @@
   "dependencies": {
     "@clerk/backend": "^3.39.0",
     "@clerk/expo": "^4.18.8",
+    "@expo-google-fonts/inter": "^0.4.3",
     "@expo/ui": "~58.1.2",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.7",
@@ -23,6 +24,7 @@
     "expo-image-picker": "~58.0.10",
     "expo-intent-launcher": "~58.0.3",
     "expo-linking": "~58.0.17",
+    "expo-media-library": "~58.0.15",
     "expo-notifications": "~58.1.11",
     "expo-print": "~58.0.9",
     "expo-router": "~58.1.0",
@@ -33,6 +35,7 @@
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
+    "lucide-react-native": "^1.91.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",

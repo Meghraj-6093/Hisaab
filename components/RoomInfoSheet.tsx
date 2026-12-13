@@ -1,6 +1,6 @@
 import { useAuth } from '@clerk/expo';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -28,7 +28,6 @@ import { useSupabase } from '@/lib/supabase';
 import { colors, radius, spacing, typography, type ThemeColors } from '@/styles/theme';
 import type { Room, RoomPerson } from '@/types/db';
 
-const EMOJIS = ['🏖️', '🏠', '🍕', '✈️', '🎉', '🏕️', '🚗', '🎬', '⚽', '📚', '💼', '💸'];
 
 type Props = {
   open: boolean;
@@ -112,26 +111,6 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: spacing.sm,
-    },
-    emojiGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: spacing.sm,
-    },
-    emojiCell: {
-      width: 44,
-      height: 44,
-      borderRadius: radius.input,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surfaceAlt,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    emojiCellSelected: {
-      borderColor: c.primary,
-      borderWidth: 2,
-      backgroundColor: c.bubbleMine,
     },
     input: {
       height: 48,
@@ -273,7 +252,7 @@ function makeStyles(c: ThemeColors) {
     },
     dialogDangerText: {
       ...typography.label,
-      color: '#FFFFFF',
+      color: c.onDanger,
     },
   });
 }
@@ -299,7 +278,6 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
 
   const [editing, setEditing] = useState(false);
   const [nameInput, setNameInput] = useState('');
-  const [emojiInput, setEmojiInput] = useState('💸');
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -332,15 +310,12 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
     }
   }
 
-  useEffect(() => {
-    if (room) {
-      setNameInput(room.name);
-      setEmojiInput(room.emoji);
-    }
+  function handleClose() {
     setEditing(false);
     setError(null);
     setNotice(null);
-  }, [room, open]);
+    onClose();
+  }
 
   if (!room) return null;
 
@@ -363,10 +338,10 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
 
   async function handleSaveRename() {
     const trimmed = nameInput.trim();
-    if (!trimmed || trimmed.length > 40 || busy) return;
+    if (!room || !trimmed || trimmed.length > 40 || busy) return;
     setError(null);
     try {
-      await updateRoom.mutateAsync({ name: trimmed, emoji: emojiInput });
+      await updateRoom.mutateAsync({ name: trimmed, emoji: room.emoji });
       setEditing(false);
       setNotice('Room updated.');
     } catch (e) {
@@ -402,16 +377,16 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
   }
 
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={open} transparent animationType="slide" onRequestClose={handleClose}>
       <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
+        <Pressable style={styles.backdrop} onPress={handleClose} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.headerRow}>
             <Text style={styles.title} numberOfLines={1}>
-              {room.emoji} {room.name}
+              {room.name}
             </Text>
-            <Pressable style={styles.closeBtn} onPress={onClose}>
+            <Pressable style={styles.closeBtn} onPress={handleClose}>
               <Text style={styles.closeText}>Close</Text>
             </Pressable>
           </View>
@@ -454,7 +429,12 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
                 <View style={styles.rowBetween}>
                   <Text style={styles.sectionTitle}>Room settings</Text>
                   {!editing ? (
-                    <Pressable onPress={() => setEditing(true)}>
+                    <Pressable
+                      onPress={() => {
+                        setNameInput(room.name);
+                        setEditing(true);
+                      }}
+                    >
                       <Text style={{ ...typography.label, color: c.primary }}>Rename</Text>
                     </Pressable>
                   ) : null}
@@ -462,20 +442,6 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
 
                 {editing ? (
                   <View style={styles.section}>
-                    <View style={styles.emojiGrid}>
-                      {EMOJIS.map((em) => (
-                        <Pressable
-                          key={em}
-                          style={[
-                            styles.emojiCell,
-                            emojiInput === em && styles.emojiCellSelected,
-                          ]}
-                          onPress={() => setEmojiInput(em)}
-                        >
-                          <Text style={{ fontSize: 20 }}>{em}</Text>
-                        </Pressable>
-                      ))}
-                    </View>
                     <TextInput
                       style={styles.input}
                       value={nameInput}
@@ -654,7 +620,7 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
                 disabled={busy}
               >
                 {busy ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={c.onDanger} />
                 ) : (
                   <Text style={styles.dialogDangerText}>
                     {confirm?.kind === 'rotate'

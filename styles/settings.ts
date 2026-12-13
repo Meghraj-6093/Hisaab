@@ -5,77 +5,92 @@ export function makeSettingsStyles(c: ThemeColors) {
   return StyleSheet.create({
     safe: {
       flex: 1,
+      backgroundColor: c.structure,
+    },
+    bodyWrap: {
+      flex: 1,
       backgroundColor: c.bg,
     },
     wrapper: {
       flex: 1,
       width: '100%',
-      maxWidth: 560,
-      alignSelf: 'center',
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
-      backgroundColor: c.surface,
-      gap: spacing.sm,
-      minHeight: 56,
-    },
-    backBtn: {
-      minHeight: 48,
-      minWidth: 48,
-      justifyContent: 'center',
-    },
-    backText: {
-      ...typography.label,
-      color: c.primary,
-    },
-    headerTitle: {
-      ...typography.title,
-      color: c.text,
     },
     scroll: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       padding: spacing.lg,
       gap: spacing.lg,
       paddingBottom: spacing.xxxl,
-    },
-    card: {
-      backgroundColor: c.surface,
-      borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      padding: spacing.lg,
-      gap: spacing.md,
     },
     sectionHeading: {
       ...typography.heading,
       color: c.text,
     },
-    fieldGroup: {
-      gap: spacing.xs,
+    sectionLabel: {
+      ...typography.caption,
+      color: c.textMuted,
+      marginBottom: -spacing.sm,
+      paddingHorizontal: spacing.xs,
     },
-    label: {
-      ...typography.label,
+    profileHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    profileMeta: {
+      flex: 1,
+      minWidth: 0,
+      gap: 2,
+    },
+    profileName: {
+      ...typography.bodyStrong,
       color: c.text,
     },
-    input: {
-      height: 48,
-      borderRadius: radius.input,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.bg,
-      paddingHorizontal: spacing.md,
-      ...typography.body,
+    profileUpi: {
+      ...typography.caption,
+      color: c.textMuted,
+    },
+    rowsCard: {
+      padding: 0,
+      overflow: 'hidden',
+    },
+    rowItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: 52,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      gap: spacing.md,
+    },
+    rowDivider: {
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+    },
+    rowLeft: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    rowTextCol: {
+      flex: 1,
+      minWidth: 0,
+      gap: 2,
+    },
+    rowTitle: {
+      ...typography.bodyStrong,
       color: c.text,
     },
-    inputError: {
-      borderColor: c.danger,
+    rowSub: {
+      ...typography.caption,
+      color: c.textMuted,
     },
-    inputValid: {
-      borderColor: c.positive,
+    chipsRow: {
+      flexDirection: 'row',
+      gap: spacing.sm,
     },
     helper: {
       ...typography.caption,
@@ -89,53 +104,8 @@ export function makeSettingsStyles(c: ThemeColors) {
       ...typography.caption,
       color: c.danger,
     },
-    rowBetween: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      minHeight: 44,
-      gap: spacing.md,
-    },
-    primaryBtn: {
-      height: 48,
-      borderRadius: radius.button,
-      backgroundColor: c.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    primaryBtnText: {
-      ...typography.label,
-      color: c.onPrimary,
-    },
-    secondaryBtn: {
-      height: 48,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.md,
-    },
-    secondaryBtnText: {
-      ...typography.label,
-      color: c.text,
-    },
-    dangerBtn: {
-      height: 48,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.danger,
-      backgroundColor: c.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    dangerBtnText: {
-      ...typography.label,
-      color: c.danger,
-    },
-    disabled: {
-      opacity: 0.4,
+    actionsGroup: {
+      gap: spacing.sm,
     },
     dialogOverlay: {
       flex: 1,
@@ -144,34 +114,46 @@ export function makeSettingsStyles(c: ThemeColors) {
       alignItems: 'center',
       padding: spacing.lg,
     },
+    dialogBackdrop: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    },
     dialogCard: {
       width: '100%',
       maxWidth: 420,
       backgroundColor: c.surface,
       borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: c.border,
       padding: spacing.xl,
       gap: spacing.md,
     },
     dialogBtns: {
       flexDirection: 'row',
       gap: spacing.md,
+      marginTop: spacing.xs,
     },
-    dialogDangerBtn: {
+    dialogSlot: {
       flex: 1,
-      height: 48,
-      borderRadius: radius.button,
-      backgroundColor: c.danger,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
-    dialogDangerText: {
-      ...typography.label,
-      color: '#FFFFFF',
+    skeletonWrap: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
+      padding: spacing.lg,
+      gap: spacing.lg,
     },
     centerBox: {
       flex: 1,
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
       justifyContent: 'center',
-      alignItems: 'center',
+      padding: spacing.lg,
+      gap: spacing.md,
     },
   });
 }

@@ -39,6 +39,9 @@ export async function apiFetch<T>(
         data?.error?.message ?? 'Something went wrong.'
       );
     }
+    if (data === null) {
+      throw new ApiError(res.status, 'bad_response', 'Unexpected response from Hisaab. Try again.');
+    }
     return data as T;
   } catch (e) {
     if (e instanceof ApiError) throw e;

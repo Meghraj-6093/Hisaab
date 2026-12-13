@@ -2,6 +2,7 @@ import { ErrorNote } from '@/components/ErrorNote';
 import { LoadError } from '@/components/LoadError';
 import { useAuth } from '@clerk/expo';
 import { useQuery } from '@tanstack/react-query';
+import { type Href, useRouter } from 'expo-router';
 import { BarChart3, Download } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -94,6 +95,7 @@ export default function SpendingScreen() {
   const styles = useMemo(() => makeSpendingStyles(c), [c]);
 
   const { ready } = useGuard();
+  const router = useRouter();
   const { isSignedIn } = useAuth();
   const supabase = useSupabase();
   const { data: rooms } = useMyRooms();
@@ -185,7 +187,7 @@ export default function SpendingScreen() {
   if (!ready) {
     return (
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
-        <ScreenHeader title="Spending" showBack={false} />
+        <ScreenHeader title="Spending" onBack={() => router.navigate('/profile' as Href)} />
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
             <View style={styles.skeletonWrap}>
@@ -209,7 +211,7 @@ export default function SpendingScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
-      <ScreenHeader title="Spending" showBack={false} />
+      <ScreenHeader title="Spending" onBack={() => router.navigate('/profile' as Href)} />
 
       <View style={styles.bodyWrap}>
         <View style={styles.wrapper}>

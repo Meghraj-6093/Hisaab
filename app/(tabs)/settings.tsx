@@ -4,7 +4,7 @@ import { useAuth, useClerk } from '@clerk/expo';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Application from 'expo-application';
 import { useRouter } from 'expo-router';
-import { Bell, ChevronRight, ExternalLink, Info } from 'lucide-react-native';
+import { BarChart3, Bell, ChevronRight, ExternalLink, Info } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Linking,
@@ -308,6 +308,30 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
                 onPress={handleSavePress}
                 fullWidth
               />
+            </Card>
+
+            {/* Spending */}
+            <Text style={styles.sectionLabel}>Money</Text>
+            <Card style={styles.rowsCard}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.rowItem,
+                  pressed && { backgroundColor: c.surfaceAlt },
+                  Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+                ]}
+                onPress={() => router.push('/spending')}
+                accessibilityRole="button"
+                accessibilityLabel="My spending"
+              >
+                <View style={styles.rowLeft}>
+                  <BarChart3 size={22} strokeWidth={2} color={c.textMuted} />
+                  <View style={styles.rowTextCol}>
+                    <Text style={styles.rowTitle}>My spending</Text>
+                    <Text style={styles.rowSub}>Charts by month and category, CSV and PDF</Text>
+                  </View>
+                </View>
+                <ChevronRight size={20} strokeWidth={2} color={c.textFaint} />
+              </Pressable>
             </Card>
 
             {/* Reminders */}

@@ -1,6 +1,6 @@
 import { Crown } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { radius, spacing, typography, useTheme } from '@/styles/theme';
+import { radius, shadows, spacing, typography, useTheme } from '@/styles/theme';
 
 export type SegmentOption<T extends string> = {
   value: T;
@@ -41,11 +41,12 @@ export function SegmentedControl<T extends string>({
             style={({ pressed }) => [
               styles.segment,
               active && {
-                backgroundColor: c.structure,
-                borderColor: c.primary,
+                backgroundColor: c.surface,
+                borderColor: c.border,
                 borderWidth: 1,
               },
-              pressed && !active && { opacity: 0.8 },
+              active && shadows.card,
+              pressed && !active && { backgroundColor: c.structure },
             ]}
           >
             <Text

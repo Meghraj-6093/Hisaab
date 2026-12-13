@@ -2,7 +2,7 @@ import { useAuth } from '@clerk/expo';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Check, Crown } from 'lucide-react-native';
+import { Crown } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -299,24 +299,32 @@ export default function ProScreen() {
                 )}
 
                 <Card style={styles.rowsCard}>
-                  <View style={styles.listHeader}>
-                    <Text style={styles.sectionHeading}>What is included</Text>
+                  <View style={styles.compareHeader}>
+                    <Text style={[styles.compareHeading, styles.compareName]}>Free vs Pro</Text>
+                    <Text style={[styles.compareColLabel, styles.compareFreeCol]}>Free</Text>
+                    <Text style={[styles.compareColLabel, styles.compareProCol]}>Pro</Text>
                   </View>
                   {PLAN_ROWS.map((row, idx) => {
                     const isLast = idx === PLAN_ROWS.length - 1;
+                    const freeValue = row.free.replace(/^Free: /, '');
                     return (
                       <View
                         key={row.feature}
                         style={[styles.featureRow, isLast && styles.featureRowLast]}
                       >
-                        <View style={styles.featureLeft}>
-                          <Check size={18} strokeWidth={2} color={c.primary} />
-                          <View style={styles.featureCol}>
-                            <Text style={styles.featureName}>{row.feature}</Text>
-                            <Text style={styles.featureSub}>{row.free}</Text>
-                          </View>
-                        </View>
-                        <Text style={styles.featureProValue}>{row.pro}</Text>
+                        <Text style={[styles.featureName, styles.compareName]}>{row.feature}</Text>
+                        <Text
+                          style={[
+                            styles.compareFreeValue,
+                            styles.compareFreeCol,
+                            freeValue === 'Pro only' && styles.compareLocked,
+                          ]}
+                        >
+                          {freeValue}
+                        </Text>
+                        <Text style={[styles.compareProValue, styles.compareProCol]}>
+                          {row.pro}
+                        </Text>
                       </View>
                     );
                   })}

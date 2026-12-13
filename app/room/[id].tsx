@@ -405,7 +405,7 @@ export default function RoomChatScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScreenHeader
-          title={`${room.emoji} ${room.name}`}
+          title={room.name}
           subtitle={`${memberCount} ${memberCount === 1 ? 'person' : 'people'} · Room info`}
           onBack={() => router.replace('/rooms')}
           backLabel="Back to rooms"
@@ -587,7 +587,7 @@ export default function RoomChatScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Add bill"
                     >
-                      <Plus size={18} strokeWidth={2} color={c.onPrimary} />
+                      <Plus size={18} strokeWidth={2} color={c.primary} />
                       <Text style={styles.addBillBtnText}>Add bill</Text>
                     </Pressable>
 
@@ -599,13 +599,14 @@ export default function RoomChatScreen() {
                       placeholderTextColor={c.textFaint}
                       multiline
                       maxLength={2000}
+                      {...(Platform.OS === 'web' ? { rows: 1 } : {})}
                     />
 
                     <Pressable
                       style={({ pressed }) => [
                         styles.sendIconBtn,
                         !canSend && styles.sendIconBtnDisabled,
-                        pressed && canSend && { backgroundColor: c.surfaceAlt },
+                        pressed && canSend && { backgroundColor: c.primaryPressed },
                         Platform.OS === 'web' &&
                           ({ cursor: canSend ? 'pointer' : 'not-allowed' } as object),
                       ]}
@@ -615,9 +616,9 @@ export default function RoomChatScreen() {
                       accessibilityLabel="Send message"
                     >
                       <SendHorizontal
-                        size={22}
+                        size={20}
                         strokeWidth={2}
-                        color={canSend ? c.primary : c.textFaint}
+                        color={canSend ? c.onPrimary : c.textFaint}
                       />
                     </Pressable>
                   </View>

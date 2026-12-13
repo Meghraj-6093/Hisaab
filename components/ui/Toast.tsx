@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { radius, shadows, spacing, typography, useTheme } from '@/styles/theme';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import { motion, radius, shadows, spacing, typography, useTheme } from '@/styles/theme';
 
 type Props = {
   text: string | null;
@@ -12,7 +13,9 @@ export function Toast({ text, actionLabel, onAction }: Props) {
   if (!text) return null;
 
   return (
-    <View
+    <Animated.View
+      entering={FadeInDown.duration(motion.enter)}
+      exiting={FadeOutDown.duration(motion.pressOut)}
       style={[
         styles.toast,
         shadows.floating,
@@ -33,7 +36,7 @@ export function Toast({ text, actionLabel, onAction }: Props) {
           <Text style={[typography.label, { color: c.primary }]}>{actionLabel}</Text>
         </Pressable>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 

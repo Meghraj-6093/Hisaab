@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { radius, spacing, useTheme } from '@/styles/theme';
+import { radius, shadows, spacing, useTheme } from '@/styles/theme';
 
 type Props = {
   children: ReactNode;
@@ -14,6 +14,7 @@ export function Card({ children, tone = 'surface', style }: Props) {
     <View
       style={[
         styles.card,
+        shadows.card,
         {
           backgroundColor: tone === 'structure' ? c.structure : c.surface,
           borderColor: c.border,

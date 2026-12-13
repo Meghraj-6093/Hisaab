@@ -25,10 +25,10 @@ export function Chip({ label, selected, onPress, icon, disabled = false, style }
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: selected ? c.structure : c.surfaceAlt,
+          backgroundColor: selected ? c.primary : c.surface,
           borderColor: selected ? c.primary : c.border,
         },
-        pressed && !disabled && { opacity: 0.85 },
+        pressed && !disabled && { opacity: 0.8, transform: [{ scale: 0.98 }] },
         disabled && { opacity: 0.45 },
         style,
       ]}
@@ -37,7 +37,7 @@ export function Chip({ label, selected, onPress, icon, disabled = false, style }
       <Text
         style={[
           typography.label,
-          { color: selected ? c.primary : c.textMuted },
+          { color: selected ? c.onPrimary : c.textMuted },
         ]}
         numberOfLines={1}
       >

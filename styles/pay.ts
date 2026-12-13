@@ -1,5 +1,5 @@
 import { Platform, StyleSheet } from 'react-native';
-import { radius, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
+import { radius, shadows, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
 
 export function makePayStyles(c: ThemeColors) {
   return StyleSheet.create({
@@ -31,6 +31,13 @@ export function makePayStyles(c: ThemeColors) {
     amountEyebrow: {
       ...typography.caption,
       color: c.textMuted,
+    },
+    sectionLabel: {
+      ...typography.caption,
+      color: c.textMuted,
+      paddingHorizontal: spacing.xs,
+      marginTop: spacing.xs,
+      marginBottom: -spacing.sm,
     },
     amountEditRow: {
       flexDirection: 'row',
@@ -109,11 +116,12 @@ export function makePayStyles(c: ThemeColors) {
     appBtn: {
       width: '48%',
       flexGrow: 1,
-      minHeight: 48,
+      minHeight: 52,
       borderRadius: radius.button,
       borderWidth: 1,
       borderColor: c.border,
-      backgroundColor: c.surfaceAlt,
+      backgroundColor: c.surface,
+      ...shadows.card,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: spacing.md,

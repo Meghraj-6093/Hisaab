@@ -11,7 +11,7 @@ export default function Root({ children }: PropsWithChildren) {
           name="viewport"
           content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
         />
-        <meta name="theme-color" content="#4F46E5" />
+        <meta name="theme-color" content="#5856D6" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Hisaab" />
@@ -19,8 +19,8 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="manifest" href="/manifest.json" />
         <ScrollViewStyleReset />
         <style>{`:root { color-scheme: light dark; }
-:focus-visible { outline: 2px solid #4F46E5 !important; outline-offset: 2px; }
-@media (prefers-color-scheme: dark) { :focus-visible { outline: 2px solid #A5A0FF !important; } }`}</style>
+:focus-visible { outline: 2px solid #5856D6 !important; outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { :focus-visible { outline: 2px solid #7D7AFF !important; } }`}</style>
       </head>
       <body>{children}</body>
     </html>

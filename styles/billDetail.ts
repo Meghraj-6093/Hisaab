@@ -149,8 +149,8 @@ export function makeBillDetailStyles(c: ThemeColors) {
       borderRadius: radius.input,
     },
     actionsRow: {
-      flexDirection: 'row',
-      gap: spacing.md,
+      gap: spacing.sm,
+      marginTop: spacing.sm,
     },
     actionSlot: {
       flex: 1,

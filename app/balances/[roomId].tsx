@@ -144,6 +144,25 @@ export default function BalancesScreen() {
     [pendingList, userId]
   );
 
+  // Money already reported as sent (pending) to / from each person. It still
+  // needs confirming, but it must not be asked for again, or a second tap sends
+  // the same money twice.
+  const pendingOutTo = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const p of waitingForOthers) {
+      m.set(p.to_user, (m.get(p.to_user) ?? 0) + p.amount_paise);
+    }
+    return m;
+  }, [waitingForOthers]);
+
+  const pendingInFrom = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const p of waitingForYou) {
+      m.set(p.from_user, (m.get(p.from_user) ?? 0) + p.amount_paise);
+    }
+    return m;
+  }, [waitingForYou]);
+
   const plan = useMemo<Transfer[]>(() => {
     const rows = balances ?? [];
     if (rows.length === 0) return [];
@@ -154,11 +173,13 @@ export default function BalancesScreen() {
   const payCandidates = useMemo<PayCandidate[]>(() => {
     const mine = plan.filter((t) => t.from === userId);
     if (mine.length > 0) {
-      return mine.map((t) => ({
-        userId: t.to,
-        name: nameMap.get(t.to) ?? 'Former member',
-        suggestedPaise: t.amountPaise,
-      }));
+      return mine
+        .map((t) => ({
+          userId: t.to,
+          name: nameMap.get(t.to) ?? 'Former member',
+          suggestedPaise: t.amountPaise - (pendingOutTo.get(t.to) ?? 0),
+        }))
+        .filter((c) => c.suggestedPaise > 0);
     }
     if (myNet <= -SETTLED_THRESHOLD_PAISE) {
       return (balances ?? [])
@@ -166,41 +187,51 @@ export default function BalancesScreen() {
         .map((b) => ({
           userId: b.user_id,
           name: nameMap.get(b.user_id) ?? 'Former member',
-          suggestedPaise: Math.min(-myNet, b.net_paise),
-        }));
+          suggestedPaise: Math.min(-myNet, b.net_paise) - (pendingOutTo.get(b.user_id) ?? 0),
+        }))
+        .filter((c) => c.suggestedPaise > 0);
     }
     return [];
-  }, [plan, userId, nameMap, myNet, balances]);
+  }, [plan, userId, nameMap, myNet, balances, pendingOutTo]);
 
   const cashCandidates = useMemo<CashCandidate[]>(() => {
     if (myNet < SETTLED_THRESHOLD_PAISE) return [];
     const byId = new Map<string, CashCandidate>();
+    const covered = new Set<string>();
     for (const t of plan) {
       if (t.to === userId) {
-        byId.set(t.from, {
-          userId: t.from,
-          name: nameMap.get(t.from) ?? 'Former member',
-          defaultPaise: t.amountPaise,
-          editable: false,
-        });
+        covered.add(t.from);
+        const remaining = t.amountPaise - (pendingInFrom.get(t.from) ?? 0);
+        if (remaining > 0) {
+          byId.set(t.from, {
+            userId: t.from,
+            name: nameMap.get(t.from) ?? 'Former member',
+            defaultPaise: remaining,
+            editable: false,
+          });
+        }
       }
     }
     for (const b of balances ?? []) {
       if (
         b.user_id !== userId &&
         b.net_paise <= -SETTLED_THRESHOLD_PAISE &&
-        !byId.has(b.user_id)
+        !covered.has(b.user_id)
       ) {
-        byId.set(b.user_id, {
-          userId: b.user_id,
-          name: nameMap.get(b.user_id) ?? 'Former member',
-          defaultPaise: Math.min(-b.net_paise, myNet),
-          editable: true,
-        });
+        const remaining =
+          Math.min(-b.net_paise, myNet) - (pendingInFrom.get(b.user_id) ?? 0);
+        if (remaining > 0) {
+          byId.set(b.user_id, {
+            userId: b.user_id,
+            name: nameMap.get(b.user_id) ?? 'Former member',
+            defaultPaise: remaining,
+            editable: true,
+          });
+        }
       }
     }
     return Array.from(byId.values());
-  }, [myNet, plan, userId, nameMap, balances]);
+  }, [myNet, plan, userId, nameMap, balances, pendingInFrom]);
 
   const sortedBalances = useMemo(() => {
     return [...(balances ?? [])].sort((a, b) => {
@@ -273,7 +304,7 @@ export default function BalancesScreen() {
     }
   }
 
-  const headerTitle = room ? `${room.emoji} ${room.name}` : 'Balances';
+  const headerTitle = room ? room.name : 'Balances';
 
   if (!ready || peopleLoading || balancesLoading) {
     return (
@@ -346,7 +377,6 @@ export default function BalancesScreen() {
           >
             {/* Your total on top, then Pay & Got cash actions */}
             <Card tone="structure" style={styles.heroCard}>
-              <Text style={styles.heroEyebrow}>Your room balance</Text>
               <Text
                 style={[
                   styles.heroWords,
@@ -524,6 +554,15 @@ export default function BalancesScreen() {
                             <Avatar userId={b.user_id} name={baseName} size={36} />
                             <View style={styles.personNameCol}>
                               <Text style={styles.personName}>{displayName}</Text>
+                              <Text
+                                style={[
+                                  styles.personNetWords,
+                                  meta.tone === 'positive' && { color: c.positive },
+                                  meta.tone === 'negative' && { color: c.negative },
+                                ]}
+                              >
+                                {meta.words}
+                              </Text>
                               {transferHint ? (
                                 <Text style={styles.personSubNote}>{transferHint}</Text>
                               ) : null}
@@ -538,29 +577,17 @@ export default function BalancesScreen() {
                                 </Text>
                               ) : null}
                             </View>
-                            {expanded ? (
-                              <ChevronUp size={20} strokeWidth={2} color={c.textMuted} />
-                            ) : (
-                              <ChevronDown size={20} strokeWidth={2} color={c.textMuted} />
-                            )}
-                          </View>
-
-                          <View style={styles.personBalanceRow}>
-                            <Text
-                              style={[
-                                styles.personNetWords,
-                                meta.tone === 'positive' && { color: c.positive },
-                                meta.tone === 'negative' && { color: c.negative },
-                              ]}
-                            >
-                              {meta.words}
-                            </Text>
                             <Money
                               paise={b.net_paise}
                               tone={meta.tone}
                               direction={meta.direction}
                               size="label"
                             />
+                            {expanded ? (
+                              <ChevronUp size={20} strokeWidth={2} color={c.textMuted} />
+                            ) : (
+                              <ChevronDown size={20} strokeWidth={2} color={c.textMuted} />
+                            )}
                           </View>
                         </Pressable>
 

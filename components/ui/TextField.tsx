@@ -41,6 +41,7 @@ export function TextField({
     <View style={styles.wrap}>
       <Text style={[typography.label, { color: c.text }]}>{label}</Text>
       <TextInput
+        accessibilityLabel={label}
         {...rest}
         placeholderTextColor={c.textFaint}
         onFocus={(e) => {

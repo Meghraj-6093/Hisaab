@@ -61,7 +61,7 @@ export const POST = handle(async (request) => {
 
   const messages: PushMessage[] = tokens.map((t: { token: string }) => ({
     to: t.token,
-    title: `${room.emoji} ${room.name}`,
+    title: room.name,
     body,
     data: { type: 'message', room_id: m.room_id },
   }));

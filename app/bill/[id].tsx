@@ -59,6 +59,17 @@ const SPLIT_LABELS: Record<string, string> = {
   items: 'Item-wise split',
 };
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// spent_on is a 'YYYY-MM-DD' calendar date, so format its parts directly to avoid timezone shifts.
+function formatSpentOn(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return iso;
+  const month = MONTHS[Number(match[2]) - 1];
+  if (!month) return iso;
+  return `${Number(match[3])} ${month} ${match[1]}`;
+}
+
 export default function BillDetailScreen() {
   const c = useTheme();
   const styles = useMemo(() => makeBillDetailStyles(c), [c]);
@@ -237,7 +248,7 @@ export default function BillDetailScreen() {
                 </View>
                 <View style={styles.metaRow}>
                   <Text style={styles.metaLabel}>Date</Text>
-                  <Text style={styles.metaValue}>{expense.spent_on}</Text>
+                  <Text style={styles.metaValue}>{formatSpentOn(expense.spent_on)}</Text>
                 </View>
                 <View style={styles.metaRow}>
                   <Text style={styles.metaLabel}>Split</Text>
@@ -347,27 +358,23 @@ export default function BillDetailScreen() {
 
             {canModify ? (
               <View style={styles.actionsRow}>
-                <View style={styles.actionSlot}>
-                  <Button
-                    label="Edit"
-                    variant="secondary"
-                    onPress={() =>
-                      router.push({
-                        pathname: '/bill/new',
-                        params: { roomId: expense.room_id, editId: expense.id },
-                      })
-                    }
-                    fullWidth
-                  />
-                </View>
-                <View style={styles.actionSlot}>
-                  <Button
-                    label="Delete"
-                    variant="danger"
-                    onPress={() => setConfirmOpen(true)}
-                    fullWidth
-                  />
-                </View>
+                <Button
+                  label="Edit bill"
+                  variant="primary"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/bill/new',
+                      params: { roomId: expense.room_id, editId: expense.id },
+                    })
+                  }
+                  fullWidth
+                />
+                <Button
+                  label="Delete bill"
+                  variant="danger"
+                  onPress={() => setConfirmOpen(true)}
+                  fullWidth
+                />
               </View>
             ) : null}
           </ScrollView>

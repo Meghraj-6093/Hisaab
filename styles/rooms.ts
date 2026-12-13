@@ -1,5 +1,13 @@
 import { StyleSheet } from 'react-native';
-import { fonts, radius, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
+import {
+  fonts,
+  radius,
+  shadows,
+  spacing,
+  tabularNums,
+  typography,
+  type ThemeColors,
+} from '@/styles/theme';
 
 export function makeRoomsStyles(c: ThemeColors) {
   return StyleSheet.create({
@@ -105,7 +113,7 @@ export function makeRoomsStyles(c: ThemeColors) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginTop: spacing.xs,
+      marginTop: spacing.md,
     },
     sectionTitle: {
       ...typography.label,
@@ -120,9 +128,11 @@ export function makeRoomsStyles(c: ThemeColors) {
       borderRadius: radius.card,
       padding: spacing.lg,
       gap: spacing.md,
+      ...shadows.card,
     },
     roomCardPressed: {
       backgroundColor: c.surfaceAlt,
+      transform: [{ scale: 0.985 }],
     },
     roomTopRow: {
       flexDirection: 'row',
@@ -152,8 +162,13 @@ export function makeRoomsStyles(c: ThemeColors) {
       flexWrap: 'wrap',
       gap: spacing.xs,
     },
+    roomAmountCol: {
+      flexShrink: 0,
+      alignItems: 'flex-end',
+      gap: 2,
+    },
     roomBalanceWords: {
-      ...typography.label,
+      ...typography.caption,
       color: c.textMuted,
     },
 

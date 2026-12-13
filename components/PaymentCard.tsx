@@ -5,7 +5,7 @@ import { Button } from '@/components/ui';
 import { dbErrorText } from '@/lib/errors';
 import { formatINR } from '@/lib/money';
 import { useCancelPayment, useConfirmPayment } from '@/lib/mutations';
-import { radius, spacing, tabularNums, typography, useTheme, type ThemeColors } from '@/styles/theme';
+import { radius, shadows, spacing, tabularNums, typography, useTheme, type ThemeColors } from '@/styles/theme';
 import type { Payment } from '@/types/db';
 
 type Props = {
@@ -42,9 +42,7 @@ function makeStyles(c: ThemeColors) {
       padding: spacing.md,
       gap: spacing.sm,
       minWidth: 230,
-    },
-    cardMine: {
-      borderColor: c.primary,
+      ...shadows.card,
     },
     topRow: {
       flexDirection: 'row',
@@ -238,7 +236,7 @@ export function PaymentCard({
         fullWidth ? styles.wrapFull : mine ? styles.wrapMine : styles.wrapOther,
       ]}
     >
-      <View style={[styles.card, mine && !fullWidth && styles.cardMine]}>
+      <View style={styles.card}>
         <View style={styles.topRow}>
           <View style={styles.methodRow}>
             <MethodIcon size={16} strokeWidth={2} color={c.textMuted} />

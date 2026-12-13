@@ -253,6 +253,7 @@ export default function SettingsScreen() {
         <View style={styles.wrapper}>
           <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
             {/* Profile card */}
+            <Text style={styles.sectionLabel}>Profile</Text>
             <Card>
               <View style={styles.profileHeader}>
                 <Avatar userId={userId ?? undefined} name={displayName || 'You'} size={44} />
@@ -321,6 +322,7 @@ export default function SettingsScreen() {
             </Card>
 
             {/* Grouped Plan & Reminders rows */}
+            <Text style={styles.sectionLabel}>Plan and reminders</Text>
             <Card style={styles.rowsCard}>
               <Pressable
                 style={({ pressed }) => [
@@ -389,6 +391,7 @@ export default function SettingsScreen() {
             </Card>
 
             {/* Grouped Notifications + About rows */}
+            <Text style={styles.sectionLabel}>App</Text>
             <Card style={styles.rowsCard}>
               {Platform.OS === 'android' && pushStatus !== 'unavailable' ? (
                 <Pressable
@@ -451,6 +454,7 @@ export default function SettingsScreen() {
             </Card>
 
             {/* Account actions */}
+            <Text style={styles.sectionLabel}>Account</Text>
             <View style={styles.actionsGroup}>
               <Button
                 label="Sign out"

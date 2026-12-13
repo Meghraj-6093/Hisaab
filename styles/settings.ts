@@ -27,6 +27,12 @@ export function makeSettingsStyles(c: ThemeColors) {
       ...typography.heading,
       color: c.text,
     },
+    sectionLabel: {
+      ...typography.caption,
+      color: c.textMuted,
+      marginBottom: -spacing.sm,
+      paddingHorizontal: spacing.xs,
+    },
     profileHeader: {
       flexDirection: 'row',
       alignItems: 'center',

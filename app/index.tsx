@@ -53,7 +53,7 @@ export default function SignInScreen() {
   const c = useTheme();
   const styles = useMemo(() => makeIndexStyles(c), [c]);
 
-  const { checking } = useAuthScreenRedirect('index');
+  const { checking, profileError, retryProfile } = useAuthScreenRedirect('index');
   const { startSSOFlow } = useSSO();
   const { signIn, fetchStatus: signInFetchStatus } = useSignIn();
   const { signUp, fetchStatus: signUpFetchStatus } = useSignUp();
@@ -219,6 +219,22 @@ export default function SignInScreen() {
     } finally {
       setLoadingEmail(false);
     }
+  }
+
+  if (profileError) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.scroll}>
+          <View style={styles.container}>
+            <Card>
+              <Text style={styles.brand}>We couldn’t load your profile</Text>
+              <Text style={styles.subtitle}>Check your internet and try again.</Text>
+              <Button label="Try again" onPress={retryProfile} />
+            </Card>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
   }
 
   if (checking) {

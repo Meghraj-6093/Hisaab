@@ -13,7 +13,7 @@ import type { ComponentType } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Money } from '@/components/ui';
 import { formatINR } from '@/lib/money';
-import { fonts, radius, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
+import { fonts, radius, shadows, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
 import type { Expense, ExpenseCategory } from '@/types/db';
 
 type IconComponent = ComponentType<{ size?: number; strokeWidth?: number; color?: string }>;
@@ -59,9 +59,7 @@ function makeStyles(c: ThemeColors) {
       padding: spacing.md,
       gap: spacing.xs,
       minWidth: 230,
-    },
-    cardMine: {
-      borderColor: c.primary,
+      ...shadows.card,
     },
     cardPressed: {
       backgroundColor: c.surfaceAlt,
@@ -161,7 +159,6 @@ export function BillCard({
         <Pressable
           style={[
             styles.card,
-            mine && styles.cardMine,
             Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
           ]}
           onPress={onPress}
@@ -201,7 +198,6 @@ export function BillCard({
       <Pressable
         style={({ pressed }) => [
           styles.card,
-          mine && styles.cardMine,
           pressed && styles.cardPressed,
           Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
         ]}

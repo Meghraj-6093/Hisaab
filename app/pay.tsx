@@ -322,7 +322,7 @@ export default function PayScreen() {
           <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
             {/* 1. Amount */}
             <Card tone="structure" style={styles.amountCard}>
-              <Text style={styles.amountEyebrow}>Amount to pay</Text>
+              <Text style={styles.amountEyebrow}>Paying {receiver.display_name}</Text>
               {editingAmount ? (
                 <>
                   <View style={styles.amountEditRow}>
@@ -419,6 +419,8 @@ export default function PayScreen() {
             </Card>
 
             {/* 3. Primary Open UPI app (hidden on desktop web) */}
+            {showOpenUpi ? <Text style={styles.sectionLabel}>Pay in a UPI app</Text> : null}
+            {showOpenUpi || upiError ? (
             <Card>
               {showOpenUpi ? (
                 <>
@@ -473,16 +475,14 @@ export default function PayScreen() {
                     </Text>
                   ) : null}
                 </>
-              ) : (
-                <Text style={styles.helper}>
-                  Scan the QR code below with any UPI app on your phone, or copy the UPI ID.
-                </Text>
-              )}
+              ) : null}
 
               {upiError ? <Text style={styles.errorText}>{upiError}</Text> : null}
             </Card>
+            ) : null}
 
             {/* 4. QR code and Copy UPI ID */}
+            <Text style={styles.sectionLabel}>Or scan the QR code or copy the UPI ID</Text>
             <Card>
               <View style={styles.qrWrap}>
                 {upiLink ? (

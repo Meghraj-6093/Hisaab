@@ -6,7 +6,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, Skeleton, TextField } from '@/components/ui';
 import { dbErrorText } from '@/lib/errors';
-import { consumePendingJoinCode, useAuthScreenRedirect } from '@/lib/guard';
+import { useAuthScreenRedirect } from '@/lib/guard';
 import { isValidUpiId, normaliseUpiId } from '@/lib/money';
 import { unregisterPush } from '@/lib/push';
 import { useSupabase } from '@/lib/supabase';
@@ -17,7 +17,7 @@ export default function OnboardingScreen() {
   const c = useTheme();
   const styles = useMemo(() => makeOnboardingStyles(c), [c]);
 
-  const { checking } = useAuthScreenRedirect('onboarding');
+  const { checking, profileError, retryProfile } = useAuthScreenRedirect('onboarding');
   const { userId } = useAuth();
   const { user } = useUser();
   const { signOut } = useClerk();
@@ -67,13 +67,10 @@ export default function OnboardingScreen() {
         setSubmitError(dbErrorText(error));
         return;
       }
+      // The redirect (back to /join with a pending invite code, or /rooms) is
+      // handled once by useAuthScreenRedirect when the profile arrives. Doing it
+      // here too raced with the guard and could drop the invite code.
       await queryClient.invalidateQueries({ queryKey: ['profile', userId] });
-      const code = consumePendingJoinCode();
-      if (code) {
-        router.replace({ pathname: '/join' as never, params: { code } } as never);
-      } else {
-        router.replace('/rooms');
-      }
     } catch (e) {
       setSubmitError(dbErrorText(e));
     } finally {
@@ -85,6 +82,22 @@ export default function OnboardingScreen() {
     await unregisterPush(supabase);
     await signOut();
     router.replace('/');
+  }
+
+  if (profileError) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.scroll}>
+          <View style={styles.container}>
+            <Card>
+              <Text style={styles.title}>We couldn’t load your profile</Text>
+              <Text>Check your internet and try again.</Text>
+              <Button label="Try again" onPress={retryProfile} />
+            </Card>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
   }
 
   if (checking) {

@@ -37,12 +37,31 @@ export function makeSpendingStyles(c: ThemeColors) {
       ...typography.heading,
       color: c.text,
     },
+    eyebrow: {
+      ...typography.caption,
+      color: c.textMuted,
+    },
     helper: {
-      ...typography.body,
+      ...typography.caption,
       color: c.textMuted,
     },
     catRow: {
       gap: spacing.xs,
+    },
+    catLabelWrap: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      flexShrink: 1,
+    },
+    catDot: {
+      width: 8,
+      height: 8,
+      borderRadius: radius.full,
+    },
+    catShare: {
+      ...typography.caption,
+      color: c.textFaint,
     },
     catHeader: {
       flexDirection: 'row',
@@ -62,13 +81,13 @@ export function makeSpendingStyles(c: ThemeColors) {
       flexShrink: 0,
     },
     barTrack: {
-      height: 10,
+      height: 8,
       borderRadius: radius.full,
       backgroundColor: c.surfaceAlt,
       overflow: 'hidden',
     },
     barFill: {
-      height: 10,
+      height: 8,
       borderRadius: radius.full,
     },
     rowBtns: {

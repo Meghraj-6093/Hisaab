@@ -128,7 +128,7 @@ export const GET = handle(async (request) => {
     for (const t of toks) {
       messages.push({
         to: t.token,
-        title: `${room.emoji} ${room.name}`,
+        title: room.name,
         body,
         data: { type: 'reminder', room_id: d.room_id, screen: 'balances' },
       });

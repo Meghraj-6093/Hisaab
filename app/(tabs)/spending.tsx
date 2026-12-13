@@ -11,6 +11,7 @@ import {
   Card,
   Chip,
   EmptyState,
+  Money,
   ScreenHeader,
   SegmentedControl,
   Skeleton,
@@ -64,8 +65,15 @@ function dateRangeFor(range: RangeKey): { from: string; to: string } {
     return { from: fmtIso(today.y, today.m, 1), to };
   }
   if (range === '3m') {
-    const start = istDateParts(-2);
-    return { from: fmtIso(start.y, start.m, 1), to };
+    // Anchor on the 1st of the month. Carrying today's day-of-month into a shorter
+    // target month (e.g. 31 Aug minus 2 months) overflows into the next month and
+    // silently drops a whole month of bills.
+    const ist = new Date(Date.now() + 330 * 60 * 1000);
+    const start = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - 2, 1));
+    return {
+      from: fmtIso(start.getUTCFullYear(), start.getUTCMonth(), 1),
+      to,
+    };
   }
   const istNow = new Date(Date.now() + 330 * 60 * 1000);
   const yearAgo = new Date(istNow.getTime() - 365 * 86_400_000);
@@ -247,7 +255,7 @@ export default function SpendingScreen() {
                       {(rooms ?? []).map((r) => (
                         <Chip
                           key={r.room_id}
-                          label={`${r.emoji} ${r.name}`}
+                          label={r.name}
                           selected={selectedRoomId === r.room_id}
                           onPress={() => setSelectedRoomId(r.room_id)}
                         />
@@ -281,9 +289,10 @@ export default function SpendingScreen() {
                 ) : (
                   <>
                     <Card>
-                      <Text style={styles.totalText}>
-                        You spent {formatINR(totalPaise)} across {totalBills}{' '}
-                        {totalBills === 1 ? 'bill' : 'bills'}
+                      <Text style={styles.eyebrow}>Total spent</Text>
+                      <Money paise={totalPaise} size="display" />
+                      <Text style={styles.helper}>
+                        Across {totalBills} {totalBills === 1 ? 'bill' : 'bills'}
                       </Text>
 
                       {byMonth.length > 0 ? (
@@ -303,8 +312,9 @@ export default function SpendingScreen() {
                                   y={y}
                                   width={24}
                                   height={barH}
-                                  rx={4}
+                                  rx={6}
                                   fill={c.primary}
+                                  fillOpacity={i === byMonth.length - 1 ? 1 : 0.35}
                                 />
                                 <SvgText
                                   x={x + 12}
@@ -327,11 +337,18 @@ export default function SpendingScreen() {
                       <Text style={styles.sectionHeading}>By category</Text>
                       {byCategory.map((cat) => {
                         const pct = Math.max(4, Math.round((cat.paise / maxCat) * 100));
+                        const share = totalPaise > 0 ? Math.round((cat.paise / totalPaise) * 100) : 0;
                         return (
                           <View key={cat.category} style={styles.catRow}>
                             <View style={styles.catHeader}>
-                              <Text style={styles.catLabel}>{cat.meta.label}</Text>
-                              <Text style={styles.catAmount}>{formatINR(cat.paise)}</Text>
+                              <View style={styles.catLabelWrap}>
+                                <View style={[styles.catDot, { backgroundColor: cat.meta.color }]} />
+                                <Text style={styles.catLabel}>{cat.meta.label}</Text>
+                              </View>
+                              <Text style={styles.catAmount}>
+                                {formatINR(cat.paise)}
+                                <Text style={styles.catShare}>{`  ${share}%`}</Text>
+                              </Text>
                             </View>
                             <View style={styles.barTrack}>
                               <View

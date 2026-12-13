@@ -104,6 +104,48 @@ export function makeProStyles(c: ThemeColors) {
       ...typography.caption,
       color: c.textMuted,
     },
+    compareHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+    },
+    compareHeading: {
+      ...typography.heading,
+      color: c.text,
+    },
+    compareColLabel: {
+      ...typography.micro,
+      color: c.textMuted,
+      textTransform: 'uppercase',
+      textAlign: 'right',
+    },
+    compareName: {
+      flex: 2,
+      minWidth: 0,
+    },
+    compareFreeCol: {
+      flex: 1,
+      textAlign: 'right',
+    },
+    compareProCol: {
+      flex: 1,
+      textAlign: 'right',
+    },
+    compareFreeValue: {
+      ...typography.caption,
+      color: c.textMuted,
+    },
+    compareLocked: {
+      color: c.textFaint,
+    },
+    compareProValue: {
+      ...typography.label,
+      color: c.primary,
+    },
     featureProValue: {
       ...typography.label,
       color: c.primary,

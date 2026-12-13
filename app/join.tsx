@@ -138,7 +138,7 @@ export default function JoinScreen() {
 
                 {validCode && preview ? (
                   <View style={styles.previewCard}>
-                    <Avatar name={preview.name} emoji={preview.emoji} size={44} />
+                    <Avatar name={preview.name} size={44} />
                     <View style={styles.previewMeta}>
                       <Text style={styles.previewName}>{preview.name}</Text>
                       <Text style={styles.previewCount}>

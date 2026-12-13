@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CreateRoomSheet } from '@/components/CreateRoomSheet';
 import { InviteSheet } from '@/components/InviteSheet';
@@ -31,7 +32,7 @@ import { canUsePush, getPushPermissionStatus, registerForPush } from '@/lib/push
 import { useMyPlan, useMyRooms } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
 import { makeRoomsStyles } from '@/styles/rooms';
-import { useTheme } from '@/styles/theme';
+import { motion, useTheme } from '@/styles/theme';
 import type { MyRoom, Room } from '@/types/db';
 
 function balanceMeta(netPaise: number): {
@@ -124,8 +125,8 @@ export default function RoomsScreen() {
       item.member_count === 1 ? '1 person' : `${item.member_count} people`;
 
     return (
+      <Animated.View key={item.room_id} entering={FadeInDown.duration(motion.enter)}>
       <Pressable
-        key={item.room_id}
         onPress={() =>
           router.push({ pathname: '/room/[id]', params: { id: item.room_id } })
         }
@@ -138,7 +139,7 @@ export default function RoomsScreen() {
         ]}
       >
         <View style={styles.roomTopRow}>
-          <Avatar name={item.name} emoji={item.emoji} size={44} />
+          <Avatar name={item.name} size={44} />
           <View style={styles.roomMainCol}>
             <Text style={styles.roomName} numberOfLines={2}>
               {item.name}
@@ -149,27 +150,26 @@ export default function RoomsScreen() {
               {item.archived_at ? ' · Archived' : ''}
             </Text>
           </View>
-          <ChevronRight size={20} strokeWidth={2} color={c.textFaint} />
-        </View>
-
-        <View style={styles.roomBalanceRow}>
-          <Text
-            style={[
-              styles.roomBalanceWords,
-              meta.tone === 'positive' && { color: c.positive },
-              meta.tone === 'negative' && { color: c.negative },
-            ]}
-          >
-            {meta.words}
-          </Text>
-          <Money
-            paise={item.my_net_paise}
-            tone={meta.tone}
-            direction={meta.direction}
-            size="bodyStrong"
-          />
+          <View style={styles.roomAmountCol}>
+            <Money
+              paise={item.my_net_paise}
+              tone={meta.tone}
+              direction={meta.direction}
+              size="bodyStrong"
+            />
+            <Text
+              style={[
+                styles.roomBalanceWords,
+                meta.tone === 'positive' && { color: c.positive },
+                meta.tone === 'negative' && { color: c.negative },
+              ]}
+            >
+              {meta.words}
+            </Text>
+          </View>
         </View>
       </Pressable>
+      </Animated.View>
     );
   }
 

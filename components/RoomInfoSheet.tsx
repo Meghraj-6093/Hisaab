@@ -4,7 +4,7 @@ import { X } from 'lucide-react-native';
 import { Avatar } from '@/components/ui/Avatar';
 import { IconButton } from '@/components/ui/IconButton';
 import { useAuth } from '@clerk/expo';
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -473,6 +473,16 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
             </View>
 
             <View style={styles.section}>
+              <Pressable
+                style={styles.secondaryBtn}
+                onPress={() => {
+                  onClose();
+                  router.push({ pathname: '/bills', params: { roomId: room.id } } as Href);
+                }}
+              >
+                <Text style={styles.secondaryBtnText}>Search bills</Text>
+              </Pressable>
+
               {!isArchived ? (
                 <Pressable
                   style={styles.secondaryBtn}

@@ -1,12 +1,12 @@
-import { router } from 'expo-router';
-import { History } from 'lucide-react-native';
+import { type Href, router, Stack } from 'expo-router';
+import { History, Search } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActivityRow } from '@/components/ActivityRow';
 import { useTabBarSpace } from '@/components/TabBar';
-import { Chip, EmptyState, Skeleton } from '@/components/ui';
+import { Chip, EmptyState, IconButton, Skeleton } from '@/components/ui';
 import { useGuard } from '@/lib/guard';
 import { useActivityAmounts, useMyRooms, useRoomActivity } from '@/lib/queries';
 import { spacing, useTheme } from '@/styles/theme';
@@ -53,6 +53,18 @@ export default function ActivityScreen() {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.safe, { backgroundColor: c.bg }]}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <IconButton
+              icon={<Search size={24} strokeWidth={2} color={c.text} />}
+              label="Search bills"
+              onPress={() => router.push('/bills' as Href)}
+              style={styles.search}
+            />
+          ),
+        }}
+      />
       <FlatList
         data={items}
         keyExtractor={(m) => `${m.room_id}-${m.id}`}
@@ -65,7 +77,8 @@ export default function ActivityScreen() {
           />
         }
         ListHeaderComponent={
-          activeRooms.length > 1 ? (
+          <View>
+            {activeRooms.length > 1 ? (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -81,7 +94,8 @@ export default function ActivityScreen() {
                 />
               ))}
             </ScrollView>
-          ) : undefined
+            ) : null}
+          </View>
         }
         renderItem={({ item, index }) => (
           <ActivityRow
@@ -121,6 +135,9 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     alignSelf: 'center',
     flexGrow: 1,
+  },
+  search: {
+    marginRight: spacing.sm,
   },
   chips: {
     paddingHorizontal: spacing.md,

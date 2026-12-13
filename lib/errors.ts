@@ -32,7 +32,7 @@ const DB_ERROR_MESSAGES: Record<string, string> = {
   use_leave_room: 'Use Leave room instead.',
   too_many_messages: "You're sending messages very fast. Please wait a moment.",
   bad_push_token: 'Something went wrong. Try again.',
-  bad_date_range: 'Pick a range of a year or less.',
+  bad_date_range: 'Pick a shorter range of dates.',
   scan_limit_reached: "You've scanned 30 receipts today. Try again tomorrow, or type the bill in.",
   scan_failed: "Couldn't read that receipt. Try a clearer photo or type it in.",
   member_left_bill: "This bill can't change a person who already left the room.",

@@ -45,6 +45,23 @@ export function makeSpendingStyles(c: ThemeColors) {
       ...typography.caption,
       color: c.textMuted,
     },
+    statsRow: {
+      flexDirection: 'row',
+      gap: spacing.lg,
+    },
+    stat: {
+      flex: 1,
+    },
+    statValue: {
+      ...typography.heading,
+      ...tabularNums,
+      color: c.text,
+    },
+    chart: {
+      // A short chart sits in the middle of the card.
+      flexGrow: 1,
+      justifyContent: 'center',
+    },
     catRow: {
       gap: spacing.xs,
     },

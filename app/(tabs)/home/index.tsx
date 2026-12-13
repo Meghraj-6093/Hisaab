@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActivityRow } from '@/components/ActivityRow';
+import { BudgetNotice } from '@/components/BudgetNotice';
 import { OutboxBanner } from '@/components/OutboxBanner';
 import { useTabBarSpace } from '@/components/TabBar';
 import { Avatar, Button, EmptyState, HeroAmount, Skeleton } from '@/components/ui';
@@ -117,6 +118,7 @@ export default function HomeScreen() {
           </View>
 
           <OutboxBanner />
+          <BudgetNotice />
 
           <View style={styles.hero}>
             {heroTone === 'owe' ? (

@@ -1543,6 +1543,10 @@ Applied on Supabase after migrations `001`–`005` via `supabase/migrations/006_
   - `run_recurring_bills`: inserts a system chat message into the room when a recurring bill pauses with `error`.
   - `assert_room_slot` and new `claim_receipt_scan(p_user, p_room_id, p_limit)`: take a per-user `pg_advisory_xact_lock` to prevent parallel requests from bypassing the 3-room Free limit or 30/day receipt scan cap.
 
+## Migration 011: budgets
+
+`supabase/migrations/011_budgets.sql` adds the `budgets` table (one monthly limit per user and category, readable only by its owner), the `set_budget(p_category, p_limit_paise)` function (a null limit removes it), clears budgets when an account is deleted, and lets `get_spending_summary` cover more than a year.
+
 ## Test script and how to run it
 
 This script acts as five pretend users (user\_a to user\_e) and checks that each rule above holds: what an outsider can see, that bills must add up, that a pending payment doesn't move balances, owner handover, the 3-room limit, the Pro gates, recurring bills and the join limit. It finishes with ALL TESTS PASSED, and any broken rule stops it with a FAIL line that names the check. All 51 checks passed on Postgres 16 with migrations 001 to 005.

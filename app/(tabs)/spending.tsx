@@ -1,13 +1,12 @@
 import { ErrorNote } from '@/components/ErrorNote';
 import { LoadError } from '@/components/LoadError';
-import { useAuth } from '@clerk/expo';
-import { useQuery } from '@tanstack/react-query';
-import { type Href, useRouter } from 'expo-router';
+import { type Href, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { BarChart3, Download } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Rect, Text as SvgText } from 'react-native-svg';
+import { BudgetsView } from '@/components/BudgetsView';
 import { useTabBarSpace } from '@/components/TabBar';
 import {
   Button,
@@ -19,75 +18,24 @@ import {
   SegmentedControl,
   Skeleton,
 } from '@/components/ui';
+import { useSpending } from '@/lib/budgets';
 import { dbErrorText } from '@/lib/errors';
 import { exportRoomCsv, exportRoomPdf } from '@/lib/export';
 import { useGuard } from '@/lib/guard';
 import { formatINR } from '@/lib/money';
 import { useMyRooms } from '@/lib/queries';
+import {
+  CATEGORY_LABELS,
+  categoryTotals,
+  dateRange,
+  monthlyTotals,
+  monthName,
+  todayInIndia,
+  type RangeKey,
+} from '@/lib/spending';
 import { useSupabase } from '@/lib/supabase';
 import { makeSpendingStyles } from '@/styles/spending';
 import { fonts, useTheme } from '@/styles/theme';
-
-type RangeKey = '1m' | '3m' | '12m';
-
-type SummaryRow = {
-  month: string;
-  category: string;
-  my_share_paise: number;
-  bills: number;
-};
-
-const CATEGORY_LABELS: Record<string, string> = {
-  food: 'Food',
-  travel: 'Travel',
-  stay: 'Stay',
-  rent: 'Rent',
-  utilities: 'Bills & utilities',
-  groceries: 'Groceries',
-  shopping: 'Shopping',
-  fun: 'Fun',
-  other: 'Other',
-};
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-function istDateParts(offsetMonths = 0): { y: number; m: number; d: number } {
-  const ist = new Date(Date.now() + 330 * 60 * 1000);
-  const dt = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + offsetMonths, ist.getUTCDate()));
-  return { y: dt.getUTCFullYear(), m: dt.getUTCMonth(), d: dt.getUTCDate() };
-}
-
-function fmtIso(y: number, m: number, d: number): string {
-  return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-}
-
-function dateRangeFor(range: RangeKey): { from: string; to: string } {
-  const today = istDateParts(0);
-  const to = fmtIso(today.y, today.m, today.d);
-  if (range === '1m') {
-    return { from: fmtIso(today.y, today.m, 1), to };
-  }
-  if (range === '3m') {
-    // Anchor on the 1st of the month. Carrying today's day-of-month into a shorter
-    // target month (e.g. 31 Aug minus 2 months) overflows into the next month and
-    // silently drops a whole month of bills.
-    const ist = new Date(Date.now() + 330 * 60 * 1000);
-    const start = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - 2, 1));
-    return {
-      from: fmtIso(start.getUTCFullYear(), start.getUTCMonth(), 1),
-      to,
-    };
-  }
-  const istNow = new Date(Date.now() + 330 * 60 * 1000);
-  const yearAgo = new Date(istNow.getTime() - 365 * 86_400_000);
-  const from = fmtIso(yearAgo.getUTCFullYear(), yearAgo.getUTCMonth(), yearAgo.getUTCDate());
-  return { from, to };
-}
-
-function monthLabel(isoMonth: string): string {
-  const idx = Number(isoMonth.slice(5, 7)) - 1;
-  return MONTHS[idx] ?? isoMonth.slice(5, 7);
-}
 
 export default function SpendingScreen() {
   const c = useTheme();
@@ -96,7 +44,9 @@ export default function SpendingScreen() {
 
   const { ready } = useGuard();
   const router = useRouter();
-  const { isSignedIn } = useAuth();
+  const params = useLocalSearchParams<{ tab?: string }>();
+  // Kept in the address, so the budget line on Home can open the right half.
+  const tab = params.tab === 'budgets' ? 'budgets' : 'charts';
   const supabase = useSupabase();
   const { data: rooms } = useMyRooms();
 
@@ -105,65 +55,26 @@ export default function SpendingScreen() {
   const [exporting, setExporting] = useState<'csv' | 'pdf' | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
 
-  const { from, to } = useMemo(() => dateRangeFor(range), [range]);
+  const today = todayInIndia();
+  const { from, to } = dateRange(range, today);
+  const { data: summary, isLoading, error, refetch } = useSpending(from, to, selectedRoomId, ready);
 
-  const {
-    data: summary,
-    isLoading,
-    error,
-    refetch,
-  } = useQuery<SummaryRow[]>({
-    queryKey: ['spending_summary', from, to, selectedRoomId],
-    enabled: Boolean(ready && isSignedIn),
-    queryFn: async () => {
-      const { data, error: rpcErr } = await supabase.rpc('get_spending_summary', {
-        p_from: from,
-        p_to: to,
-        p_room_id: selectedRoomId,
-      });
-      if (rpcErr) throw rpcErr;
-      return ((data ?? []) as SummaryRow[]).map((r) => ({
-        ...r,
-        my_share_paise: Number(r.my_share_paise),
-        bills: Number(r.bills),
-      }));
-    },
-  });
+  // The tab stays mounted, so ask again for bills added since the last visit.
+  useFocusEffect(
+    useCallback(() => {
+      void refetch();
+    }, [refetch])
+  );
 
   const { totalPaise, totalBills, byMonth, byCategory } = useMemo(() => {
     const rows = summary ?? [];
-    let tPaise = 0;
-    let tBills = 0;
-    const mMap = new Map<string, number>();
-    const cMap = new Map<string, number>();
-
-    for (const r of rows) {
-      tPaise += r.my_share_paise;
-      tBills += r.bills;
-      mMap.set(r.month, (mMap.get(r.month) ?? 0) + r.my_share_paise);
-      cMap.set(r.category, (cMap.get(r.category) ?? 0) + r.my_share_paise);
-    }
-
-    const months = [...mMap.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([month, paise]) => ({ month, label: monthLabel(month), paise }));
-
-    const categories = [...cMap.entries()]
-      .sort(([, a], [, b]) => b - a)
-      .map(([category, paise]) => {
-        const key = (category in c.categories ? category : 'other') as keyof typeof c.categories;
-        return {
-          category,
-          paise,
-          meta: {
-            label: CATEGORY_LABELS[category] ?? CATEGORY_LABELS.other,
-            color: c.categories[key],
-          },
-        };
-      });
-
-    return { totalPaise: tPaise, totalBills: tBills, byMonth: months, byCategory: categories };
-  }, [summary, c]);
+    return {
+      totalPaise: rows.reduce((sum, r) => sum + r.my_share_paise, 0),
+      totalBills: rows.reduce((sum, r) => sum + r.bills, 0),
+      byMonth: monthlyTotals(rows, range, today),
+      byCategory: categoryTotals(rows),
+    };
+  }, [summary, range, today]);
 
   const selectedRoom = (rooms ?? []).find((r) => r.room_id === selectedRoomId) ?? null;
 
@@ -208,6 +119,9 @@ export default function SpendingScreen() {
 
   const maxMonth = Math.max(1, ...byMonth.map((m) => m.paise));
   const maxCat = Math.max(1, ...byCategory.map((cat) => cat.paise));
+  const chartWidth = Math.max(240, byMonth.length * 48);
+  const average = byMonth.length > 0 ? Math.round(totalPaise / byMonth.length) : 0;
+  const top = byCategory[0];
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
@@ -217,12 +131,25 @@ export default function SpendingScreen() {
         <View style={styles.wrapper}>
           <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: tabSpace }]}>
               <>
+                <SegmentedControl<'charts' | 'budgets'>
+                  options={[
+                    { value: 'charts', label: 'Charts' },
+                    { value: 'budgets', label: 'Budgets' },
+                  ]}
+                  value={tab}
+                  onChange={(value) => router.setParams({ tab: value })}
+                />
+
+                {tab === 'budgets' ? <BudgetsView /> : (
+                <>
                 <Card>
                   <SegmentedControl<RangeKey>
                     options={[
-                      { value: '1m', label: '1 month' },
-                      { value: '3m', label: '3 months' },
-                      { value: '12m', label: '12 months' },
+                      { value: '1m', label: '1M' },
+                      { value: '3m', label: '3M' },
+                      { value: '6m', label: '6M' },
+                      { value: '12m', label: '1Y' },
+                      { value: 'all', label: 'All' },
                     ]}
                     value={range}
                     onChange={setRange}
@@ -258,9 +185,9 @@ export default function SpendingScreen() {
                   <EmptyState
                     icon={<BarChart3 size={28} strokeWidth={2} color={c.textMuted} />}
                     title="No spending yet"
-                    body="No bills match this date range. Try picking 12 months or All rooms."
-                    actionLabel={range !== '12m' ? 'Show last 12 months' : undefined}
-                    onAction={range !== '12m' ? () => setRange('12m') : undefined}
+                    body="No bills match this date range. Try picking All or All rooms."
+                    actionLabel={range !== 'all' ? 'Show all time' : undefined}
+                    onAction={range !== 'all' ? () => setRange('all') : undefined}
                   />
                 ) : (
                   <>
@@ -271,12 +198,21 @@ export default function SpendingScreen() {
                         Across {totalBills} {totalBills === 1 ? 'bill' : 'bills'}
                       </Text>
 
-                      {byMonth.length > 0 ? (
-                        <Svg
-                          width="100%"
-                          height={140}
-                          viewBox={`0 0 ${Math.max(240, byMonth.length * 48)} 140`}
-                        >
+                      <View style={styles.statsRow}>
+                        <View style={styles.stat}>
+                          <Text style={styles.eyebrow}>Average a month</Text>
+                          <Text style={styles.statValue}>{formatINR(average)}</Text>
+                        </View>
+                        {top ? (
+                          <View style={styles.stat}>
+                            <Text style={styles.eyebrow}>Top category</Text>
+                            <Text style={styles.statValue}>{CATEGORY_LABELS[top.category]}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chart}>
+                        <Svg width={chartWidth} height={140}>
                           {byMonth.map((m, i) => {
                             const barH = Math.max(4, Math.round((m.paise / maxMonth) * 90));
                             const x = i * 48 + 12;
@@ -300,13 +236,13 @@ export default function SpendingScreen() {
                                   fill={c.textMuted}
                                   textAnchor="middle"
                                 >
-                                  {m.label}
+                                  {monthName(m.month)}
                                 </SvgText>
                               </G>
                             );
                           })}
                         </Svg>
-                      ) : null}
+                      </ScrollView>
                     </Card>
 
                     <Card>
@@ -314,12 +250,13 @@ export default function SpendingScreen() {
                       {byCategory.map((cat) => {
                         const pct = Math.max(4, Math.round((cat.paise / maxCat) * 100));
                         const share = totalPaise > 0 ? Math.round((cat.paise / totalPaise) * 100) : 0;
+                        const color = c.categories[cat.category];
                         return (
                           <View key={cat.category} style={styles.catRow}>
                             <View style={styles.catHeader}>
                               <View style={styles.catLabelWrap}>
-                                <View style={[styles.catDot, { backgroundColor: cat.meta.color }]} />
-                                <Text style={styles.catLabel}>{cat.meta.label}</Text>
+                                <View style={[styles.catDot, { backgroundColor: color }]} />
+                                <Text style={styles.catLabel}>{CATEGORY_LABELS[cat.category]}</Text>
                               </View>
                               <Text style={styles.catAmount}>
                                 {formatINR(cat.paise)}
@@ -330,7 +267,7 @@ export default function SpendingScreen() {
                               <View
                                 style={[
                                   styles.barFill,
-                                  { width: `${pct}%`, backgroundColor: cat.meta.color },
+                                  { width: `${pct}%`, backgroundColor: color },
                                 ]}
                               />
                             </View>
@@ -371,6 +308,8 @@ export default function SpendingScreen() {
                     </View>
                   </Card>
                 ) : null}
+                </>
+                )}
               </>
           </ScrollView>
         </View>

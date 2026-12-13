@@ -14,6 +14,7 @@ import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CreateRoomSheet } from '@/components/CreateRoomSheet';
 import { InviteSheet } from '@/components/InviteSheet';
+import { OutboxBanner } from '@/components/OutboxBanner';
 import { useTabBarSpace } from '@/components/TabBar';
 import {
   Button,
@@ -291,6 +292,7 @@ export default function RoomsScreen() {
       {header}
       <View style={styles.bannerWrap}>
         <UpdateBanner />
+        <OutboxBanner inset />
       </View>
 
       <FlatList<MyRoom>

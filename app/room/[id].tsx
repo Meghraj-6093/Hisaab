@@ -24,6 +24,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BillCard } from '@/components/BillCard';
 import { InviteSheet } from '@/components/InviteSheet';
+import { OutboxBanner } from '@/components/OutboxBanner';
 import { PaymentCard } from '@/components/PaymentCard';
 import { RoomInfoSheet } from '@/components/RoomInfoSheet';
 import {
@@ -222,7 +223,7 @@ export default function RoomChatScreen() {
     );
   }
 
-  if (roomError) {
+  if (roomError && !room) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <ScreenHeader
@@ -459,6 +460,7 @@ export default function RoomChatScreen() {
 
         <View style={styles.bodyWrap}>
           <View style={styles.wrapper}>
+            <OutboxBanner roomId={roomId} inset />
             {messagesLoading ? (
               <View style={styles.skeletonList}>
                 <Card style={styles.skeletonBubbleLeft}>
@@ -474,7 +476,7 @@ export default function RoomChatScreen() {
                   <Skeleton width="76%" height={18} />
                 </Card>
               </View>
-            ) : messagesError ? (
+            ) : messagesError && messages.length === 0 ? (
               <View style={styles.centerBox}>
                 <LoadError message={dbErrorText(messagesError)} onRetry={() => void refetchMessages()} />
               </View>

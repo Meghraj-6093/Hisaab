@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { OutboxBanner } from '@/components/OutboxBanner';
 import { PaymentCard } from '@/components/PaymentCard';
 import {
   Avatar,
@@ -39,7 +40,8 @@ import {
   toUpiAmount,
   type Transfer,
 } from '@/lib/money';
-import { useRecordCashReceived } from '@/lib/mutations';
+import { QUEUED, useRecordCashReceived } from '@/lib/mutations';
+import { useOutbox } from '@/lib/outbox';
 import { useBalances, usePending, useRoom, useRoomPeople } from '@/lib/queries';
 import { shareText } from '@/lib/share';
 import { makeBalancesStyles } from '@/styles/balances';
@@ -116,6 +118,7 @@ export default function BalancesScreen() {
   } = useBalances(roomId);
   const { data: pendingList } = usePending(roomId);
   const recordCash = useRecordCashReceived(roomId);
+  const queued = useOutbox(userId).filter((i) => i.roomId === roomId);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [payPickerOpen, setPayPickerOpen] = useState(false);
@@ -158,16 +161,27 @@ export default function BalancesScreen() {
     for (const p of waitingForOthers) {
       m.set(p.to_user, (m.get(p.to_user) ?? 0) + p.amount_paise);
     }
+    // Payments still waiting to be sent count too.
+    for (const q of queued) {
+      if (q.fn === 'record_payment' && q.otherId) {
+        m.set(q.otherId, (m.get(q.otherId) ?? 0) + q.amountPaise);
+      }
+    }
     return m;
-  }, [waitingForOthers]);
+  }, [waitingForOthers, queued]);
 
   const pendingInFrom = useMemo(() => {
     const m = new Map<string, number>();
     for (const p of waitingForYou) {
       m.set(p.from_user, (m.get(p.from_user) ?? 0) + p.amount_paise);
     }
+    for (const q of queued) {
+      if (q.fn === 'record_cash_received' && q.otherId) {
+        m.set(q.otherId, (m.get(q.otherId) ?? 0) + q.amountPaise);
+      }
+    }
     return m;
-  }, [waitingForYou]);
+  }, [waitingForYou, queued]);
 
   const plan = useMemo<Transfer[]>(() => {
     const rows = balances ?? [];
@@ -299,12 +313,17 @@ export default function BalancesScreen() {
     if (!cashModal || !cashValid || parsedCashPaise === null || recordCash.isPending) return;
     setCashError(null);
     try {
-      await recordCash.mutateAsync({
+      const result = await recordCash.mutateAsync({
         from_user: cashModal.fromUser,
         amount_paise: parsedCashPaise,
         client_request_id: cashModal.requestId,
       });
       setCashModal(null);
+      if (result === QUEUED) {
+        setToast("You're offline. We'll send it later.");
+        if (toastTimer.current) clearTimeout(toastTimer.current);
+        toastTimer.current = setTimeout(() => setToast(null), 2500);
+      }
     } catch (e) {
       setCashError(dbErrorText(e));
     }
@@ -379,7 +398,8 @@ export default function BalancesScreen() {
     );
   }
 
-  const loadError = peopleError ?? balancesError;
+  // Saved data is shown even when refreshing it fails (for example offline).
+  const loadError = (people ? null : peopleError) ?? (balances ? null : balancesError);
   if (loadError) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -417,6 +437,8 @@ export default function BalancesScreen() {
               />
             }
           >
+            <OutboxBanner roomId={roomId} />
+
             {/* Your total on top, then Pay & Got cash actions */}
             <View style={styles.hero}>
               <Text

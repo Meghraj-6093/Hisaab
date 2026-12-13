@@ -1,6 +1,7 @@
 ﻿import { useAuth } from '@clerk/expo';
 import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
-import { dbErrorText } from '@/lib/errors';
+import { dbErrorText, isNetworkError } from '@/lib/errors';
+import { addToOutbox, type OutboxItem } from '@/lib/outbox';
 import type { UiMessage } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
 import type { ExpenseCategory, Message, Room } from '@/types/db';
@@ -31,6 +32,18 @@ export type CreateExpenseInput = {
   receipt_path?: string | null;
   client_request_id: string;
 };
+
+/** What a save returns when there was no internet and it is waiting to be sent. */
+export const QUEUED = 'queued';
+
+/** Saves now, or keeps it on the device to send later if there is no internet. */
+async function saveOrQueue(supabase: ReturnType<typeof useSupabase>, item: OutboxItem) {
+  const { data, error } = await supabase.rpc(item.fn, item.args);
+  if (!error) return data as string;
+  if (!isNetworkError(error) || !item.userId) throw error;
+  await addToOutbox(item);
+  return QUEUED;
+}
 
 export function useCreateRoom() {
   const supabase = useSupabase();
@@ -156,29 +169,37 @@ export function useSendMessage(roomId: string) {
 }
 
 export function useCreateExpense(roomId: string) {
+  const { userId } = useAuth();
   const supabase = useSupabase();
   const queryClient = useQueryClient();
 
   return useMutation<string, Error, CreateExpenseInput>({
-    mutationFn: async (input) => {
-      const { data, error } = await supabase.rpc('create_expense', {
-        p_room_id: roomId,
-        p_title: input.title,
-        p_amount_paise: input.amount_paise,
-        p_paid_by: input.paid_by,
-        p_split_type: input.split_type,
-        p_shares: input.shares,
-        p_category: input.category,
-        p_spent_on: input.spent_on,
-        p_note: input.note,
-        p_items: input.items ?? null,
-        p_items_extra_paise: input.items_extra_paise ?? 0,
-        p_receipt_path: input.receipt_path ?? null,
-        p_client_request_id: input.client_request_id,
-      });
-      if (error) throw error;
-      return data as string;
-    },
+    // 'always': the save has to run offline too, so it can be queued.
+    networkMode: 'always',
+    mutationFn: (input) =>
+      saveOrQueue(supabase, {
+        id: input.client_request_id,
+        userId: userId ?? '',
+        fn: 'create_expense',
+        roomId,
+        label: `Bill: ${input.title}`,
+        amountPaise: input.amount_paise,
+        args: {
+          p_room_id: roomId,
+          p_title: input.title,
+          p_amount_paise: input.amount_paise,
+          p_paid_by: input.paid_by,
+          p_split_type: input.split_type,
+          p_shares: input.shares,
+          p_category: input.category,
+          p_spent_on: input.spent_on,
+          p_note: input.note,
+          p_items: input.items ?? null,
+          p_items_extra_paise: input.items_extra_paise ?? 0,
+          p_receipt_path: input.receipt_path ?? null,
+          p_client_request_id: input.client_request_id,
+        },
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['expenses', roomId] });
       void queryClient.invalidateQueries({ queryKey: ['messages', roomId] });
@@ -349,22 +370,30 @@ export type RecordPaymentInput = {
 };
 
 export function useRecordPayment(roomId: string) {
+  const { userId } = useAuth();
   const supabase = useSupabase();
   const queryClient = useQueryClient();
 
   return useMutation<string, Error, RecordPaymentInput>({
-    mutationFn: async (input) => {
-      const { data, error } = await supabase.rpc('record_payment', {
-        p_room_id: roomId,
-        p_to_user: input.to_user,
-        p_amount_paise: input.amount_paise,
-        p_method: input.method,
-        p_note: input.note ?? null,
-        p_client_request_id: input.client_request_id,
-      });
-      if (error) throw error;
-      return data as string;
-    },
+    networkMode: 'always',
+    mutationFn: (input) =>
+      saveOrQueue(supabase, {
+        id: input.client_request_id,
+        userId: userId ?? '',
+        fn: 'record_payment',
+        roomId,
+        label: 'Payment you made',
+        amountPaise: input.amount_paise,
+        otherId: input.to_user,
+        args: {
+          p_room_id: roomId,
+          p_to_user: input.to_user,
+          p_amount_paise: input.amount_paise,
+          p_method: input.method,
+          p_note: input.note ?? null,
+          p_client_request_id: input.client_request_id,
+        },
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['messages', roomId] });
       void queryClient.invalidateQueries({ queryKey: ['balances', roomId] });
@@ -422,6 +451,7 @@ export function useCancelPayment(roomId: string) {
 }
 
 export function useRecordCashReceived(roomId: string) {
+  const { userId } = useAuth();
   const supabase = useSupabase();
   const queryClient = useQueryClient();
 
@@ -430,17 +460,24 @@ export function useRecordCashReceived(roomId: string) {
     Error,
     { from_user: string; amount_paise: number; note?: string | null; client_request_id: string }
   >({
-    mutationFn: async (input) => {
-      const { data, error } = await supabase.rpc('record_cash_received', {
-        p_room_id: roomId,
-        p_from_user: input.from_user,
-        p_amount_paise: input.amount_paise,
-        p_note: input.note ?? null,
-        p_client_request_id: input.client_request_id,
-      });
-      if (error) throw error;
-      return data as string;
-    },
+    networkMode: 'always',
+    mutationFn: (input) =>
+      saveOrQueue(supabase, {
+        id: input.client_request_id,
+        userId: userId ?? '',
+        fn: 'record_cash_received',
+        roomId,
+        label: 'Cash you got',
+        amountPaise: input.amount_paise,
+        otherId: input.from_user,
+        args: {
+          p_room_id: roomId,
+          p_from_user: input.from_user,
+          p_amount_paise: input.amount_paise,
+          p_note: input.note ?? null,
+          p_client_request_id: input.client_request_id,
+        },
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['payments', roomId] });
       void queryClient.invalidateQueries({ queryKey: ['pending', roomId] });

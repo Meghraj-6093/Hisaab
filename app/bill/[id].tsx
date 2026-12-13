@@ -159,7 +159,7 @@ export default function BillDetailScreen() {
     );
   }
 
-  if (expenseError) {
+  if (expenseError && !expense) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <ScreenHeader title="Bill details" />

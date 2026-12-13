@@ -36,7 +36,7 @@ import { dbErrorText } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
 import { newRequestId } from '@/lib/ids';
 import { formatINR, toUpiAmount } from '@/lib/money';
-import { useRecordPayment } from '@/lib/mutations';
+import { QUEUED, useRecordPayment } from '@/lib/mutations';
 import { useRoom, useRoomPeople } from '@/lib/queries';
 import { openAnyUpi, openInApp, payLink, UPI_APPS } from '@/lib/upi';
 import { makePayStyles } from '@/styles/pay';
@@ -90,7 +90,9 @@ export default function PayScreen() {
   const [upiError, setUpiError] = useState<string | null>(null);
   const [checkOpen, setCheckOpen] = useState(false);
   const [recordError, setRecordError] = useState<string | null>(null);
-  const [recorded, setRecorded] = useState<{ paise: number; name: string } | null>(null);
+  const [recorded, setRecorded] = useState<{ paise: number; name: string; queued: boolean } | null>(
+    null
+  );
 
   function backToRoom() {
     router.replace({ pathname: '/room/[id]', params: { id: roomId } });
@@ -253,11 +255,13 @@ export default function PayScreen() {
             <Check size={48} strokeWidth={3} color={c.positive} />
           </View>
           <Text style={styles.recordedTitle} accessibilityRole="header">
-            Recorded
+            {recorded.queued ? 'Saved' : 'Recorded'}
           </Text>
           <Text style={styles.recordedAmount}>{formatINR(recorded.paise)}</Text>
           <Text style={styles.recordedNote}>
-            Waiting for {recorded.name} to confirm they got it.
+            {recorded.queued
+              ? `You're offline. We'll tell ${recorded.name} when you're back online.`
+              : `Waiting for ${recorded.name} to confirm they got it.`}
           </Text>
         </View>
         <Pressable
@@ -301,7 +305,7 @@ export default function PayScreen() {
     );
   }
 
-  if (peopleError) {
+  if (peopleError && !people) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <ScreenHeader title="Pay" />
@@ -592,14 +596,18 @@ export default function PayScreen() {
           if (!amountValid || parsedPaise === null || recordPayment.isPending) return;
           setRecordError(null);
           try {
-            await recordPayment.mutateAsync({
+            const result = await recordPayment.mutateAsync({
               to_user: toUserId,
               amount_paise: parsedPaise,
               method: 'upi',
               client_request_id: requestId,
             });
             setCheckOpen(false);
-            setRecorded({ paise: parsedPaise, name: receiver.display_name });
+            setRecorded({
+              paise: parsedPaise,
+              name: receiver.display_name,
+              queued: result === QUEUED,
+            });
           } catch (e) {
             setRecordError(dbErrorText(e));
           }

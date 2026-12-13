@@ -8,19 +8,22 @@ import {
   Inter_700Bold,
   useFonts,
 } from '@expo-google-fonts/inter';
-import { ClerkLoaded, ClerkProvider } from '@clerk/expo';
+import { ClerkLoaded, ClerkProvider, useAuth } from '@clerk/expo';
+import { resourceCache } from '@clerk/expo/resource-cache';
 import { tokenCache } from '@clerk/expo/token-cache';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
 import { DarkTheme, Stack, ThemeProvider, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { OutboxSender } from '@/components/OutboxBanner';
 import { ProfileErrorScreen } from '@/components/ProfileErrorScreen';
 import { setPendingJoinCode } from '@/lib/guard';
+import { CACHE_MAX_AGE, clearCache, keepCacheSaved, restoreCache } from '@/lib/offlineCache';
 import { canUsePush } from '@/lib/push';
 import { colors } from '@/styles/theme';
 
@@ -55,9 +58,28 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: 30_000,
       retry: 1,
+      // Saved data stays usable offline.
+      gcTime: CACHE_MAX_AGE,
     },
   },
 });
+
+function SignOutCleaner() {
+  const { isLoaded, isSignedIn } = useAuth();
+  const queryClient = useQueryClient();
+  const wasSignedIn = useRef(false);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (isSignedIn) wasSignedIn.current = true;
+    else if (wasSignedIn.current) {
+      wasSignedIn.current = false;
+      void clearCache(queryClient);
+    }
+  }, [isLoaded, isSignedIn, queryClient]);
+
+  return null;
+}
 
 function DeepLinkWatcher() {
   const url = Linking.useURL();
@@ -123,13 +145,29 @@ export default function RootLayout() {
     Inter_700Bold,
   });
 
+  const [restored, setRestored] = useState(false);
+
   useEffect(() => {
-    if ((fontsLoaded || fontError) && Platform.OS !== 'web') {
+    let stop: (() => void) | undefined;
+    let gone = false;
+    void restoreCache(queryClient).then(() => {
+      if (gone) return;
+      stop = keepCacheSaved(queryClient);
+      setRestored(true);
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if ((fontsLoaded || fontError) && restored && Platform.OS !== 'web') {
       void SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError]);
+  }, [fontsLoaded, fontError, restored]);
 
-  if (!fontsLoaded && !fontError) {
+  if ((!fontsLoaded && !fontError) || !restored) {
     return null;
   }
 
@@ -137,11 +175,15 @@ export default function RootLayout() {
     <ClerkProvider
       publishableKey={process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!}
       tokenCache={Platform.OS === 'web' ? undefined : tokenCache}
+      // Lets the phone app open while offline.
+      __experimental_resourceCache={Platform.OS === 'web' ? undefined : resourceCache}
     >
       <ClerkLoaded>
         <QueryClientProvider client={queryClient}>
           <SafeAreaProvider>
             <DeepLinkWatcher />
+            <SignOutCleaner />
+            <OutboxSender />
             <NotificationTapWatcher />
             <ThemeProvider value={navigationTheme}>
               <StatusBar style="light" />

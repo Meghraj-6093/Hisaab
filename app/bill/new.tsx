@@ -1464,7 +1464,7 @@ export default function NewBillScreen() {
     );
   }
 
-  const loadError = peopleError ?? (isEdit ? existingError : null);
+  const loadError = (people ? null : peopleError) ?? (isEdit && !existing ? existingError : null);
   if (loadError) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>

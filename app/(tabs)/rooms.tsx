@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Bell, ChevronDown, ChevronRight, Crown, Users } from 'lucide-react-native';
+import { Bell, ChevronDown, ChevronRight, Users } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
@@ -13,22 +13,20 @@ import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CreateRoomSheet } from '@/components/CreateRoomSheet';
 import { InviteSheet } from '@/components/InviteSheet';
-import { ProUpsellSheet } from '@/components/ProUpsellSheet';
 import { useTabBarSpace } from '@/components/TabBar';
 import {
   Button,
   Card,
   EmptyState,
   HeroAmount,
-  IconButton,
   Skeleton,
 } from '@/components/ui';
 import { UpdateBanner } from '@/components/UpdateBanner';
-import { dbErrorText, type ProFeature } from '@/lib/errors';
+import { dbErrorText } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
 import { SETTLED_THRESHOLD_PAISE, formatINR } from '@/lib/money';
 import { canUsePush, getPushPermissionStatus, registerForPush } from '@/lib/push';
-import { useMyPlan, useMyRooms } from '@/lib/queries';
+import { useMyRooms } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
 import { makeRoomsStyles } from '@/styles/rooms';
 import { motion, pickById, useTheme } from '@/styles/theme';
@@ -51,11 +49,9 @@ export default function RoomsScreen() {
   const { ready } = useGuard();
   const supabase = useSupabase();
   const { data: rooms, isLoading, isRefetching, error, refetch } = useMyRooms();
-  const { data: plan } = useMyPlan();
 
   const [showCreate, setShowCreate] = useState(false);
   const [inviteRoom, setInviteRoom] = useState<Room | null>(null);
-  const [upsellFeature, setUpsellFeature] = useState<ProFeature | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [showPushPrompt, setShowPushPrompt] = useState(false);
   const [askingPush, setAskingPush] = useState(false);
@@ -111,15 +107,6 @@ export default function RoomsScreen() {
   }
 
   function handleCreatePress() {
-    if (
-      plan &&
-      !plan.is_pro &&
-      plan.room_limit !== null &&
-      plan.active_rooms >= plan.room_limit
-    ) {
-      setUpsellFeature('rooms');
-      return;
-    }
     setShowCreate(true);
   }
 
@@ -177,13 +164,6 @@ export default function RoomsScreen() {
       <Text style={styles.headerTitle} accessibilityRole="header">
         Rooms
       </Text>
-      <IconButton
-        icon={
-          <Crown size={24} strokeWidth={2} color={plan?.is_pro ? c.warning : c.textMuted} />
-        }
-        label={plan?.is_pro ? 'Hisaab Pro active' : 'Hisaab Pro'}
-        onPress={() => router.push('/pro')}
-      />
       <Button label="Join" variant="secondary" accessibilityLabel="Join with code" onPress={() => router.push('/join')} style={styles.headerBtn} />
       <Button label="New" accessibilityLabel="New room" onPress={handleCreatePress} style={styles.headerBtn} />
     </View>
@@ -306,41 +286,8 @@ export default function RoomsScreen() {
       </View>
     ) : null;
 
-  const planQuota =
-    plan && activeRooms.length > 0 ? (
-      <View style={styles.heroFooter}>
-        {plan.is_pro ? (
-          <View style={styles.heroProBadge}>
-            <Crown size={16} strokeWidth={2} color={c.warning} />
-            <Text style={styles.heroQuotaText}>
-              Hisaab Pro · Unlimited rooms
-            </Text>
-          </View>
-        ) : (
-          <>
-            <Text style={styles.heroQuotaText}>
-              {plan.active_rooms} of {plan.room_limit ?? 3} free active rooms
-            </Text>
-            <Pressable
-              onPress={() => router.push('/pro')}
-              accessibilityRole="button"
-              accessibilityLabel="Upgrade to Hisaab Pro"
-              style={({ pressed }) => [
-                styles.heroUpgradeBtn,
-                pressed && { backgroundColor: c.surfaceAlt },
-                Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
-              ]}
-            >
-              <Text style={styles.heroUpgradeText}>Get Pro</Text>
-            </Pressable>
-          </>
-        )}
-      </View>
-    ) : null;
-
   const listFooter = (
     <>
-      {planQuota}
       {archivedList}
     </>
   );
@@ -408,10 +355,6 @@ export default function RoomsScreen() {
           setShowCreate(false);
           setInviteRoom(room);
         }}
-        onProRequired={(feat) => {
-          setShowCreate(false);
-          setUpsellFeature(feat);
-        }}
       />
 
       <InviteSheet
@@ -423,11 +366,6 @@ export default function RoomsScreen() {
         }}
       />
 
-      <ProUpsellSheet
-        open={Boolean(upsellFeature)}
-        feature={upsellFeature}
-        onClose={() => setUpsellFeature(null)}
-      />
     </SafeAreaView>
   );
 }

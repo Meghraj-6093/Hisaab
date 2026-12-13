@@ -2,7 +2,7 @@ import { useAuth } from '@clerk/expo';
 import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { INVITE_CODE_RE } from '@/lib/ids';
 import { useSupabase } from '@/lib/supabase';
-import type { Expense, Message, MyRoom, Payment, PlanInfo, Profile, RecurringBill, Room, RoomBalance, RoomPerson } from '@/types/db';
+import type { Expense, Message, MyRoom, Payment, Profile, RecurringBill, Room, RoomBalance, RoomPerson } from '@/types/db';
 
 export type RoomPreview = {
   name: string;
@@ -403,28 +403,6 @@ export function useActivityAmounts(messages: Message[]) {
         }
       }
       return map;
-    },
-  });
-}
-
-export function useMyPlan() {
-  const { isSignedIn, userId } = useAuth();
-  const supabase = useSupabase();
-
-  return useQuery<PlanInfo>({
-    queryKey: ['my_plan', userId],
-    enabled: Boolean(isSignedIn && userId),
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('my_plan').single();
-      if (error) throw error;
-      const row = data as PlanInfo;
-      return {
-        ...row,
-        is_pro: Boolean(row.is_pro),
-        cancel_at_period_end: Boolean(row.cancel_at_period_end),
-        active_rooms: Number(row.active_rooms ?? 0),
-        room_limit: row.room_limit === null ? null : Number(row.room_limit),
-      };
     },
   });
 }

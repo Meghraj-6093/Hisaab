@@ -47,7 +47,6 @@ export function useCreateRoom() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['rooms'] });
-      void queryClient.invalidateQueries({ queryKey: ['my_plan'] });
     },
   });
 }
@@ -65,7 +64,6 @@ export function useJoinRoom() {
     onSuccess: (roomId) => {
       if (roomId) {
         void queryClient.invalidateQueries({ queryKey: ['rooms'] });
-        void queryClient.invalidateQueries({ queryKey: ['my_plan'] });
       }
     },
   });
@@ -444,7 +442,6 @@ export function useUpdateRoom(roomId: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['room', roomId] });
       void queryClient.invalidateQueries({ queryKey: ['people', roomId] });
-      void queryClient.invalidateQueries({ queryKey: ['my_plan'] });
       void queryClient.invalidateQueries({ queryKey: ['rooms'] });
       void queryClient.invalidateQueries({ queryKey: ['messages', roomId] });
     },
@@ -507,7 +504,6 @@ export function useLeaveRoom(roomId: string) {
       void queryClient.invalidateQueries({ queryKey: ['room', roomId] });
       void queryClient.invalidateQueries({ queryKey: ['people', roomId] });
       void queryClient.invalidateQueries({ queryKey: ['balances'] });
-      void queryClient.invalidateQueries({ queryKey: ['my_plan'] });
       void queryClient.invalidateQueries({ queryKey: ['rooms'] });
     },
   });
@@ -525,7 +521,6 @@ export function useArchiveRoom(roomId: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['room', roomId] });
       void queryClient.invalidateQueries({ queryKey: ['people', roomId] });
-      void queryClient.invalidateQueries({ queryKey: ['my_plan'] });
       void queryClient.invalidateQueries({ queryKey: ['rooms'] });
       void queryClient.invalidateQueries({ queryKey: ['messages', roomId] });
     },

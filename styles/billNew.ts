@@ -77,15 +77,6 @@ export function makeBillNewStyles(c: ThemeColors) {
       flexShrink: 1,
       textAlign: 'right',
     },
-    scanMetaPill: {
-      ...typography.micro,
-      color: c.warning,
-      backgroundColor: c.structure,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 2,
-      borderRadius: radius.full,
-      overflow: 'hidden',
-    },
     scanSummaryBox: {
       gap: spacing.xs,
       paddingTop: spacing.sm,

@@ -33,7 +33,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ProUpsellSheet } from '@/components/ProUpsellSheet';
 import {
   AmountDisplay,
   AmountPad,
@@ -49,7 +48,7 @@ import {
 } from '@/components/ui';
 import { ApiError, apiFetch } from '@/lib/api';
 import { evaluateAmount } from '@/lib/calc';
-import { dbErrorText, proFeatureFromError, type ProFeature } from '@/lib/errors';
+import { dbErrorText } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
 import { newRequestId } from '@/lib/ids';
 import {
@@ -63,7 +62,7 @@ import {
   toUpiAmount,
 } from '@/lib/money';
 import { useCreateExpense, useUpdateExpense, type ShareInput } from '@/lib/mutations';
-import { useExpense, useMyPlan, useRoomPeople } from '@/lib/queries';
+import { useExpense, useRoomPeople } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
 import { makeBillNewStyles } from '@/styles/billNew';
 import { useTheme } from '@/styles/theme';
@@ -244,7 +243,6 @@ type FormProps = {
   existing: Expense | null;
   people: RoomPerson[];
   userId: string;
-  isPro: boolean;
 };
 
 function BillForm({
@@ -254,7 +252,6 @@ function BillForm({
   existing,
   people,
   userId,
-  isPro,
 }: FormProps) {
   const c = useTheme();
   const styles = useMemo(() => makeBillNewStyles(c), [c]);
@@ -375,7 +372,6 @@ function BillForm({
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [receiptPath, setReceiptPath] = useState<string | null>(null);
-  const [upsellFeature, setUpsellFeature] = useState<ProFeature | null>(null);
 
   const changeAmount = useCallback((next: SetStateAction<string>) => {
     setAmountText(next);
@@ -433,11 +429,6 @@ function BillForm({
         .from('receipts')
         .upload(path, buffer, { contentType: 'image/jpeg', upsert: false });
       if (upErr) {
-        const feat = proFeatureFromError(upErr);
-        if (feat) {
-          setUpsellFeature(feat);
-          return;
-        }
         setScanError(dbErrorText(upErr));
         return;
       }
@@ -470,15 +461,6 @@ function BillForm({
       }
       setAmountText(toUpiAmount(res.total_paise));
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'pro_required') {
-        setUpsellFeature('receipt_scan');
-        return;
-      }
-      const feat = proFeatureFromError(e);
-      if (feat) {
-        setUpsellFeature(feat);
-        return;
-      }
       if (e instanceof ApiError) {
         setScanError(e.message);
       } else {
@@ -663,11 +645,6 @@ function BillForm({
       }
       router.back();
     } catch (e) {
-      const feat = proFeatureFromError(e);
-      if (feat) {
-        setUpsellFeature(feat);
-        return;
-      }
       setSubmitError(dbErrorText(e));
     }
   }
@@ -931,10 +908,6 @@ function BillForm({
                       Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
                     ]}
                     onPress={() => {
-                      if (!isPro) {
-                        setUpsellFeature('receipt_scan');
-                        return;
-                      }
                       if (!scanning) setScanSourceOpen(true);
                     }}
                     disabled={scanning}
@@ -952,11 +925,7 @@ function BillForm({
                         <ActivityIndicator color={c.primary} />
                       ) : (
                         <>
-                          {!isPro ? (
-                            <Text style={styles.scanMetaPill}>Pro</Text>
-                          ) : (
-                            <Text style={styles.helper}>Camera / Photo</Text>
-                          )}
+                          <Text style={styles.helper}>Camera / Photo</Text>
                           <ChevronRight size={20} strokeWidth={2} color={c.textFaint} />
                         </>
                       )}
@@ -1163,15 +1132,10 @@ function BillForm({
             { value: 'equal', label: 'Equal' },
             { value: 'exact', label: 'Exact' },
             { value: 'percent', label: 'Percent' },
-            { value: 'items', label: 'Items', locked: !isPro },
+            { value: 'items', label: 'Items' },
           ]}
           value={splitType}
           onChange={(tab) => {
-            if (tab === 'items' && !isPro) {
-              setSplitSheetOpen(false);
-              setUpsellFeature('item_split');
-              return;
-            }
             if (tab === 'items' && items.length === 0) {
               addDraftItem();
             }
@@ -1443,11 +1407,6 @@ function BillForm({
         </View>
       </BottomSheet>
 
-      <ProUpsellSheet
-        open={Boolean(upsellFeature)}
-        feature={upsellFeature}
-        onClose={() => setUpsellFeature(null)}
-      />
     </SafeAreaView>
   );
 }
@@ -1479,7 +1438,6 @@ export default function NewBillScreen() {
     error: existingError,
     refetch: refetchExpense,
   } = useExpense(editId);
-  const { data: plan } = useMyPlan();
 
   if (!ready || peopleLoading || (isEdit && existingLoading)) {
     return (
@@ -1564,7 +1522,6 @@ export default function NewBillScreen() {
       existing={existing ?? null}
       people={people ?? []}
       userId={userId ?? ''}
-      isPro={Boolean(plan?.is_pro)}
     />
   );
 }

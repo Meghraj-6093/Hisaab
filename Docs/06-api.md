@@ -1,5 +1,7 @@
 # Hisaab: API and server functions
 
+> **Update, 13 December 2026: there is no paid plan.** Every feature is free and there is no room limit. Parts of this document about Pro, ₹10 a month, the 3-room limit or Razorpay are out of date and kept for history. The database change is `supabase/migrations/009_all_free.sql`.
+
 Dec 12, 2026 · @Meghraj Ravani
 
 This doc is the reference for everything Hisaab calls on a server: the seven Vercel Functions in `/api`, the shared helpers in `/api/_lib`, every Supabase RPC function the app may call (from migrations 001 to 005), the tables and views the app reads, every error code, and the setup steps for the Supabase database webhook and Vercel Cron. Names, codes and columns here are copied from the tested SQL files.

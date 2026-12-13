@@ -3,9 +3,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ProUpsellSheet } from '@/components/ProUpsellSheet';
 import { Button, Card, ScreenHeader, Skeleton, TextField } from '@/components/ui';
-import { dbErrorText, proFeatureFromError, type ProFeature } from '@/lib/errors';
+import { dbErrorText } from '@/lib/errors';
 import { setPendingJoinCode, useGuard } from '@/lib/guard';
 import { extractInviteCode, INVITE_CODE_RE } from '@/lib/ids';
 import { useJoinRoom } from '@/lib/mutations';
@@ -33,7 +32,6 @@ export default function JoinScreen() {
   const [editedCode, setEditedCode] = useState<string | null>(null);
   const code = editedCode ?? paramCode;
   const [joinError, setJoinError] = useState<string | null>(null);
-  const [upsellFeature, setUpsellFeature] = useState<ProFeature | null>(null);
 
   const validCode = INVITE_CODE_RE.test(code);
   const {
@@ -54,11 +52,6 @@ export default function JoinScreen() {
       }
       router.replace({ pathname: '/room/[id]', params: { id: roomId } });
     } catch (e) {
-      const feat = proFeatureFromError(e);
-      if (feat) {
-        setUpsellFeature(feat);
-        return;
-      }
       setJoinError(dbErrorText(e));
     }
   }
@@ -172,11 +165,6 @@ export default function JoinScreen() {
         </View>
       </KeyboardAvoidingView>
 
-      <ProUpsellSheet
-        open={Boolean(upsellFeature)}
-        feature={upsellFeature}
-        onClose={() => setUpsellFeature(null)}
-      />
     </SafeAreaView>
   );
 }

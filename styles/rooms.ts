@@ -57,33 +57,6 @@ export function makeRoomsStyles(c: ThemeColors) {
       ...typography.label,
       color: c.textMuted,
     },
-    heroFooter: {
-      paddingHorizontal: spacing.xs,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: spacing.md,
-      flexWrap: 'wrap',
-    },
-    heroQuotaText: {
-      ...typography.caption,
-      color: c.textMuted,
-    },
-    heroProBadge: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.xs,
-    },
-    heroUpgradeBtn: {
-      minHeight: 48,
-      paddingHorizontal: spacing.md,
-      justifyContent: 'center',
-      borderRadius: radius.full,
-    },
-    heroUpgradeText: {
-      ...typography.label,
-      color: c.text,
-    },
 
     // Push banner
     pushBanner: {

@@ -1,5 +1,7 @@
 # Hisaab: system architecture
 
+> **Update, 13 December 2026: there is no paid plan.** Every feature is free and there is no room limit. Parts of this document about Pro, ₹10 a month, the 3-room limit or Razorpay are out of date and kept for history. The database change is `supabase/migrations/009_all_free.sql`.
+
 Dec 12, 2026 · @Meghraj Ravani
 
 This doc explains how the parts of Hisaab fit together: which code runs where, how a sign-in reaches the database, how a chat message, a bill, a payment and a Pro subscription travel through the system, and how the repository is laid out. Read it after the PRD and before you write code. The exact tables live in "Hisaab: database schema and security rules", the server endpoints in "Hisaab: API and server functions", the screens in "Hisaab: design and UX spec" and the maths in "Hisaab: money rules and settle-up algorithm". Where this doc and one of those disagree, those win.

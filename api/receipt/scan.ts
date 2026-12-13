@@ -71,9 +71,6 @@ export const POST = handle(async (request) => {
   const { data: room } = await db.from('rooms').select('archived_at').eq('id', roomId).single();
   if (room?.archived_at) throw new ApiError(409, 'room_archived', 'This room is archived.');
 
-  const { data: pro } = await db.rpc('is_pro', { p_user: userId });
-  if (pro !== true) throw new ApiError(403, 'pro_required', 'Receipt scan is a Pro feature.');
-
   const { data: claimData, error: claimErr } = await db
     .rpc('claim_receipt_scan', {
       p_user: userId,

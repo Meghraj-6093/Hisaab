@@ -15,8 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { ProUpsellSheet } from '@/components/ProUpsellSheet';
-import { dbErrorText, proFeatureFromError, type ProFeature } from '@/lib/errors';
+import { dbErrorText } from '@/lib/errors';
 import { exportRoomCsv, exportRoomPdf } from '@/lib/export';
 import { formatINR, SETTLED_THRESHOLD_PAISE } from '@/lib/money';
 import {
@@ -26,7 +25,7 @@ import {
   useRotateInviteCode,
   useUpdateRoom,
 } from '@/lib/mutations';
-import { useBalances, useMyPlan, useRoomPeople } from '@/lib/queries';
+import { useBalances, useRoomPeople } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
 import { radius, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
 import type { Room, RoomPerson } from '@/types/db';
@@ -242,8 +241,6 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
   const roomId = room?.id ?? '';
   const { data: people } = useRoomPeople(roomId);
   const { data: balances } = useBalances(roomId);
-  const { data: plan } = useMyPlan();
-  const isPro = Boolean(plan?.is_pro);
 
   const updateRoom = useUpdateRoom(roomId);
   const rotateCode = useRotateInviteCode(roomId);
@@ -256,15 +253,10 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [upsellFeature, setUpsellFeature] = useState<ProFeature | null>(null);
   const [exporting, setExporting] = useState<'csv' | 'pdf' | null>(null);
 
   async function handleExport(kind: 'csv' | 'pdf') {
     if (!room || exporting) return;
-    if (!isPro) {
-      setUpsellFeature('export');
-      return;
-    }
     setExporting(kind);
     setError(null);
     try {
@@ -274,11 +266,6 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
         await exportRoomPdf(supabase, room.id, room.name);
       }
     } catch (e) {
-      const feat = proFeatureFromError(e);
-      if (feat) {
-        setUpsellFeature(feat);
-        return;
-      }
       setError(dbErrorText(e));
     } finally {
       setExporting(null);
@@ -489,16 +476,12 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
                 <Pressable
                   style={styles.secondaryBtn}
                   onPress={() => {
-                    if (!isPro) {
-                      setUpsellFeature('recurring');
-                      return;
-                    }
                     onClose();
                     router.push({ pathname: '/recurring/[roomId]', params: { roomId: room.id } });
                   }}
                 >
                   <Text style={styles.secondaryBtnText}>
-                    {isPro ? 'Monthly bills' : 'Monthly bills · Pro'}
+                    Monthly bills
                   </Text>
                 </Pressable>
               ) : null}
@@ -512,9 +495,7 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
                   <Text style={styles.secondaryBtnText}>
                     {exporting === 'csv'
                       ? 'Exporting…'
-                      : isPro
-                      ? 'Export CSV'
-                      : 'CSV · Pro'}
+                      : 'Export CSV'}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -525,9 +506,7 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
                   <Text style={styles.secondaryBtnText}>
                     {exporting === 'pdf'
                       ? 'Exporting…'
-                      : isPro
-                      ? 'Export PDF'
-                      : 'PDF · Pro'}
+                      : 'Export PDF'}
                   </Text>
                 </Pressable>
               </View>
@@ -612,11 +591,6 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
         </View>
       </Modal>
 
-      <ProUpsellSheet
-        open={Boolean(upsellFeature)}
-        feature={upsellFeature}
-        onClose={() => setUpsellFeature(null)}
-      />
     </Modal>
   );
 }

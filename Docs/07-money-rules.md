@@ -1,5 +1,7 @@
 # Hisaab: money rules and settle-up algorithm
 
+> **Update, 13 December 2026: there is no paid plan.** Every feature is free and there is no room limit. Parts of this document about Pro, ₹10 a month, the 3-room limit or Razorpay are out of date and kept for history. The database change is `supabase/migrations/009_all_free.sql`.
+
 Dec 12, 2026 · @Meghraj Ravani
 
 All money in Hisaab is an integer number of paise, every split assigns leftover paise by one fixed rule, and the same TypeScript file /lib/money.ts runs in the app and in the server functions. The database checks every saved result (totals, signs, membership) so it can refuse bad data whatever the app sends.

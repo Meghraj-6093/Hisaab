@@ -4,7 +4,6 @@ import { Check, Plus, Repeat } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ProUpsellSheet } from '@/components/ProUpsellSheet';
 import {
   Button,
   Card,
@@ -15,7 +14,7 @@ import {
   Skeleton,
   TextField,
 } from '@/components/ui';
-import { dbErrorText, proFeatureFromError, type ProFeature } from '@/lib/errors';
+import { dbErrorText } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
 import { checkExact, formatINR, MAX_BILL_PAISE, parseRupeesToPaise } from '@/lib/money';
 import {
@@ -54,7 +53,7 @@ function ordinal(n: number): string {
 function pausedText(reason: string | null): string {
   switch (reason) {
     case 'pro_ended':
-      return 'Paused because Pro ended';
+      return 'Paused';
     case 'member_left':
       return 'Paused because someone in it left the room';
     case 'room_archived':
@@ -100,7 +99,6 @@ export default function RecurringBillsScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<RecurringBill | null>(null);
-  const [upsellFeature, setUpsellFeature] = useState<ProFeature | null>(null);
 
   const paidBy = paidByChoice ?? userId ?? members[0]?.user_id ?? '';
   const selectedIds = selectedIdsChoice ?? members.map((m) => m.user_id);
@@ -161,11 +159,6 @@ export default function RecurringBillsScreen() {
       setDayText('1');
       setFormOpen(false);
     } catch (e) {
-      const feat = proFeatureFromError(e);
-      if (feat) {
-        setUpsellFeature(feat);
-        return;
-      }
       setFormError(dbErrorText(e));
     }
   }
@@ -175,11 +168,6 @@ export default function RecurringBillsScreen() {
     try {
       await setActive.mutateAsync({ billId: bill.id, active: next });
     } catch (e) {
-      const feat = proFeatureFromError(e);
-      if (feat) {
-        setUpsellFeature(feat);
-        return;
-      }
       setActionError(dbErrorText(e));
     }
   }
@@ -479,11 +467,6 @@ export default function RecurringBillsScreen() {
         </View>
       </Modal>
 
-      <ProUpsellSheet
-        open={Boolean(upsellFeature)}
-        feature={upsellFeature}
-        onClose={() => setUpsellFeature(null)}
-      />
     </SafeAreaView>
   );
 }

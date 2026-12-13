@@ -1,5 +1,7 @@
 # Hisaab: security and privacy
 
+> **Update, 13 December 2026: there is no paid plan.** Every feature is free and there is no room limit. Parts of this document about Pro, ₹10 a month, the 3-room limit or Razorpay are out of date and kept for history. The database change is `supabase/migrations/009_all_free.sql`.
+
 Dec 12, 2026 · @Meghraj Ravani
 
 This doc explains how Hisaab keeps people's data and money-related details safe: who we guard against, how login works, how the database refuses bad requests, where every key lives, how the server functions check what they receive, what personal data we keep and for how long, and what to check before each build phase and each release. It is built from the tested SQL migrations (001 to 005), the test script and the settled decisions. If this doc disagrees with another Doc, the other Doc wins on its own topic: **Hisaab: database schema and security rules** wins on tables, policies, functions and error codes; **Hisaab: money rules and settle-up algorithm** wins on maths; **Hisaab: product requirements (PRD)** wins on behaviour; **Hisaab: design and UX spec** wins on screens and wording; **Hisaab: system architecture** wins on file layout and request shapes.

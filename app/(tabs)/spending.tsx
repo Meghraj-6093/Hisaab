@@ -1,11 +1,10 @@
 import { useAuth } from '@clerk/expo';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, Crown, Download } from 'lucide-react-native';
+import { BarChart3, Download } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Rect, Text as SvgText } from 'react-native-svg';
-import { ProUpsellSheet } from '@/components/ProUpsellSheet';
 import { useTabBarSpace } from '@/components/TabBar';
 import {
   Button,
@@ -17,11 +16,11 @@ import {
   SegmentedControl,
   Skeleton,
 } from '@/components/ui';
-import { dbErrorText, proFeatureFromError, type ProFeature } from '@/lib/errors';
+import { dbErrorText } from '@/lib/errors';
 import { exportRoomCsv, exportRoomPdf } from '@/lib/export';
 import { useGuard } from '@/lib/guard';
 import { formatINR } from '@/lib/money';
-import { useMyPlan, useMyRooms } from '@/lib/queries';
+import { useMyRooms } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
 import { makeSpendingStyles } from '@/styles/spending';
 import { fonts, useTheme } from '@/styles/theme';
@@ -95,16 +94,12 @@ export default function SpendingScreen() {
   const { ready } = useGuard();
   const { isSignedIn } = useAuth();
   const supabase = useSupabase();
-  const { data: plan, isLoading: planLoading } = useMyPlan();
   const { data: rooms } = useMyRooms();
-
-  const isPro = Boolean(plan?.is_pro);
 
   const [range, setRange] = useState<RangeKey>('3m');
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [exporting, setExporting] = useState<'csv' | 'pdf' | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
-  const [upsellFeature, setUpsellFeature] = useState<ProFeature | null>(null);
 
   const { from, to } = useMemo(() => dateRangeFor(range), [range]);
 
@@ -115,7 +110,7 @@ export default function SpendingScreen() {
     refetch,
   } = useQuery<SummaryRow[]>({
     queryKey: ['spending_summary', from, to, selectedRoomId],
-    enabled: Boolean(ready && isSignedIn && isPro),
+    enabled: Boolean(ready && isSignedIn),
     queryFn: async () => {
       const { data, error: rpcErr } = await supabase.rpc('get_spending_summary', {
         p_from: from,
@@ -170,10 +165,6 @@ export default function SpendingScreen() {
 
   async function handleExport(kind: 'csv' | 'pdf') {
     if (!selectedRoom || exporting) return;
-    if (!isPro) {
-      setUpsellFeature('export');
-      return;
-    }
     setExporting(kind);
     setExportError(null);
     try {
@@ -183,18 +174,13 @@ export default function SpendingScreen() {
         await exportRoomPdf(supabase, selectedRoom.room_id, selectedRoom.name);
       }
     } catch (e) {
-      const feat = proFeatureFromError(e);
-      if (feat) {
-        setUpsellFeature(feat);
-        return;
-      }
       setExportError(dbErrorText(e));
     } finally {
       setExporting(null);
     }
   }
 
-  if (!ready || planLoading) {
+  if (!ready) {
     return (
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
         <ScreenHeader title="Spending" showBack={false} />
@@ -226,15 +212,6 @@ export default function SpendingScreen() {
       <View style={styles.bodyWrap}>
         <View style={styles.wrapper}>
           <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: tabSpace }]}>
-            {!isPro ? (
-              <EmptyState
-                icon={<Crown size={28} strokeWidth={2} color={c.primary} />}
-                title="Hisaab Pro feature"
-                body="See your monthly spending by category and export room history as CSV or PDF."
-                actionLabel="Unlock with Pro · ₹10/month"
-                onAction={() => setUpsellFeature('charts')}
-              />
-            ) : (
               <>
                 <Card>
                   <SegmentedControl<RangeKey>
@@ -398,16 +375,10 @@ export default function SpendingScreen() {
                   </Card>
                 ) : null}
               </>
-            )}
           </ScrollView>
         </View>
       </View>
 
-      <ProUpsellSheet
-        open={Boolean(upsellFeature)}
-        feature={upsellFeature}
-        onClose={() => setUpsellFeature(null)}
-      />
     </SafeAreaView>
   );
 }

@@ -2,7 +2,6 @@ import { createClerkClient } from '@clerk/backend';
 import { adminDb, userDb } from '../_lib/admin';
 import { requireUser } from '../_lib/auth';
 import { ApiError, handle, json, mustEnv } from '../_lib/http';
-import { cancelPreviousSubscription } from '../_lib/razorpay';
 
 export const POST = handle(async (request) => {
   const { userId, token } = await requireUser(request);
@@ -39,22 +38,6 @@ export const POST = handle(async (request) => {
       'delete_not_confirmed',
       'Could not delete your account. Please try again.'
     );
-  }
-
-  const { data: sub } = await db.from('subscriptions').select('*').eq('user_id', userId).maybeSingle();
-  if (
-    sub &&
-    ['created', 'authenticated', 'active', 'pending', 'halted'].includes(sub.status)
-  ) {
-    await cancelPreviousSubscription(sub.razorpay_subscription_id);
-    const { error: subErr } = await db
-      .from('subscriptions')
-      .update({ status: 'cancelled', cancel_at_period_end: false, updated_at: new Date().toISOString() })
-      .eq('user_id', userId);
-    if (subErr) {
-      console.error('[delete] sub update', subErr);
-      throw new ApiError(500, 'db_error', 'Could not delete your account. Please try again.');
-    }
   }
 
   try {

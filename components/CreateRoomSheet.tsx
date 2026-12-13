@@ -13,7 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { dbErrorText, proFeatureFromError, type ProFeature } from '@/lib/errors';
+import { dbErrorText } from '@/lib/errors';
 import { useCreateRoom } from '@/lib/mutations';
 import { radius, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
 import type { Room } from '@/types/db';
@@ -25,7 +25,6 @@ type Props = {
   open: boolean;
   onClose: () => void;
   onCreated: (room: Room) => void;
-  onProRequired?: (feature: ProFeature) => void;
 };
 
 function makeStyles(c: ThemeColors) {
@@ -118,7 +117,7 @@ function makeStyles(c: ThemeColors) {
   });
 }
 
-export function CreateRoomSheet({ open, onClose, onCreated, onProRequired }: Props) {
+export function CreateRoomSheet({ open, onClose, onCreated }: Props) {
   const c = useTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
 
@@ -137,12 +136,6 @@ export function CreateRoomSheet({ open, onClose, onCreated, onProRequired }: Pro
       setName('');
       onCreated(room);
     } catch (e) {
-      const feat = proFeatureFromError(e);
-      if (feat && onProRequired) {
-        onClose();
-        onProRequired(feat);
-        return;
-      }
       setError(dbErrorText(e));
     }
   }

@@ -140,35 +140,6 @@ export type Payment = {
   decided_at: string | null;
 };
 
-export type SubscriptionStatus =
-  | 'created'
-  | 'authenticated'
-  | 'active'
-  | 'pending'
-  | 'halted'
-  | 'cancelled'
-  | 'completed'
-  | 'expired';
-
-export type Subscription = {
-  user_id: string;
-  plan: string;
-  status: SubscriptionStatus;
-  razorpay_subscription_id: string;
-  pro_until: string | null;
-  cancel_at_period_end: boolean;
-  updated_at: string;
-};
-
-export type PlanInfo = {
-  is_pro: boolean;
-  pro_until: string | null;
-  status: SubscriptionStatus | null;
-  cancel_at_period_end: boolean;
-  active_rooms: number;
-  room_limit: number | null;
-};
-
 export type RecurringBillPerson = {
   user_id: string;
   share_paise: number | null;

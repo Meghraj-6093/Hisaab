@@ -1,5 +1,7 @@
 # Hisaab: build roadmap
 
+> **Update, 13 December 2026: there is no paid plan.** Every feature is free and there is no room limit. Parts of this document about Pro, ₹10 a month, the 3-room limit or Razorpay are out of date and kept for history. The database change is `supabase/migrations/009_all_free.sql`.
+
 Dec 12, 2026 · @Meghraj Ravani
 
 This is the step-by-step build plan for Hisaab. It splits the app into 5 phases and 24 steps. Every step has a ready-to-paste prompt for your AI coding assistant and a list of checks you tick on your phone before moving on. This doc decides the order of work only. When it disagrees with another Doc, the other Doc wins: **Hisaab: database schema and security rules** wins on tables, functions and error codes, **Hisaab: money rules and settle-up algorithm** wins on maths, **Hisaab: product requirements (PRD)** wins on behaviour, **Hisaab: design and UX spec** wins on screens and wording, and **Hisaab: system architecture** wins on folders, env vars and endpoints.

@@ -1,5 +1,7 @@
 # Hisaab: product requirements (PRD)
 
+> **Update, 13 December 2026: there is no paid plan.** Every feature is free and there is no room limit. Parts of this document about Pro, ₹10 a month, the 3-room limit or Razorpay are out of date and kept for history. The database change is `supabase/migrations/009_all_free.sql`.
+
 Dec 12, 2026 · @Meghraj Ravani
 
 Hisaab is a bill-splitting app for Indian friend groups: each group is a room with live chat, every member sees their own share, and friends pay each other back through their UPI app. This document says what to build and how to know it works; the other Hisaab docs say how.

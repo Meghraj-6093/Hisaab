@@ -1,5 +1,7 @@
 # Hisaab: database schema and security rules
 
+> **Update, 13 December 2026: there is no paid plan.** Every feature is free and there is no room limit. Parts of this document about Pro, ₹10 a month, the 3-room limit or Razorpay are out of date and kept for history. The database change is `supabase/migrations/009_all_free.sql`.
+
 Dec 12, 2026 · @Meghraj Ravani
 
 Hisaab's whole database is five SQL migrations for Supabase Postgres, run in order as each build phase starts. Every rule that protects money or privacy lives here, so the app can be buggy without letting anyone see another room or save a bill that doesn't add up. All five migrations and the 51-check test script below were run on Postgres 16 and pass.

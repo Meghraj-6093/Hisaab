@@ -7,6 +7,23 @@ export const maxDuration = 60;
 
 const DAY = 24 * 3600 * 1000;
 
+type Page = PromiseLike<{ data: unknown[] | null; error: unknown }>;
+
+// Everyone can get reminders, so read in small batches of ids and page through
+// the rows. One query stops at 1000 rows and a very long id list fails.
+async function fetchAll<T>(ids: string[], query: (batch: string[], from: number, to: number) => Page) {
+  const rows: T[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await query(ids.slice(i, i + 100), from, from + 999);
+      if (error) throw error;
+      rows.push(...((data ?? []) as T[]));
+      if ((data?.length ?? 0) < 1000) break;
+    }
+  }
+  return rows;
+}
+
 export const GET = handle(async (request) => {
   if (!safeEqual(request.headers.get('authorization') ?? '', `Bearer ${mustEnv('CRON_SECRET')}`)) {
     throw new ApiError(401, 'unauthorized', 'Not allowed.');
@@ -18,37 +35,39 @@ export const GET = handle(async (request) => {
     return new ApiError(500, 'db_error', 'Database error.');
   };
 
-  const { data: subs, error: e1 } = await db
-    .from('subscriptions')
-    .select('user_id')
-    .gt('pro_until', new Date(now).toISOString());
-  if (e1) throw fail(e1);
-  if (!subs?.length) return json(200, { ok: true, creditors: 0, rooms: 0, reminders: 0 });
-
-  const { data: creditors, error: e2 } = await db
-    .from('profiles')
-    .select('id, display_name, remind_every_days')
-    .in(
-      'id',
-      subs.map((s) => s.user_id)
-    )
-    .eq('auto_remind', true)
-    .is('deleted_at', null);
-  if (e2) throw fail(e2);
-  if (!creditors?.length) return json(200, { ok: true, creditors: 0, rooms: 0, reminders: 0 });
+  type Creditor = { id: string; display_name: string; remind_every_days: number };
+  const creditors: Creditor[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db
+      .from('profiles')
+      .select('id, display_name, remind_every_days')
+      .eq('auto_remind', true)
+      .is('deleted_at', null)
+      .order('id')
+      .range(from, from + 999);
+    if (error) throw fail(error);
+    creditors.push(...((data ?? []) as Creditor[]));
+    if ((data?.length ?? 0) < 1000) break;
+  }
+  if (!creditors.length) return json(200, { ok: true, creditors: 0, rooms: 0, reminders: 0 });
   const credById = new Map(creditors.map((c) => [c.id, c]));
 
-  const { data: mems, error: e3 } = await db
-    .from('room_members')
-    .select('room_id, user_id, rooms!inner(name, emoji, archived_at)')
-    .in(
-      'user_id',
-      creditors.map((c) => c.id)
-    )
-    .is('rooms.archived_at', null);
-  if (e3) throw fail(e3);
+  const mems = await fetchAll<any>(
+    creditors.map((c) => c.id),
+    (batch, from, to) =>
+      db
+        .from('room_members')
+        .select('room_id, user_id, rooms!inner(name, emoji, archived_at)')
+        .in('user_id', batch)
+        .is('rooms.archived_at', null)
+        .order('room_id')
+        .order('user_id')
+        .range(from, to)
+  ).catch((e) => {
+    throw fail(e);
+  });
   const roomInfo = new Map<string, { name: string; emoji: string; creditors: string[] }>();
-  for (const m of (mems ?? []) as any[]) {
+  for (const m of mems) {
     const r = roomInfo.get(m.room_id) ?? {
       name: String(m.rooms.name),
       emoji: String(m.rooms.emoji),
@@ -62,22 +81,36 @@ export const GET = handle(async (request) => {
     return json(200, { ok: true, creditors: creditors.length, rooms: 0, reminders: 0 });
   }
 
-  const [{ data: bal, error: e4 }, { data: recent, error: e5 }] = await Promise.all([
-    db.from('room_balances').select('room_id, user_id, net_paise').in('room_id', roomIds),
-    db
-      .from('reminder_log')
-      .select('room_id, from_user, to_user, sent_at')
-      .in('room_id', roomIds)
-      .gte('sent_at', new Date(now - 7 * DAY).toISOString()),
-  ]);
-  if (e4) throw fail(e4);
-  if (e5) throw fail(e5);
+  type Balance = { room_id: string; user_id: string; net_paise: number };
+  type Sent = { room_id: string; from_user: string; to_user: string; sent_at: string };
+  const [bal, recent] = await Promise.all([
+    fetchAll<Balance>(roomIds, (batch, from, to) =>
+      db
+        .from('room_balances')
+        .select('room_id, user_id, net_paise')
+        .in('room_id', batch)
+        .order('room_id')
+        .order('user_id')
+        .range(from, to)
+    ),
+    fetchAll<Sent>(roomIds, (batch, from, to) =>
+      db
+        .from('reminder_log')
+        .select('room_id, from_user, to_user, sent_at')
+        .in('room_id', batch)
+        .gte('sent_at', new Date(now - 7 * DAY).toISOString())
+        .order('id')
+        .range(from, to)
+    ),
+  ]).catch((e) => {
+    throw fail(e);
+  });
 
   type Due = { room_id: string; from_user: string; to_user: string; amount_paise: number };
   const due: Due[] = [];
   for (const roomId of roomIds) {
     const nets: Record<string, number> = {};
-    for (const b of bal ?? []) if (b.room_id === roomId) nets[b.user_id] = Number(b.net_paise);
+    for (const b of bal) if (b.room_id === roomId) nets[b.user_id] = Number(b.net_paise);
     let transfers: ReturnType<typeof settleUp> = [];
     try {
       transfers = settleUp(nets);
@@ -89,7 +122,7 @@ export const GET = handle(async (request) => {
       const c = credById.get(t.to);
       if (!c || !roomInfo.get(roomId)!.creditors.includes(t.to) || t.amountPaise < 100) continue;
       const windowStart = now - c.remind_every_days * DAY;
-      const sentRecently = (recent ?? []).some(
+      const sentRecently = recent.some(
         (r) =>
           r.room_id === roomId &&
           r.from_user === t.to &&
@@ -111,11 +144,24 @@ export const GET = handle(async (request) => {
   }
 
   const debtorIds = [...new Set(due.map((d) => d.to_user))];
-  const [{ data: liveDebtors }, { data: tokens }] = await Promise.all([
-    db.from('profiles').select('id').in('id', debtorIds).is('deleted_at', null),
-    db.from('push_tokens').select('token, user_id').in('user_id', debtorIds),
-  ]);
-  const live = new Set((liveDebtors ?? []).map((p) => p.id));
+  const [liveDebtors, tokens] = await Promise.all([
+    fetchAll<{ id: string; display_name: string }>(debtorIds, (batch, from, to) =>
+      db
+        .from('profiles')
+        .select('id, display_name')
+        .in('id', batch)
+        .is('deleted_at', null)
+        .order('id')
+        .range(from, to)
+    ),
+    fetchAll<{ token: string; user_id: string }>(debtorIds, (batch, from, to) =>
+      db.from('push_tokens').select('token, user_id').in('user_id', batch).order('token').range(from, to)
+    ),
+  ]).catch((e) => {
+    throw fail(e);
+  });
+  const live = new Set(liveDebtors.map((p) => p.id));
+  const names = new Map(liveDebtors.map((p) => [p.id, p.display_name]));
 
   const messages: PushMessage[] = [];
   const logRows: Due[] = [];

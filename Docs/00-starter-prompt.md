@@ -1,5 +1,7 @@
 # Hisaab: starter prompt for Gemini
 
+> **Update, 13 December 2026: there is no paid plan.** Every feature is free and there is no room limit. Parts of this document about Pro, ₹10 a month, the 3-room limit or Razorpay are out of date and kept for history. The database change is `supabase/migrations/009_all_free.sql`.
+
 Paste this as your first message in a new chat, with the repo that holds the /docs folder open.
 
 ```text

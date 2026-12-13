@@ -1,5 +1,7 @@
 # Hisaab: testing and QA plan
 
+> **Update, 13 December 2026: there is no paid plan.** Every feature is free and there is no room limit. Parts of this document about Pro, ₹10 a month, the 3-room limit or Razorpay are out of date and kept for history. The database change is `supabase/migrations/009_all_free.sql`.
+
 Dec 12, 2026 · @Meghraj Ravani
 
 This doc says how to test Hisaab at every level: unit tests for the money library, database tests for the rules and RPC functions, API tests for the Vercel functions in /api, and manual tests on real phones. It also has step-by-step test scripts for each build phase, the checks that must pass before moving to the next phase, a bug report template, a regression list and a release checklist for every APK. When this doc disagrees with another Doc, the other Doc wins on its own topic: **Hisaab: database schema and security rules** wins on tables, functions and error codes; **Hisaab: money rules and settle-up algorithm** wins on the maths; **Hisaab: product requirements (PRD)** wins on behaviour; **Hisaab: design and UX spec** wins on screens and wording; **Hisaab: system architecture** wins on file layout, API shapes and env vars.

@@ -1,11 +1,9 @@
-import { Crown } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { radius, spacing, typography, useTheme } from '@/styles/theme';
 
 export type SegmentOption<T extends string> = {
   value: T;
   label: string;
-  locked?: boolean;
 };
 
 type Props<T extends string> = {
@@ -57,9 +55,6 @@ export function SegmentedControl<T extends string>({
             >
               {opt.label}
             </Text>
-            {opt.locked ? (
-              <Crown size={14} strokeWidth={2} color={active ? c.onPrimary : c.warning} />
-            ) : null}
           </Pressable>
         );
       })}

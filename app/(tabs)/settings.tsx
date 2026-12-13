@@ -2,7 +2,7 @@ import { useAuth, useClerk } from '@clerk/expo';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Application from 'expo-application';
 import { useRouter } from 'expo-router';
-import { Bell, ChevronRight, Crown, ExternalLink, Info } from 'lucide-react-native';
+import { Bell, ChevronRight, ExternalLink, Info } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Linking,
@@ -15,7 +15,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ProUpsellSheet } from '@/components/ProUpsellSheet';
 import { useTabBarSpace } from '@/components/TabBar';
 import {
   Avatar,
@@ -27,7 +26,7 @@ import {
   TextField,
 } from '@/components/ui';
 import { ApiError, apiFetch } from '@/lib/api';
-import { dbErrorText, type ProFeature } from '@/lib/errors';
+import { dbErrorText } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
 import {
   formatINR,
@@ -37,7 +36,7 @@ import {
 } from '@/lib/money';
 import { useUpdateProfile } from '@/lib/mutations';
 import { canUsePush, getPushPermissionStatus, unregisterPush } from '@/lib/push';
-import { useMyPlan, useMyProfile, useMyRooms } from '@/lib/queries';
+import { useMyProfile, useMyRooms } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
 import { makeSettingsStyles } from '@/styles/settings';
 import { useTheme } from '@/styles/theme';
@@ -60,8 +59,6 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
     error: profileError,
     refetch: refetchProfile,
   } = useMyProfile();
-  const { data: plan } = useMyPlan();
-  const isPro = Boolean(plan?.is_pro);
   const { data: rooms } = useMyRooms();
   const updateProfile = useUpdateProfile();
 
@@ -73,7 +70,6 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
   const [saveError, setSaveError] = useState<string | null>(null);
   const [confirmUpiChange, setConfirmUpiChange] = useState(false);
 
-  const [upsellFeature, setUpsellFeature] = useState<ProFeature | null>(null);
   const [remindSaving, setRemindSaving] = useState(false);
   const [pushStatus, setPushStatus] = useState<string>('unavailable');
 
@@ -118,10 +114,6 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
   const upiChanged = Boolean(profile) && normUpi !== profile?.upi_id;
 
   async function updateRemindPref(patch: { auto_remind?: boolean; remind_every_days?: 3 | 7 }) {
-    if (!isPro) {
-      setUpsellFeature('auto_remind');
-      return;
-    }
     if (!userId || remindSaving) return;
     setRemindSaving(true);
     try {
@@ -323,50 +315,21 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
               />
             </Card>
 
-            {/* Grouped Plan & Reminders rows */}
-            <Text style={styles.sectionLabel}>Plan and reminders</Text>
+            {/* Reminders */}
+            <Text style={styles.sectionLabel}>Reminders</Text>
             <Card style={styles.rowsCard}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.rowItem,
-                  styles.rowDivider,
-                  pressed && { backgroundColor: c.surfaceAlt },
-                  Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
-                ]}
-                onPress={() => router.push('/pro')}
-                accessibilityRole="button"
-                accessibilityLabel="Manage Hisaab Pro plan"
-              >
-                <View style={styles.rowLeft}>
-                  <Crown
-                    size={22}
-                    strokeWidth={2}
-                    color={isPro ? c.primary : c.textMuted}
-                  />
-                  <View style={styles.rowTextCol}>
-                    <Text style={styles.rowTitle}>
-                      {isPro ? 'Hisaab Pro' : 'Free plan'}
-                    </Text>
-                    <Text style={styles.rowSub}>
-                      {isPro ? '₹10/month · Active' : '₹10/month for Pro features'}
-                    </Text>
-                  </View>
-                </View>
-                <ChevronRight size={20} strokeWidth={2} color={c.textFaint} />
-              </Pressable>
-
-              <View style={[styles.rowItem, (!isPro || (profile?.auto_remind ?? true)) && styles.rowDivider]}>
+              <View style={[styles.rowItem, (profile?.auto_remind ?? true) && styles.rowDivider]}>
                 <View style={styles.rowLeft}>
                   <Bell size={22} strokeWidth={2} color={c.textMuted} />
                   <View style={styles.rowTextCol}>
                     <Text style={styles.rowTitle}>Auto reminders</Text>
                     <Text style={styles.rowSub}>
-                      {isPro ? 'Nudge friends with unsettled balances' : 'Hisaab Pro feature'}
+                      Nudge friends with unsettled balances
                     </Text>
                   </View>
                 </View>
                 <Switch
-                  value={isPro ? Boolean(profile?.auto_remind ?? true) : false}
+                  value={Boolean(profile?.auto_remind ?? true)}
                   onValueChange={(val) => void updateRemindPref({ auto_remind: val })}
                   disabled={remindSaving}
                   trackColor={{ false: c.border, true: c.primary }}
@@ -374,7 +337,7 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
                 />
               </View>
 
-              {!isPro || (profile?.auto_remind ?? true) ? (
+              {(profile?.auto_remind ?? true) ? (
                 <View style={styles.rowItem}>
                   <Text style={styles.rowSub}>Remind every</Text>
                   <View style={styles.chipsRow}>
@@ -382,7 +345,7 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
                       <Chip
                         key={days}
                         label={`${days} days`}
-                        selected={isPro && (profile?.remind_every_days ?? 3) === days}
+                        selected={(profile?.remind_every_days ?? 3) === days}
                         disabled={remindSaving}
                         onPress={() => void updateRemindPref({ remind_every_days: days })}
                       />
@@ -584,11 +547,6 @@ export default function SettingsScreen({ title = 'Settings' }: { title?: string 
         </View>
       </Modal>
 
-      <ProUpsellSheet
-        open={Boolean(upsellFeature)}
-        feature={upsellFeature}
-        onClose={() => setUpsellFeature(null)}
-      />
     </SafeAreaView>
   );
 }

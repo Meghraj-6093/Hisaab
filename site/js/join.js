@@ -1,4 +1,4 @@
-const WEBAPP_URL = 'https://hisaab-app.vercel.app';
+const WEBAPP_URL = 'https://hisaab-lyart-two.vercel.app';
 const FALLBACK_APK_URL = 'https://github.com/Meghraj-6093/Hisaab/releases/latest/download/hisaab.apk';
 const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 

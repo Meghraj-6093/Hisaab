@@ -279,6 +279,31 @@ export function useCreateRecurringBill(roomId: string) {
   });
 }
 
+export function useUpdateRecurringBill(roomId: string) {
+  const supabase = useSupabase();
+  const queryClient = useQueryClient();
+
+  return useMutation<void, Error, CreateRecurringBillInput & { billId: string }>({
+    mutationFn: async (input) => {
+      const { error } = await supabase.rpc('update_recurring_bill', {
+        p_bill_id: input.billId,
+        p_title: input.title,
+        p_amount_paise: input.amount_paise,
+        p_paid_by: input.paid_by,
+        p_split_type: input.split_type,
+        p_people: input.people,
+        p_day_of_month: input.day_of_month,
+        p_category: input.category,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['recurring_bills', roomId] });
+      void queryClient.invalidateQueries({ queryKey: ['messages', roomId] });
+    },
+  });
+}
+
 export function useSetRecurringBillActive(roomId: string) {
   const supabase = useSupabase();
   const queryClient = useQueryClient();

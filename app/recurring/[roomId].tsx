@@ -3,8 +3,17 @@ import { LoadError } from '@/components/LoadError';
 import { useAuth } from '@clerk/expo';
 import { useLocalSearchParams } from 'expo-router';
 import { Check, Plus, Repeat } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Button,
@@ -16,13 +25,21 @@ import {
   Skeleton,
   TextField,
 } from '@/components/ui';
+import { formatDay } from '@/lib/date';
 import { dbErrorText } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
-import { checkExact, formatINR, MAX_BILL_PAISE, parseRupeesToPaise } from '@/lib/money';
+import {
+  checkExact,
+  formatINR,
+  MAX_BILL_PAISE,
+  parseRupeesToPaise,
+  toUpiAmount,
+} from '@/lib/money';
 import {
   useCreateRecurringBill,
   useDeleteRecurringBill,
   useSetRecurringBillActive,
+  useUpdateRecurringBill,
 } from '@/lib/mutations';
 import { useRecurringBills, useRoomPeople } from '@/lib/queries';
 import { makeRecurringStyles } from '@/styles/recurring';
@@ -81,6 +98,7 @@ export default function RecurringBillsScreen() {
   const { data: bills, isLoading, error, refetch } = useRecurringBills(roomId);
   const { data: people } = useRoomPeople(roomId);
   const createBill = useCreateRecurringBill(roomId);
+  const updateBill = useUpdateRecurringBill(roomId);
   const setActive = useSetRecurringBillActive(roomId);
   const deleteBill = useDeleteRecurringBill(roomId);
 
@@ -90,6 +108,8 @@ export default function RecurringBillsScreen() {
   );
 
   const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [title, setTitle] = useState('');
   const [amountText, setAmountText] = useState('');
   const [paidByChoice, setPaidByChoice] = useState<string | null>(null);
@@ -136,30 +156,77 @@ export default function RecurringBillsScreen() {
     Boolean(paidBy) &&
     (splitType === 'equal' ? selectedIds.length > 0 : Boolean(exactCheck?.ok));
 
-  async function handleCreate() {
-    if (!canSave || amountPaise === null || createBill.isPending) return;
+  const saving = createBill.isPending || updateBill.isPending;
+
+  function closeForm() {
+    setFormOpen(false);
+    setFormError(null);
+    if (!editingId) return;
+    // Don't leave one bill's details in the next new bill.
+    setEditingId(null);
+    setTitle('');
+    setAmountText('');
+    setDayText('1');
+    setPaidByChoice(null);
+    setSplitType('equal');
+    setSelectedIdsChoice(null);
+    setExactInputs({});
+    setCategory('rent');
+  }
+
+  function startEdit(bill: RecurringBill) {
+    const shares = bill.recurring_bill_people ?? [];
+    setEditingId(bill.id);
+    setFormError(null);
+    setTitle(bill.title);
+    setAmountText(toUpiAmount(bill.amount_paise).replace(/\.00$/, ''));
+    setDayText(String(bill.day_of_month));
+    setPaidByChoice(bill.paid_by);
+    setSplitType(bill.split_type);
+    setSelectedIdsChoice(shares.map((s) => s.user_id));
+    setExactInputs(
+      Object.fromEntries(
+        shares
+          .filter((s) => s.share_paise !== null)
+          .map((s) => [s.user_id, toUpiAmount(s.share_paise as number).replace(/\.00$/, '')])
+      )
+    );
+    setCategory(bill.category);
+    setFormOpen(true);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }
+
+  async function handleSave() {
+    if (!canSave || amountPaise === null || saving) return;
     setFormError(null);
     const peoplePayload =
       splitType === 'equal'
-        ? selectedIds.map((uid) => ({ user_id: uid, share_paise: null }))
+        ? selectedIds
+            .filter((uid) => members.some((m) => m.user_id === uid))
+            .map((uid) => ({ user_id: uid, share_paise: null }))
         : Object.entries(exactMap)
             .filter(([, v]) => v > 0)
             .map(([uid, v]) => ({ user_id: uid, share_paise: v }));
 
+    const input = {
+      title: title.trim(),
+      amount_paise: amountPaise,
+      paid_by: paidBy,
+      split_type: splitType,
+      people: peoplePayload,
+      day_of_month: dayNum,
+      category,
+    };
     try {
-      await createBill.mutateAsync({
-        title: title.trim(),
-        amount_paise: amountPaise,
-        paid_by: paidBy,
-        split_type: splitType,
-        people: peoplePayload,
-        day_of_month: dayNum,
-        category,
-      });
-      setTitle('');
-      setAmountText('');
-      setDayText('1');
-      setFormOpen(false);
+      if (editingId) {
+        await updateBill.mutateAsync({ ...input, billId: editingId });
+      } else {
+        await createBill.mutateAsync(input);
+        setTitle('');
+        setAmountText('');
+        setDayText('1');
+      }
+      closeForm();
     } catch (e) {
       setFormError(dbErrorText(e));
     }
@@ -211,7 +278,11 @@ export default function RecurringBillsScreen() {
 
       <View style={styles.bodyWrap}>
         <View style={styles.wrapper}>
-          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            ref={scrollRef}
+            contentContainerStyle={styles.scroll}
+            keyboardShouldPersistTaps="handled"
+          >
             {error ? (
               <LoadError message={dbErrorText(error)} onRetry={() => void refetch()} />
             ) : null}
@@ -226,11 +297,15 @@ export default function RecurringBillsScreen() {
                 onPress={() => setFormOpen(true)}
                 fullWidth
               />
-            ) : (
+            ) : null}
+
+            {formOpen ? (
               <Card>
                 <View style={styles.rowBetween}>
-                  <Text style={styles.billTitle}>New monthly bill</Text>
-                  <Button label="Cancel" variant="ghost" onPress={() => setFormOpen(false)} />
+                  <Text style={styles.billTitle}>
+                    {editingId ? 'Edit monthly bill' : 'New monthly bill'}
+                  </Text>
+                  <Button label="Cancel" variant="ghost" onPress={closeForm} />
                 </View>
 
                 <TextField
@@ -359,15 +434,15 @@ export default function RecurringBillsScreen() {
                 {formError ? <ErrorNote>{formError}</ErrorNote> : null}
 
                 <Button
-                  label="Save monthly bill"
+                  label={editingId ? 'Save changes' : 'Save monthly bill'}
                   variant="primary"
-                  loading={createBill.isPending}
-                  disabled={!canSave || createBill.isPending}
-                  onPress={() => void handleCreate()}
+                  loading={saving}
+                  disabled={!canSave || saving}
+                  onPress={() => void handleSave()}
                   fullWidth
                 />
               </Card>
-            )}
+            ) : null}
 
             {(bills ?? []).length === 0 && !formOpen && !error ? (
               <EmptyState
@@ -389,7 +464,7 @@ export default function RecurringBillsScreen() {
                   </View>
                   <Text style={styles.meta}>
                     Every month on the {ordinal(b.day_of_month)}
-                    {b.active ? ` · Next: ${b.next_run_on}` : ''}
+                    {b.active ? ` · Next: ${formatDay(b.next_run_on)}` : ''}
                   </Text>
                   {!b.active ? (
                     <Text style={styles.pausedText}>{pausedText(b.paused_reason)}</Text>
@@ -405,11 +480,14 @@ export default function RecurringBillsScreen() {
                         />
                         <Text style={styles.meta}>{b.active ? 'Active' : 'Paused'}</Text>
                       </View>
-                      <Button
-                        label="Delete"
-                        variant="danger"
-                        onPress={() => setConfirmDelete(b)}
-                      />
+                      <View style={styles.switchRow}>
+                        <Button label="Edit" variant="ghost" onPress={() => startEdit(b)} />
+                        <Button
+                          label="Delete"
+                          variant="danger"
+                          onPress={() => setConfirmDelete(b)}
+                        />
+                      </View>
                     </View>
                   ) : null}
                 </Card>

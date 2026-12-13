@@ -21,6 +21,10 @@ This is the look and behaviour of every Hisaab screen, written so an AI coding t
 6. **Works one-handed.** Main actions sit in the bottom third of the screen. Touch targets are at least 48 by 48 dp.
 7. **Colour carries meaning.** The app is near-black with white actions. Colour comes from rooms, categories, people and money, never from decoration. Green and red mean money (and the green "Recorded" screen). Motion only where it explains a change.
 
+Everything is free: there is no paid plan and no room limit.
+
+Offline: saved rooms, bills and balances can be read. New bills and payments wait on the device and are sent when the internet returns.
+
 ## Visual system
 
 All values live in `styles/theme/` (`colors.ts`, `typography.ts`, `spacing.ts`, `elevation.ts`) and are read through `useTheme()` in `styles/theme/index.ts`. The app is dark only: it does not follow the phone’s light setting. No screen or component writes a colour, size or font value directly. Screens are near-black, cards are a step lighter, primary actions are white, and history sits on a white sheet. Each room has a solid bright colour picked from its id, with dark text on it.
@@ -45,7 +49,7 @@ Text on the bright colours is always `onBright` or the room colour’s own ink. 
 | textFaint | #8D8D97 | Placeholders, disabled button outlines |
 | positive | #3DF58A | "You get back", confirmed payments |
 | negative | #FF7A70 | "You owe" (with arrow) |
-| warning | #FFB45C | Pending payment, Pro ending soon |
+| warning | #FFB45C | Pending payment |
 | danger | #FF7A70 | Delete, leave, real errors |
 | dangerPressed | #E85C52 | Pressed state of danger |
 | onDanger | #1F0402 | Text and icons on filled danger buttons |
@@ -80,7 +84,7 @@ Font: the system font on iOS (San Francisco), and Inter on Android and web (`@ex
 | bodyStrong | 17 / 22 | 600 | Amounts in lists, names, button labels |
 | label | 15 / 20 | 500 | Input labels, chips, secondary buttons |
 | caption | 13 / 18 | 400 | Timestamps, helper text |
-| micro | 11 / 13 | 600 | Badges ("PRO", unread count), all caps |
+| micro | 11 / 13 | 600 | Badges (unread count), all caps |
 
 ### Spacing, size and shape
 
@@ -95,7 +99,7 @@ Font: the system font on iOS (San Francisco), and Inter on Android and web (`@ex
 
 Use `lucide-react-native` at 24 pt, stroke 2, for all icons, including the tab bar on every platform.
 
-Fixed icon for each idea: Wallet (balances), Receipt (bill), Send (pay), CheckCircle2 (confirmed), Clock (pending), XCircle (rejected), Users (members), UserPlus (invite), MessageCircle (chat), Repeat (monthly bill), ScanLine (scan receipt), BarChart3 (spending), Crown (Pro), Settings, Copy, QrCode, LogOut (leave), Archive, Trash2.
+Fixed icon for each idea: Wallet (balances), Receipt (bill), Send (pay), CheckCircle2 (confirmed), Clock (pending), XCircle (rejected), Users (members), UserPlus (invite), MessageCircle (chat), Repeat (monthly bill), ScanLine (scan receipt), BarChart3 (spending), Settings, Copy, QrCode, LogOut (leave), Archive, Trash2.
 
 Avatars: a 36 pt circle with the person's initials on a colour picked from the 8-colour avatar palette by a hash of their user id, so each person keeps one colour everywhere. Rooms are shown by name and initials. Room emoji are not shown in the app, and push notification titles use the room name only.
 
@@ -123,7 +127,7 @@ Core UI primitives live in `/components/ui/`, reading tokens from `useTheme()` i
 | Money | paise, tone (`neutral`, `positive`, `negative`, `muted`), direction? (`owe`, `getBack`, `settled`), prefix?, size? | Tabular INR amount with directional Lucide arrow (`ArrowDownLeft` / `ArrowUpRight` / `CheckCircle2`). Money state colours are always paired with words and arrows. |
 | Chip | label, selected, onPress, icon?, disabled? | Outlined chip. Unselected: `surface` fill. Selected: `primary` fill with `onPrimary` text. |
 | ActivityRow | message, roomName, amount?, last, onSheet?, onPress | History row on Home and Activity: round icon chip by kind, sentence, room and time, amount on the right (struck through when the bill is deleted or the payment rejected or cancelled). `onSheet` styles it for the white sheet. |
-| SegmentedControl | options, value, onChange | Tablist track with optional `locked` Crown indicator (used for Equal / Exact / Percent / Items and Spending date ranges). |
+| SegmentedControl | options, value, onChange | Tablist track (used for Equal / Exact / Percent / Items and Spending date ranges). |
 | TextField | label, value, onChangeText, helper?, error?, valid?, ...TextInputProps | Label above input box (`minHeight: 48`, radius 10 = `radius.input`), `primary` border + web focus ring on focus, `danger` border and live error text on error. |
 | BottomSheet | open, onClose, title, children, scrollable? | Centred (`maxWidth: 560`) bottom sheet with handle, close `IconButton`, `shadows.sheet`, backdrop dismiss, and optional `ScrollView`. |
 | EmptyState | icon?, title, body, actionLabel?, onAction? | Centred empty card with icon, heading, body text, and single action button. |
@@ -132,8 +136,9 @@ Core UI primitives live in `/components/ui/`, reading tokens from `useTheme()` i
 | AmountDisplay | expression, label, onPress? | The amount being typed, with the working shown above the result. |
 | AmountPad | onChange, disabled? | Number pad with + − × ÷ (× and ÷ first). Long press delete clears. A real keyboard also works on web. Logic in `lib/calc.ts`, which returns whole paise. |
 | Toast | text, actionLabel?, onAction? | Compact status pill above the bottom edge. |
+| LoadError (`components/LoadError.tsx`) | message, onRetry | The one "didn't load" box: red message and `Try again`, on every screen. |
 
-Domain components in `/components/` (`BillCard`, `PaymentCard`, `CreateRoomSheet`, `InviteSheet`, `RoomInfoSheet`, `PaymentCheckSheet`, `ProUpsellSheet`, `UpdateBanner`, `TabBar`) build on these primitives.
+Domain components in `/components/` (`BillCard`, `PaymentCard`, `CreateRoomSheet`, `InviteSheet`, `RoomInfoSheet`, `PaymentCheckSheet`, `UpdateBanner`, `TabBar`) build on these primitives.
 
 ## Navigation and routes
 
@@ -147,7 +152,7 @@ The signed-in home has four tabs: **Home**, **Rooms**, **Activity**, and **Profi
 | `/home` (`app/(tabs)/home/`) | Home | Bottom tab bar | — |
 | `/activity` (`app/(tabs)/activity/`) | Activity | Bottom tab bar | — |
 | `/profile` (`app/(tabs)/profile/`) | Profile (shows Settings) | Bottom tab bar | — |
-| `/spending` (`app/(tabs)/spending.tsx`) | My spending (Pro), hidden from the tab bar | Direct link | — |
+| `/spending` (`app/(tabs)/spending.tsx`) | My spending, hidden from the tab bar | Profile, "My spending" | Profile |
 | `/settings` (`app/(tabs)/settings.tsx`) | Settings, hidden from the tab bar | Profile, "Open settings" | Profile |
 | `/join?code=AB12CD` (`app/join.tsx`) | Join a room | "Join with code" on Rooms, invite link, or deep link | Rooms |
 | `/room/[id]` (`app/room/[id].tsx`) | Room chat | Tapping a room card, after creating or joining | Rooms |
@@ -155,14 +160,14 @@ The signed-in home has four tabs: **Home**, **Rooms**, **Activity**, and **Profi
 | `/bill/new?roomId=` (`app/bill/new.tsx`) | Add or edit bill | "Add bill" in Room chat, or "Edit" in Bill details | Room chat / Bill details |
 | `/bill/[id]` (`app/bill/[id].tsx`) | Bill details | Tapping a `BillCard` | Room chat |
 | `/pay?roomId=&to=&amount=` (`app/pay.tsx`) | Pay someone | "Pay" in Balances | Where it was opened from |
-| `/recurring/[roomId]` (`app/recurring/[roomId].tsx`) | Monthly bills (Pro) | Room info sheet, "Monthly bills" | Room chat |
-| `/pro` (`app/pro.tsx`) | Hisaab Pro | Crown button on Rooms, Pro upsell sheets, or Settings | Where it was opened from |
+| `/bills` (`app/bills.tsx`) | Search bills | Activity, or Room info sheet | Where it was opened from |
+| `/recurring/[roomId]` (`app/recurring/[roomId].tsx`) | Monthly bills | Room info sheet, "Monthly bills" | Room chat |
 
 **Room info** (`RoomInfoSheet`) opens as a bottom sheet over Room chat when tapping the room header title (members, invite link, rename, monthly bills, export, leave, archive).
 
 ### Route guards (in `app/_layout.tsx`)
 
-1. Wrap everything in `ClerkProvider` (with the secure-store token cache on Android, the default on web), then a `SupabaseProvider` that makes one client with the Clerk token, then a `PlanProvider` that loads `my_plan()`.
+1. Wrap everything in `ClerkProvider` (with the secure-store token cache on Android, the default on web), then a `SupabaseProvider` that makes one client with the Clerk token.
 2. While Clerk is loading, show the splash (app icon on bg). Keep the native splash screen up with `expo-splash-screen` until this is done.
 3. Signed out: only `/` is allowed. Any other route redirects to `/` and remembers where it was going (for example a `/join?code=` link), and goes there after sign in.
 4. Signed in but no profile, or a profile without a UPI ID: redirect to `/onboarding`.
@@ -193,8 +198,8 @@ Each screen is described top to bottom. "Calls" names the database function or A
 
 ### Your rooms (`/rooms`)
 
-- **Header:** title, `Crown` button opening `/pro`, `Join` (secondary) and `New` (primary).
-- **Total:** overall total across active rooms (`HeroAmount` with words), plus free-room count and `Get Pro` for Free users.
+- **Header:** title, `Join` (secondary) and `New` (primary).
+- **Total:** overall total across active rooms (`HeroAmount` with words).
 - **List:** one solid colour card per active room, ordered by `last_message_at`, with name, member count and your balance in words and figures. Collapsible `Archived` rooms at the bottom.
 - **Pay bar:** when you owe money, a floating "You owe ₹X in <room> · Pay" bar sits above the tab bar.
 
@@ -221,15 +226,14 @@ Each screen is described top to bottom. "Calls" names the database function or A
 - **Top-to-bottom:** large amount (`Change amount` opens `AmountPad`; `Round to ₹X` when there are paise), one payee card (avatar, name, copyable UPI ID, bank account name only when it differs), primary `Open UPI app` (hidden on desktop web; iPhone Safari help only on iPhone web), Android shortcuts (`GPay`, `PhonePe`, `Paytm`, `BHIM`), QR code with `Copy UPI ID` and Android `Save QR to gallery`, and `I've paid` (`PaymentCheckSheet`). Empty/error states handle unknown payees or missing UPI IDs without defaulting a missing amount to ₹1.
 - **After recording:** a full green screen reads "Recorded", with the amount, "Waiting for <name> to confirm they got it." and `Back to room`. Never say "Sent": Hisaab can’t see the UPI app’s result. Back goes to the room, not to Pay.
 
-### Settings (`/settings`) and Hisaab Pro (`/pro`)
+### Settings (`/settings`)
 
-- **Settings (opened from Profile):** profile card (`Avatar`, `Your name`, `UPI ID`, `Name on your bank account`, `Save changes`), grouped list cards for Plan & Auto reminders (`Switch` + `3 days` / `7 days` chips), Android notification status, App link & About, and `Sign out` / `Delete my account` (confirming `DELETE` with settled-up checks).
-- **Pro (`/pro`):** for Free users a solid colour block with ₹10/month and the free-room count, the `Get Pro` button below it, then the Free vs Pro list. Active or cancelling Pro shows a plain status card.
+- **Settings (opened from Profile):** profile card (`Avatar`, `Your name`, `UPI ID`, `Name on your bank account`, `Save changes`), grouped list cards for Auto reminders (`Switch` + `3 days` / `7 days` chips), Android notification status, App link & About, and `Sign out` / `Delete my account` (confirming `DELETE` with settled-up checks).
 
-### My spending (`/spending`, Pro) & Monthly bills (`/recurring/[roomId]`, Pro)
+### My spending (`/spending`) & Monthly bills (`/recurring/[roomId]`)
 
-- **Spending (Pro, opened by link):** `SegmentedControl` range (`1 month`, `3 months`, `12 months`), horizontal room `Chip` filter, `react-native-svg` bar chart with `Inter` labels, category breakdown bars using `tabularNums`, and per-room CSV/PDF export buttons.
-- **Monthly bills:** active/paused recurring bills with clear pause explanations (`error`, `pro_ended`, `member_left`, `room_archived`), switch toggle, stop confirm dialog, and creation form.
+- **Spending (opened from Profile):** `SegmentedControl` range (`1 month`, `3 months`, `12 months`), horizontal room `Chip` filter, `react-native-svg` bar chart with `Inter` labels, category breakdown bars using `tabularNums`, and per-room CSV/PDF export buttons.
+- **Monthly bills:** active/paused recurring bills with clear pause explanations (`error`, `member_left`, `room_archived`), switch toggle, `Edit` and `Delete` for the creator, delete confirm dialog, and one form for adding and editing. Dates read "5 Jan 2027".
 
 ## Key flows
 
@@ -279,12 +283,6 @@ Each flow is the exact path a person takes. Use these as manual test scripts too
 3. If settled, a ConfirmDialog "Leave Goa trip? You'll lose access to its chat." Then the chat shows "Bilal left" and Bilal returns to Rooms.
 4. If the owner leaves, the person who joined earliest becomes owner, and the chat says so.
 
-### 7. Going Pro
-
-1. A Free user taps "Items" in the split control, or New room with 3 active rooms, and sees the Pro sheet.
-2. Taps "Get Pro for ₹10 a month". Razorpay's page opens. The user approves UPI Autopay in their UPI app.
-3. Comes back, sees "Checking your payment…", then "You're on Pro". The Items split now works.
-
 ## Loading, empty, error and offline states
 
 | State | What the user sees | Rule |
@@ -293,12 +291,13 @@ Each flow is the exact path a person takes. Use these as manual test scripts too
 | Refresh | Pull-to-refresh spinner at the top | Every list screen supports pull-to-refresh. |
 | Saving (bill, payment, profile) | The button shows its spinner and stays pressed; the rest of the form stays visible | Never cover the whole screen with a spinner. Block a second tap. |
 | Empty | EmptyState with one action | Each empty state says what the screen is for and the first step (see each screen). |
-| Load failed | Inline card: "Couldn't load this. Check your internet and try again." with "Try again" | Keep any data already shown; don't blank the screen. |
-| Save failed | The form stays filled; an inline error above the button with the plain reason from the error table | Never lose what the user typed. |
-| Offline | Banner "You're offline. You can read, but changes wait until you're back online." | Detect with `@react-native-community/netinfo`. Disable Save buttons with that reason. Chat messages typed offline stay in the composer, not queued. |
+| Load failed | `LoadError` box with the plain reason and "Try again". If the profile itself can't load, a full "Couldn't load this" screen | Keep any data already shown; don't blank the screen. |
+| Save failed | The form stays filled; an `ErrorNote` (soft box, alert icon, red text) next to the button that failed, with the plain reason from the error table | Never lose what the user typed. Field mistakes show under the field (`TextField`). |
+| Crash | `CrashScreen`: "Something went wrong" with "Try again" and, on a single screen, "Go to Rooms" | Never show technical error text to people. |
+| Unknown link | "This page isn't here" with "Go to Rooms" (`app/+not-found.tsx`) | |
+| Offline | Saved rooms, bills and balances stay readable. A new bill or payment is kept on the device, listed in a "Not sent yet" box, and sent when the internet returns. Editing, deleting and chat messages need internet. |
 | Signed out by Clerk (token expired) | Redirect to Sign in, then back to the same screen | Handled in `_layout.tsx`. |
 | Realtime dropped | Nothing visible; reconnect in the background, and refetch the latest 50 messages when it reconnects | Also refetch when the app comes back to the foreground. |
-| Pro ended | Banner on Rooms "Your Pro ended on 12 Jan. Monthly bills are paused." with "Renew" | Shown for 7 days after `pro_until`. |
 | App update available (Android) | Banner on Rooms "A new version of Hisaab is ready." with "Download" opening the download site | Compare the app version with `latest.json` on the download site once a day. |
 
 ## Copy and wording
@@ -310,7 +309,7 @@ Each flow is the exact path a person takes. Use these as manual test scripts too
 - Money words: "You owe" and "You get back". "Settled up" means less than ₹1 either way. Never "debt", "credit" or "due".
 - Use people's names, never he or she. When a name won't fit, use "they".
 - Errors say what happened and what to do next, without blaming: "That code didn't match. Check the SMS and try again.", not "Invalid OTP".
-- No exclamation marks anywhere, even on success ("You're on Pro"). Keep the tone calm.
+- No exclamation marks anywhere, even on success. Keep the tone calm.
 - Amounts always use `formatINR()`. Dates use "12 Dec" in lists and "12 Dec 2026" on details, in the phone's time zone (India for most users).
 - English only in version 1. Keep all strings in `/lib/strings.ts` so Hindi can be added later.
 
@@ -327,7 +326,7 @@ These are written by the database, so the app shows them as they come. They are 
 - "Asha changed their UPI ID"
 - Bills: the BillCard itself when added, "Asha edited Villa" when edited (the card also shows an "Edited" tag), and "Asha deleted Villa" when deleted
 - Payments: "Bilal paid Asha", "Asha got cash from Chitra", "Asha confirmed the payment from Bilal", "Asha did not receive the payment from Bilal", "Bilal cancelled a payment"
-- Monthly bills: "Dev set up a monthly bill: Wifi", "Dev stopped the monthly bill: Wifi", "The monthly bill "Wifi" is paused because Pro has ended for Dev"
+- Monthly bills: "Dev set up a monthly bill: Wifi", "Dev stopped the monthly bill: Wifi"
 
 ### Push notification texts (Android)
 
@@ -338,7 +337,7 @@ These are written by the database, so the app shows them as they come. They are 
 | Your payment confirmed | Goa trip | Asha confirmed your ₹333.33 | `/balances/<id>` |
 | Your payment not received | Goa trip | Asha says your ₹333.33 didn't arrive | `/pay?...` |
 | New chat message | Goa trip | Bilal: See you at 6 | `/room/<id>` |
-| Auto reminder (Pro) | Goa trip | Friendly reminder from Asha: you owe ₹300 | `/pay?roomId=&to=&amount=` |
+| Auto reminder | Goa trip | Friendly reminder from Asha: you owe ₹300 | `/pay?roomId=&to=&amount=` |
 
 Chat message pushes are grouped per room (Android notification `tag` = room id) so a busy chat shows one notification, not twenty.
 

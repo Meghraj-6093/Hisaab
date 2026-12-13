@@ -127,6 +127,31 @@ export function makeBalancesStyles(c: ThemeColors) {
       color: c.onSheet,
     },
 
+    planEnd: {
+      alignItems: 'flex-end',
+      gap: spacing.xs,
+      paddingVertical: spacing.sm,
+    },
+    remindBtn: {
+      minHeight: 36,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.full,
+      backgroundColor: c.onSheet,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    remindText: {
+      ...typography.label,
+      color: c.sheet,
+    },
+    toastWrap: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: spacing.xxl,
+      alignItems: 'center',
+    },
+
     // Person sheet
     detail: {
       gap: spacing.md,

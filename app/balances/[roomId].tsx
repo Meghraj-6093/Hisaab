@@ -3,7 +3,7 @@ import { LoadError } from '@/components/LoadError';
 import { useAuth } from '@clerk/expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowRight, Banknote, Clock, ExternalLink, Users } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -25,6 +25,7 @@ import {
   ScreenHeader,
   Skeleton,
   TextField,
+  Toast,
 } from '@/components/ui';
 import { dbErrorText } from '@/lib/errors';
 import { useGuard } from '@/lib/guard';
@@ -40,6 +41,7 @@ import {
 } from '@/lib/money';
 import { useRecordCashReceived } from '@/lib/mutations';
 import { useBalances, usePending, useRoom, useRoomPeople } from '@/lib/queries';
+import { shareText } from '@/lib/share';
 import { makeBalancesStyles } from '@/styles/balances';
 import { useTheme } from '@/styles/theme';
 
@@ -121,6 +123,8 @@ export default function BalancesScreen() {
   const [cashModal, setCashModal] = useState<CashModalState | null>(null);
   const [cashAmountText, setCashAmountText] = useState('');
   const [cashError, setCashError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const nameMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -306,6 +310,28 @@ export default function BalancesScreen() {
     }
   }
 
+  // Money they still owe me that they haven't already reported as sent.
+  function remindablePaise(theirId: string): number {
+    if (isArchived || theirId === userId) return 0;
+    const transfer = plan.find((t) => t.from === theirId && t.to === userId);
+    return Math.max(0, (transfer?.amountPaise ?? 0) - (pendingInFrom.get(theirId) ?? 0));
+  }
+
+  async function remind(theirId: string, amountPaise: number) {
+    const name = nameMap.get(theirId) ?? 'there';
+    const where = room ? ` for ${room.name}` : '';
+    const message = `Hi ${name}, a reminder from Hisaab: you owe me ${formatINR(amountPaise)}${where}. You can pay from the room.`;
+    try {
+      if ((await shareText(message)) === 'copied') {
+        setToast('Reminder copied. Paste it in WhatsApp.');
+        if (toastTimer.current) clearTimeout(toastTimer.current);
+        toastTimer.current = setTimeout(() => setToast(null), 2500);
+      }
+    } catch {
+      // The share sheet was closed.
+    }
+  }
+
   // Everything the person sheet shows about whoever was tapped.
   const selected = (balances ?? []).find((b) => b.user_id === selectedId);
   const selectedIsMe = selected?.user_id === userId;
@@ -329,6 +355,8 @@ export default function BalancesScreen() {
       selected.net_paise <= -SETTLED_THRESHOLD_PAISE &&
       myNet >= SETTLED_THRESHOLD_PAISE
   );
+
+  const remindSelected = selected ? remindablePaise(selected.user_id) : 0;
 
   // Blank until the room loads, so the title doesn't swap from a placeholder.
   const headerTitle = room ? room.name : '';
@@ -541,11 +569,12 @@ export default function BalancesScreen() {
                 {plan.map((t, index) => {
                   const from = t.from === userId ? 'You' : nameMap.get(t.from) ?? 'Former member';
                   const to = t.to === userId ? 'you' : nameMap.get(t.to) ?? 'Former member';
+                  const due = t.to === userId ? remindablePaise(t.from) : 0;
                   return (
                     <View
                       key={`${t.from}-${t.to}`}
                       style={[styles.planRow, index < plan.length - 1 && styles.planRowDivider]}
-                      accessible
+                      accessible={due === 0}
                       accessibilityLabel={`${from} ${t.from === userId ? 'pay' : 'pays'} ${to} ${formatINR(t.amountPaise)}`}
                     >
                       <Avatar userId={t.from} name={nameMap.get(t.from) ?? 'Former member'} size={36} />
@@ -555,6 +584,21 @@ export default function BalancesScreen() {
                         {from} {t.from === userId ? 'pay' : 'pays'} {to}
                       </Text>
                       <Text style={styles.planAmount}>{formatINR(t.amountPaise)}</Text>
+                      {due > 0 ? (
+                        <Pressable
+                          onPress={() => void remind(t.from, due)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Remind ${from} on WhatsApp`}
+                          hitSlop={8}
+                          style={({ pressed }) => [
+                            styles.remindBtn,
+                            pressed && { opacity: 0.8 },
+                            Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+                          ]}
+                        >
+                          <Text style={styles.remindText}>Remind</Text>
+                        </Pressable>
+                      ) : null}
                     </View>
                   );
                 })}
@@ -563,6 +607,12 @@ export default function BalancesScreen() {
           </ScrollView>
         </View>
       </View>
+
+      {toast ? (
+        <View style={styles.toastWrap}>
+          <Toast text={toast} />
+        </View>
+      ) : null}
 
       {/* One person's totals and actions */}
       <BottomSheet
@@ -626,6 +676,18 @@ export default function BalancesScreen() {
                     transferToReceive?.amountPaise ?? Math.min(-selected.net_paise, myNet),
                     !transferToReceive
                   );
+                }}
+                fullWidth
+              />
+            ) : null}
+            {remindSelected > 0 ? (
+              <Button
+                label="Remind on WhatsApp"
+                variant="secondary"
+                onPress={() => {
+                  const theirId = selected.user_id;
+                  setSelectedId(null);
+                  void remind(theirId, remindSelected);
                 }}
                 fullWidth
               />

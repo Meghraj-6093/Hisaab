@@ -62,6 +62,7 @@ export function makeBillNewStyles(c: ThemeColors) {
     },
     rowsCard: {
       padding: 0,
+      gap: 0,
       overflow: 'hidden',
     },
     compactRow: {
@@ -74,7 +75,7 @@ export function makeBillNewStyles(c: ThemeColors) {
       gap: spacing.md,
     },
     compactRowBorder: {
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.border,
     },
     compactLeft: {
@@ -113,7 +114,7 @@ export function makeBillNewStyles(c: ThemeColors) {
     scanSummaryBox: {
       gap: spacing.xs,
       paddingTop: spacing.sm,
-      borderTopWidth: 1,
+      borderTopWidth: 2,
       borderTopColor: c.border,
     },
     scanLine: {
@@ -135,7 +136,7 @@ export function makeBillNewStyles(c: ThemeColors) {
       flexDirection: 'row',
       justifyContent: 'space-between',
       paddingTop: spacing.xs,
-      borderTopWidth: 1,
+      borderTopWidth: 2,
       borderTopColor: c.border,
     },
     scanTotalLabel: {
@@ -156,7 +157,7 @@ export function makeBillNewStyles(c: ThemeColors) {
     },
     footerOuter: {
       width: '100%',
-      borderTopWidth: 1,
+      borderTopWidth: 2,
       borderTopColor: c.border,
       backgroundColor: c.surface,
     },
@@ -181,7 +182,7 @@ export function makeBillNewStyles(c: ThemeColors) {
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
       borderRadius: radius.input,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: 'transparent',
       gap: spacing.md,
     },
@@ -212,7 +213,7 @@ export function makeBillNewStyles(c: ThemeColors) {
       justifyContent: 'space-between',
       minHeight: 52,
       paddingVertical: spacing.xs,
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.border,
       gap: spacing.md,
     },
@@ -260,7 +261,7 @@ export function makeBillNewStyles(c: ThemeColors) {
       width: 108,
       height: 44,
       borderRadius: radius.input,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       backgroundColor: c.bg,
       paddingHorizontal: spacing.sm,
@@ -280,7 +281,7 @@ export function makeBillNewStyles(c: ThemeColors) {
       paddingTop: spacing.xs,
     },
     itemCard: {
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       borderRadius: radius.card,
       padding: spacing.md,
@@ -300,7 +301,7 @@ export function makeBillNewStyles(c: ThemeColors) {
       height: 48,
       alignSelf: 'flex-end',
       borderRadius: radius.input,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       backgroundColor: c.surface,
       paddingHorizontal: spacing.sm,

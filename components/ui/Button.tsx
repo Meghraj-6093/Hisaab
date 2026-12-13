@@ -1,7 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
-  Animated,
   Platform,
   Pressable,
   StyleSheet,
@@ -10,7 +9,8 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { motion, radius, shadows, spacing, typography, useTheme } from '@/styles/theme';
+import { buttonLook } from '@/styles/buttons';
+import { radius, shadows, spacing, typography, useTheme } from '@/styles/theme';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerSolid';
 
@@ -41,15 +41,6 @@ export function Button({
 }: Props) {
   const c = useTheme();
   const isDisabled = disabled || loading;
-  const [scale] = useState(() => new Animated.Value(1));
-
-  const animateTo = (value: number, duration: number) =>
-    Animated.timing(scale, {
-      toValue: value,
-      duration,
-      useNativeDriver: true,
-    }).start();
-
   const bgColor =
     variant === 'primary'
       ? c.primary
@@ -60,7 +51,9 @@ export function Button({
       : 'transparent';
 
   const textColor =
-    variant === 'primary'
+    disabled && !loading
+      ? c.textMuted
+      : variant === 'primary'
       ? c.onPrimary
       : variant === 'dangerSolid'
       ? c.onDanger
@@ -70,27 +63,23 @@ export function Button({
       ? c.primary
       : c.text;
 
-  const borderStyle =
-    variant === 'secondary' || variant === 'danger'
-      ? { borderWidth: 1, borderColor: variant === 'danger' ? c.danger : c.border }
-      : undefined;
+  const outlined = variant !== 'ghost';
+  // Only the main action on a screen casts a shadow.
+  const raised = variant === 'primary' || variant === 'dangerSolid';
 
   return (
     <View style={fullWidth ? styles.full : undefined}>
-      <Animated.View style={{ transform: [{ scale }] }}>
         <Pressable
           onPress={onPress}
-          onPressIn={() => !isDisabled && animateTo(motion.pressScale, motion.pressIn)}
-          onPressOut={() => animateTo(1, motion.pressOut)}
           disabled={isDisabled}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel ?? label}
           accessibilityState={{ disabled: isDisabled, busy: loading }}
           style={({ pressed }) => [
             styles.base,
-            variant === 'primary' && shadows.card,
             { backgroundColor: bgColor },
-            borderStyle,
+            outlined && [styles.outline, { borderColor: c.border }],
+            raised && shadows.card,
             pressed && !isDisabled && {
               backgroundColor:
                 variant === 'primary'
@@ -99,7 +88,8 @@ export function Button({
                   ? c.dangerPressed
                   : c.surfaceAlt,
             },
-            isDisabled && styles.disabled,
+            pressed && !isDisabled && raised && [styles.sunk, shadows.none],
+            disabled && !loading && variant !== 'ghost' && buttonLook(c).disabled,
             Platform.OS === 'web' && ({ cursor: isDisabled ? 'not-allowed' : 'pointer' } as object),
             style,
           ]}
@@ -115,7 +105,6 @@ export function Button({
             </View>
           )}
         </Pressable>
-      </Animated.View>
       {helperText ? (
         <Text style={[typography.caption, styles.helper, { color: c.textMuted }]}>
           {helperText}
@@ -136,6 +125,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  outline: {
+    borderWidth: 2,
+  },
+  sunk: {
+    transform: [{ translateX: 4 }, { translateY: 4 }],
+  },
   content: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -144,9 +139,6 @@ const styles = StyleSheet.create({
   },
   label: {
     textAlign: 'center',
-  },
-  disabled: {
-    opacity: 0.55,
   },
   helper: {
     marginTop: spacing.xs,

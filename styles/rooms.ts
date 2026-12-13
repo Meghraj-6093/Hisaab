@@ -2,7 +2,6 @@ import { StyleSheet } from 'react-native';
 import {
   fonts,
   radius,
-  shadows,
   spacing,
   tabularNums,
   typography,
@@ -39,21 +38,14 @@ export function makeRoomsStyles(c: ThemeColors) {
 
     // Hero card
     heroCard: {
-      gap: spacing.xs,
-    },
-    heroEyebrow: {
-      ...typography.caption,
-      color: c.textMuted,
+      gap: 0,
+      paddingVertical: spacing.sm,
     },
     heroWords: {
       ...typography.label,
-      marginTop: spacing.xs,
     },
     heroFooter: {
-      marginTop: spacing.md,
-      paddingTop: spacing.md,
-      borderTopWidth: 1,
-      borderTopColor: c.border,
+      paddingHorizontal: spacing.xs,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -116,19 +108,18 @@ export function makeRoomsStyles(c: ThemeColors) {
       marginTop: spacing.md,
     },
     sectionTitle: {
-      ...typography.label,
-      color: c.textMuted,
+      ...typography.heading,
+      color: c.text,
     },
 
     // Room cards
     roomCard: {
       backgroundColor: c.surface,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       borderRadius: radius.card,
       padding: spacing.lg,
       gap: spacing.md,
-      ...shadows.card,
     },
     roomCardPressed: {
       backgroundColor: c.surfaceAlt,
@@ -154,7 +145,7 @@ export function makeRoomsStyles(c: ThemeColors) {
     },
     roomBalanceRow: {
       paddingTop: spacing.sm,
-      borderTopWidth: 1,
+      borderTopWidth: 2,
       borderTopColor: c.border,
       flexDirection: 'row',
       alignItems: 'center',
@@ -209,7 +200,7 @@ export function makeRoomsStyles(c: ThemeColors) {
     },
     skeletonCard: {
       backgroundColor: c.surface,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       borderRadius: radius.card,
       padding: spacing.lg,
@@ -224,10 +215,10 @@ export function makeRoomsStyles(c: ThemeColors) {
     // Bottom CTA bar above tabs
     ctaOuter: {
       backgroundColor: c.bg,
-      borderTopWidth: 1,
+      borderTopWidth: 2,
       borderTopColor: c.border,
       paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md,
+      paddingVertical: spacing.sm,
     },
     ctaInner: {
       width: '100%',

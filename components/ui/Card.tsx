@@ -14,11 +14,11 @@ export function Card({ children, tone = 'surface', style }: Props) {
     <View
       style={[
         styles.card,
-        shadows.card,
         {
-          backgroundColor: tone === 'structure' ? c.structure : c.surface,
+          backgroundColor: tone === 'structure' ? c.highlight : c.surface,
           borderColor: c.border,
         },
+        tone === 'structure' && shadows.card,
         style,
       ]}
     >
@@ -30,7 +30,7 @@ export function Card({ children, tone = 'surface', style }: Props) {
 const styles = StyleSheet.create({
   card: {
     borderRadius: radius.card,
-    borderWidth: 1,
+    borderWidth: 2,
     padding: spacing.lg,
     gap: spacing.md,
   },

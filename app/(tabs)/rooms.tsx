@@ -143,7 +143,7 @@ export default function RoomsScreen() {
         ]}
       >
         <View style={styles.roomTopRow}>
-          <Avatar name={item.name} size={44} />
+          <Avatar userId={item.room_id} name={item.name} size={44} />
           <View style={styles.roomMainCol}>
             <Text style={styles.roomName} numberOfLines={2}>
               {item.name}
@@ -253,21 +253,10 @@ export default function RoomsScreen() {
 
       {activeRooms.length > 0 ? (
         <Card tone="structure" style={styles.heroCard}>
-          <Text style={styles.heroEyebrow}>Overall across active rooms</Text>
           <Text
-            style={[
-              styles.heroWords,
-              {
-                color:
-                  heroMeta.tone === 'positive'
-                    ? c.positive
-                    : heroMeta.tone === 'negative'
-                    ? c.negative
-                    : c.textMuted,
-              },
-            ]}
+            style={[styles.heroWords, { color: c.text }]}
           >
-            {heroMeta.words}
+            {heroMeta.words} across active rooms
           </Text>
           <Money
             paise={totalNet}
@@ -276,36 +265,6 @@ export default function RoomsScreen() {
             size="display"
           />
 
-          {plan ? (
-            <View style={styles.heroFooter}>
-              {plan.is_pro ? (
-                <View style={styles.heroProBadge}>
-                  <Crown size={16} strokeWidth={2} color={c.primary} />
-                  <Text style={styles.heroQuotaText}>
-                    Hisaab Pro · Unlimited rooms
-                  </Text>
-                </View>
-              ) : (
-                <>
-                  <Text style={styles.heroQuotaText}>
-                    {plan.active_rooms} of {plan.room_limit ?? 3} free active rooms
-                  </Text>
-                  <Pressable
-                    onPress={() => router.push('/pro')}
-                    accessibilityRole="button"
-                    accessibilityLabel="Upgrade to Hisaab Pro"
-                    style={({ pressed }) => [
-                      styles.heroUpgradeBtn,
-                      pressed && { backgroundColor: c.surfaceAlt },
-                      Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
-                    ]}
-                  >
-                    <Text style={styles.heroUpgradeText}>Get Pro</Text>
-                  </Pressable>
-                </>
-              )}
-            </View>
-          ) : null}
         </Card>
       ) : null}
 
@@ -349,7 +308,7 @@ export default function RoomsScreen() {
       />
     ) : null;
 
-  const listFooter =
+  const archivedList =
     archivedRooms.length > 0 ? (
       <View style={styles.archivedSection}>
         <Pressable
@@ -374,6 +333,45 @@ export default function RoomsScreen() {
         {showArchived ? archivedRooms.map(renderRoomCard) : null}
       </View>
     ) : null;
+
+  const planQuota =
+    plan && activeRooms.length > 0 ? (
+      <View style={styles.heroFooter}>
+        {plan.is_pro ? (
+          <View style={styles.heroProBadge}>
+            <Crown size={16} strokeWidth={2} color={c.primary} />
+            <Text style={styles.heroQuotaText}>
+              Hisaab Pro · Unlimited rooms
+            </Text>
+          </View>
+        ) : (
+          <>
+            <Text style={styles.heroQuotaText}>
+              {plan.active_rooms} of {plan.room_limit ?? 3} free active rooms
+            </Text>
+            <Pressable
+              onPress={() => router.push('/pro')}
+              accessibilityRole="button"
+              accessibilityLabel="Upgrade to Hisaab Pro"
+              style={({ pressed }) => [
+                styles.heroUpgradeBtn,
+                pressed && { backgroundColor: c.surfaceAlt },
+                Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+              ]}
+            >
+              <Text style={styles.heroUpgradeText}>Get Pro</Text>
+            </Pressable>
+          </>
+        )}
+      </View>
+    ) : null;
+
+  const listFooter = (
+    <>
+      {planQuota}
+      {archivedList}
+    </>
+  );
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>

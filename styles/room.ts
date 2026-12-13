@@ -18,7 +18,7 @@ export function makeRoomStyles(c: ThemeColors) {
     balanceStripOuter: {
       width: '100%',
       backgroundColor: c.structure,
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.border,
     },
     balanceStrip: {
@@ -66,7 +66,7 @@ export function makeRoomStyles(c: ThemeColors) {
     pendingBanner: {
       width: '100%',
       backgroundColor: c.surfaceAlt,
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.border,
     },
     pendingInner: {
@@ -102,7 +102,7 @@ export function makeRoomStyles(c: ThemeColors) {
       backgroundColor: c.structure,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.xs,
-      borderRadius: radius.full,
+      borderRadius: radius.input,
     },
     dayText: {
       ...typography.caption,
@@ -146,13 +146,13 @@ export function makeRoomStyles(c: ThemeColors) {
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
       borderRadius: radius.bubble,
-      borderWidth: 1,
+      borderWidth: 2,
       maxWidth: '100%',
       flexShrink: 1,
     },
     bubbleMine: {
       backgroundColor: c.bubbleMine,
-      borderWidth: 0,
+      borderColor: c.border,
       borderBottomRightRadius: radius.bubbleTail,
     },
     bubbleOther: {
@@ -189,7 +189,7 @@ export function makeRoomStyles(c: ThemeColors) {
     // Composer near thumb
     composerOuter: {
       width: '100%',
-      borderTopWidth: 1,
+      borderTopWidth: 2,
       borderTopColor: c.border,
       backgroundColor: c.surface,
     },
@@ -219,8 +219,10 @@ export function makeRoomStyles(c: ThemeColors) {
     },
     addBillBtn: {
       minHeight: 44,
-      borderRadius: radius.full,
-      backgroundColor: c.structure,
+      borderRadius: radius.button,
+      backgroundColor: c.surface,
+      borderWidth: 2,
+      borderColor: c.border,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -229,18 +231,19 @@ export function makeRoomStyles(c: ThemeColors) {
     },
     addBillBtnPressed: {
       backgroundColor: c.surfaceAlt,
-      transform: [{ scale: 0.97 }],
     },
     addBillBtnText: {
       ...typography.label,
-      color: c.primary,
+      color: c.text,
     },
     input: {
       flex: 1,
       minHeight: 44,
       maxHeight: 120,
-      borderRadius: radius.full,
-      backgroundColor: c.surfaceAlt,
+      borderRadius: radius.button,
+      backgroundColor: c.surface,
+      borderWidth: 2,
+      borderColor: c.border,
       paddingHorizontal: spacing.lg,
       paddingVertical: 10,
       textAlignVertical: 'center',
@@ -250,10 +253,12 @@ export function makeRoomStyles(c: ThemeColors) {
     sendIconBtn: {
       width: 44,
       height: 44,
-      borderRadius: radius.full,
+      borderRadius: radius.button,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: c.primary,
+      borderWidth: 2,
+      borderColor: c.border,
     },
     sendIconBtnDisabled: {
       backgroundColor: c.surfaceAlt,

@@ -1,36 +1,11 @@
-import { Platform } from 'react-native';
+// Neobrutalist depth: a solid ink block offset down and right, no blur.
+// boxShadow works on iOS, Android and web with the New Architecture.
+const INK = '#17131F';
 
-// Subtle elevation. Apple relies on surfaces and separators more than shadows,
-// so these stay light.
 export const shadows = {
-  card: Platform.select({
-    android: { elevation: 1 },
-    web: { boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)' } as object,
-    default: {
-      shadowColor: '#000000',
-      shadowOpacity: 0.05,
-      shadowRadius: 3,
-      shadowOffset: { width: 0, height: 1 },
-    },
-  }),
-  floating: Platform.select({
-    android: { elevation: 6 },
-    web: { boxShadow: '0 4px 16px rgba(0, 0, 0, 0.12)' } as object,
-    default: {
-      shadowColor: '#000000',
-      shadowOpacity: 0.12,
-      shadowRadius: 16,
-      shadowOffset: { width: 0, height: 4 },
-    },
-  }),
-  sheet: Platform.select({
-    android: { elevation: 6 },
-    web: { boxShadow: '0 -4px 16px rgba(0, 0, 0, 0.12)' } as object,
-    default: {
-      shadowColor: '#000000',
-      shadowOpacity: 0.12,
-      shadowRadius: 16,
-      shadowOffset: { width: 0, height: -4 },
-    },
-  }),
+  small: { boxShadow: `2px 2px 0px ${INK}` },
+  card: { boxShadow: `4px 4px 0px ${INK}` },
+  floating: { boxShadow: `5px 5px 0px ${INK}` },
+  sheet: { boxShadow: `0px -5px 0px ${INK}` },
+  none: { boxShadow: `0px 0px 0px ${INK}` },
 } as const;

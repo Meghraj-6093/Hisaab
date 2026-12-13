@@ -1,3 +1,6 @@
+import { buttonLook } from '@/styles/buttons';
+import { X } from 'lucide-react-native';
+import { IconButton } from '@/components/ui/IconButton';
 import { useAuth } from '@clerk/expo';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -9,7 +12,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  useColorScheme,
   View,
 } from 'react-native';
 import { ProUpsellSheet } from '@/components/ProUpsellSheet';
@@ -25,7 +27,7 @@ import {
 } from '@/lib/mutations';
 import { useBalances, useMyPlan, useRoomPeople } from '@/lib/queries';
 import { useSupabase } from '@/lib/supabase';
-import { colors, radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
 import type { Room, RoomPerson } from '@/types/db';
 
 
@@ -59,6 +61,10 @@ function makeStyles(c: ThemeColors) {
       left: 0,
     },
     sheet: {
+      borderTopWidth: 2,
+      borderLeftWidth: 2,
+      borderRightWidth: 2,
+      borderColor: c.border,
       width: '100%',
       maxWidth: 560,
       maxHeight: '88%',
@@ -85,16 +91,6 @@ function makeStyles(c: ThemeColors) {
       color: c.text,
       flex: 1,
     },
-    closeBtn: {
-      minWidth: 48,
-      minHeight: 48,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    closeText: {
-      ...typography.label,
-      color: c.textMuted,
-    },
     scroll: {
       gap: spacing.lg,
       paddingBottom: spacing.lg,
@@ -115,7 +111,7 @@ function makeStyles(c: ThemeColors) {
     input: {
       height: 48,
       borderRadius: radius.input,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       backgroundColor: c.bg,
       paddingHorizontal: spacing.md,
@@ -127,7 +123,7 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.border,
       gap: spacing.sm,
     },
@@ -161,7 +157,7 @@ function makeStyles(c: ThemeColors) {
       paddingHorizontal: spacing.sm,
       height: 36,
       borderRadius: radius.input,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       justifyContent: 'center',
     },
@@ -170,38 +166,21 @@ function makeStyles(c: ThemeColors) {
       color: c.danger,
     },
     primaryBtn: {
-      height: 48,
-      borderRadius: radius.button,
-      backgroundColor: c.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonLook(c).primary,
     },
     primaryBtnText: {
       ...typography.label,
       color: c.onPrimary,
     },
     secondaryBtn: {
-      height: 48,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.md,
+      ...buttonLook(c).secondary,
     },
     secondaryBtnText: {
       ...typography.label,
       color: c.text,
     },
     dangerBtn: {
-      height: 48,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.danger,
-      backgroundColor: c.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonLook(c).secondary,
     },
     dangerBtnText: {
       ...typography.label,
@@ -244,11 +223,7 @@ function makeStyles(c: ThemeColors) {
     },
     dialogDangerBtn: {
       flex: 1,
-      height: 48,
-      borderRadius: radius.button,
-      backgroundColor: c.danger,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonLook(c).danger,
     },
     dialogDangerText: {
       ...typography.label,
@@ -258,8 +233,7 @@ function makeStyles(c: ThemeColors) {
 }
 
 export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Props) {
-  const scheme = useColorScheme();
-  const c = scheme === 'dark' ? colors.dark : colors.light;
+  const c = useTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
 
   const { userId } = useAuth();
@@ -386,9 +360,7 @@ export function RoomInfoSheet({ open, room, onClose, onOpenInvite, onLeft }: Pro
             <Text style={styles.title} numberOfLines={1}>
               {room.name}
             </Text>
-            <Pressable style={styles.closeBtn} onPress={handleClose}>
-              <Text style={styles.closeText}>Close</Text>
-            </Pressable>
+            <IconButton icon={<X size={24} strokeWidth={2} color={c.textMuted} />} label="Close" onPress={handleClose} />
           </View>
 
           <ScrollView contentContainerStyle={styles.scroll}>

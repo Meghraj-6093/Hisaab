@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActivityRow } from '@/components/ActivityRow';
 import { Chip, EmptyState, Skeleton } from '@/components/ui';
 import { useGuard } from '@/lib/guard';
-import { useMyRooms, useRoomActivity } from '@/lib/queries';
+import { useActivityAmounts, useMyRooms, useRoomActivity } from '@/lib/queries';
 import { spacing, useTheme } from '@/styles/theme';
 import type { Message } from '@/types/db';
 
@@ -30,6 +30,7 @@ export default function ActivityScreen() {
   }
   all.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : b.id - a.id));
   const items = selectedRoomId ? all.filter((m) => m.room_id === selectedRoomId) : all;
+  const { data: amounts } = useActivityAmounts(all);
 
   function refreshAll() {
     void refetchRooms();
@@ -80,12 +81,17 @@ export default function ActivityScreen() {
             </ScrollView>
           ) : undefined
         }
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
+          <View style={styles.rowWrap}>
           <ActivityRow
             message={item}
+            amount={amounts?.[item.expense_id ?? item.payment_id ?? '']}
+            first={index === 0}
+            last={index === items.length - 1}
             roomName={roomNames.get(item.room_id) ?? 'Room'}
             onPress={() => router.push({ pathname: '/room/[id]', params: { id: item.room_id } })}
           />
+          </View>
         )}
         ListEmptyComponent={
           activityLoading ? (
@@ -117,6 +123,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingBottom: spacing.xxl,
     flexGrow: 1,
+  },
+  rowWrap: {
+    paddingHorizontal: spacing.md,
   },
   chips: {
     paddingHorizontal: spacing.md,

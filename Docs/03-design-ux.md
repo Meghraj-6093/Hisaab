@@ -13,47 +13,49 @@ This is the look and behaviour of every Hisaab screen, written so an AI coding t
 
 ## Design principles
 
-1. **Your number first.** Every room and balance screen leads with what you owe or are owed, in one large figure, coloured green (you get money) or orange (you owe money). Nobody should have to do sums in their head.
+1. **Your number first.** Every room and balance screen leads with what you owe or are owed, in one large figure, coloured green (you get money) or red (you owe money). Nobody should have to do sums in their head.
 2. **One tap to pay.** From anywhere you see "You owe Riya ₹450", one tap opens the Pay screen with the amount and the UPI ID already filled.
 3. **Chat is the room.** A room opens on its chat. Bills, payments and changes appear in the chat as cards, so the history reads like a WhatsApp group.
 4. **Nothing changes money silently.** Every bill, edit, delete, payment and confirmation posts a card in the chat that everyone sees.
 5. **Plain words.** Buttons start with a verb ("Add bill", "Pay ₹450"). No jargon like "settle up" without the plain meaning next to it ("Settle up: pay back what you owe").
 6. **Works one-handed.** Main actions sit in the bottom third of the screen. Touch targets are at least 48 by 48 dp.
-7. **Calm, not flashy.** Flat surfaces, one accent colour, no gradients. Glass is used only for navigation chrome (the iOS 26 tab bar), never behind scrolling content. Motion only where it explains a change.
+7. **One loud thing per screen.** Restrained neobrutalism: ink outlines and flat fills, with the lilac fill kept for the balance card and toasts. Green and red mean money and nothing else. Motion only where it explains a change.
 
 ## Visual system
 
-All values live in `styles/theme/` (`colors.ts`, `typography.ts`, `spacing.ts`, `elevation.ts`) and are read through `useTheme()` in `styles/theme/index.ts`, which follows the phone's light or dark setting. No screen or component writes a colour, size or font value directly. The palette is Apple's system colours: the background is 60% of the screen, surfaces 30%, and the indigo accent 10%. Money colours are used for money only.
+All values live in `styles/theme/` (`colors.ts`, `typography.ts`, `spacing.ts`, `elevation.ts`) and are read through `useTheme()` in `styles/theme/index.ts`. The app is light only: it does not follow the phone’s dark setting. No screen or component writes a colour, size or font value directly. The background is cool grey paper, cards are white, outlines are ink and aubergine is the action colour (roughly 60 / 30 / 10). Lilac (`highlight`) is for the balance card and toasts, one balance card per screen. Money colours are used for money only.
 
 ### Colour tokens
 
-Every text and background pair passes WCAG AA contrast (4.5:1 for body text, 3:1 for large text and icons).
+The main pairs pass WCAG AA (4.5:1 for body text, 3:1 for large text and icons). Four do not reach 4.5:1, so avoid them for small text: `textFaint` on `highlight` (3.9:1) and on `bubbleMine` (4.46:1), and the `travel` category colour on `structure` (4.46:1). The `travel`, `food`, `shopping` and `fun` category colours are also below 4.5:1 on `highlight`.
 
-| Token | Light | Dark | Used for |
-| --- | --- | --- | --- |
-| bg | #F2F2F7 | #000000 | Screen background (60%) |
-| structure | #E5E5EA | #2C2C2E | Tab bar, grouped fills, selected chips |
-| surface | #FFFFFF | #1C1C1E | Cards, sheets, input fields (30%) |
-| surfaceAlt | #F2F2F7 | #2C2C2E | Unselected chips, skeletons, segmented track |
-| border | #D1D1D6 | #38383A | Dividers, 1 px card and input borders |
-| primary | #5856D6 | #7D7AFF | Main buttons, links, active tab, focus ring (10%) |
-| primaryPressed | #4A48C0 | #6A67F0 | Pressed state of primary |
-| onPrimary | #FFFFFF | #000000 | Text and icons on a primary button or selected chip |
-| text | #000000 | #FFFFFF | Main text |
-| textMuted | #6C6C70 | #98989D | Secondary text, timestamps |
-| textFaint | #8E8E93 | #8E8E93 | Placeholders, disabled labels |
-| positive | #248A3D | #30D158 | "You get back", confirmed payments |
-| negative | #D70015 | #FF453A | "You owe" (with arrow) |
-| warning | #B25000 | #FFD60A | Pending payment, Pro ending soon |
-| danger | #D70015 | #FF453A | Delete, leave, real errors |
-| dangerPressed | #B0000F | #FF6B63 | Pressed state of danger |
-| onDanger | #FFFFFF | #000000 | Text and icons on filled danger confirm buttons |
-| info | #0A84FF | #64D2FF | Info banners |
-| bubbleMine | #E4E3FB | #2B2A55 | Your chat messages |
-| bubbleOther | #FFFFFF | #1C1C1E | Other people's chat messages |
-| overlay | rgba(0,0,0,0.4) | rgba(0,0,0,0.6) | Behind sheets and dialogs |
+| Token | Value | Used for |
+| --- | --- | --- |
+| bg | #F4F4F8 | Screen background |
+| structure | #E8E7F0 | Headers, balance strip, date and system labels |
+| highlight | #D8CCFF | Balance cards, toasts |
+| surface | #FFFFFF | Cards, sheets, input fields |
+| surfaceAlt | #E8E7F0 | Pressed rows, skeletons, disabled controls |
+| border | #17131F | Outlines and shadows |
+| primary | #3D1A78 | Main buttons, links, active tab, focus ring |
+| primaryPressed | #2B1058 | Pressed state of primary |
+| onPrimary | #FFFFFF | Text and icons on primary |
+| text | #17131F | Main text |
+| textMuted | #56536A | Secondary text, timestamps |
+| textFaint | #65627A | Placeholders, disabled button outlines |
+| positive | #0A5C36 | "You get back", confirmed payments |
+| negative | #A3161F | "You owe" (with arrow) |
+| warning | #8A3B00 | Pending payment, Pro ending soon |
+| danger | #A3161F | Delete, leave, real errors |
+| dangerPressed | #7F1018 | Pressed state of danger |
+| onDanger | #FFFFFF | Text and icons on filled danger buttons |
+| info | #3D1A78 | Info banners |
+| bubbleMine | #E4DCFF | Your chat messages, update banner |
+| bubbleOther | #FFFFFF | Other people's chat messages |
+| overlay | rgba(23,19,31,0.5) | Behind sheets and dialogs |
+| qrBg | #FFFFFF | Behind QR codes |
 
-Category colours (`colors.categories`) and the 8-colour avatar palette (`colors.avatarPalette`) are also defined per theme in `colors.ts`.
+Category colours (`colors.categories`) and the 8-colour avatar palette (`colors.avatarPalette`) are also defined in `colors.ts`.
 
 Never show money state by colour alone: "You owe" and "You get back" are always written out, and the arrow icon (up for owe, down for get back) goes with the colour.
 
@@ -76,9 +78,10 @@ Font: the system font on iOS (San Francisco), and Inter on Android and web (`@ex
 ### Spacing, size and shape
 
 - **Spacing scale (pt, 8 pt grid):** `xs` 4, `sm` 8, `md` 16, `xl` 24, `xxxl` 32, `xxxxl` 40. `lg` and `xxl` alias `md` and `xl` for readability. Screen side padding is `md` (16). Space between cards is `sm` (8) to `md` (16). Space between sections is `xl` (24).
-- **Radius:** `input` 10, `button` 14, `card` 16, `bubble` 18 (`bubbleTail` 4 on the corner nearest the sender), `sheet` 24 for bottom sheets' top corners, `full` for avatars and pills.
-- **Touch targets:** at least 44 by 44 pt, even when the icon is 24. Primary buttons are 50 pt tall.
-- **Elevation:** flat by default. Cards use `shadows.card` (a faint shadow plus a 1 px `border`). Only bottom sheets (`shadows.sheet`) and floating controls (`shadows.floating`) get a stronger shadow.
+- **Radius:** `input` 10, `button` 10, `card` 14, `bubble` 14 (`bubbleTail` 2 on the corner nearest the sender), `sheet` 20 for bottom sheets’ top corners, `full` for avatars and labels.
+- **Outlines:** 2 px (`stroke`) in `border` on cards, controls, avatars and dividers.
+- **Touch targets:** at least 48 by 48 dp, even when the icon is 24. Chips (38 tall, with extra hit slop) and segments (40 tall) are the smaller exceptions. Primary buttons are 50 pt tall.
+- **Elevation:** hard ink shadows with no blur (`boxShadow`, from `shadows` in `elevation.ts`: `card` 4 px, `floating` 5 px, `sheet` 5 px upward), only on the balance card, the primary and filled danger buttons, toasts and bottom sheets. A pressed primary button moves into its shadow. Everything else is an outline.
 - **Widths on web:** content is centred with a max width of 560 px, so the web app and a desktop browser look the same.
 
 ### Icons
@@ -89,7 +92,7 @@ Fixed icon for each idea: Wallet (balances), Receipt (bill), Send (pay), CheckCi
 
 Avatars: a 36 pt circle with the person's initials on a colour picked from the 8-colour avatar palette by a hash of their user id, so each person keeps one colour everywhere. Rooms are shown by name and initials. Room emoji are not shown in the app, and push notification titles use the room name only.
 
-Category icons and labels (the same list as the database): food (Utensils, "Food"), travel (Car, "Travel"), stay (BedDouble, "Stay"), rent (Home, "Rent"), utilities (Zap, "Bills and utilities"), groceries (ShoppingBasket, "Groceries"), shopping (ShoppingBag, "Shopping"), fun (PartyPopper, "Fun"), other (Tag, "Other").
+Category icons and labels (the same list as the database): food (Utensils, "Food"), travel (Car, "Travel"), stay (Bed, "Stay"), rent (Home, "Rent"), utilities (Zap, "Bills & utilities"), groceries (ShoppingBasket, "Groceries"), shopping (ShoppingBag, "Shopping"), fun (PartyPopper, "Fun"), other (Tag, "Other").
 
 ### Motion
 
@@ -104,16 +107,17 @@ Core UI primitives live in `/components/ui/`, reading tokens from `useTheme()` i
 
 | Component | Props | Looks and behaves |
 | --- | --- | --- |
-| Button | label, onPress, variant (`primary`, `secondary`, `ghost`, `danger`, `dangerSolid`), icon?, loading?, disabled?, helperText?, fullWidth? | Min height 50, radius 14, label in `bodyStrong`. Primary: `primary` fill, `onPrimary` text. Secondary: `surface` fill with 1 px `border`. Ghost: transparent fill, `primary` text. Danger: `danger` text on `surface` border. DangerSolid: `danger` fill with `onDanger` text for destructive confirm dialogs. |
+| Button | label, onPress, variant (`primary`, `secondary`, `ghost`, `danger`, `dangerSolid`), icon?, loading?, disabled?, helperText?, fullWidth? | Min height 50, label in `bodyStrong`. All but ghost have a 2 px outline; only primary and DangerSolid have a shadow. Primary: `primary` fill. Secondary: `surface` fill. Danger: `danger` text on `surface`. |
 | IconButton | icon, label, onPress, badge?, disabled? | Min 48 by 48 touch area, 24 dp Lucide icon, required `accessibilityLabel`. |
-| ScreenHeader | title, subtitle?, showBack?, onBack?, backLabel?, onTitlePress?, left?, right? | Centered `maxWidth: 560` header on a `structure` surface with 1 px bottom `border`. Supports optional back button (`showBack`) and tappable title. |
-| Card | children, tone (`surface` \| `structure`), style? | Radius 16 (`radius.card`), 16 pt padding, `shadows.card` and 1 px `border` on `surface` or `structure` fill. |
-| ListRow | title, subtitle?, left?, right?, onPress?, accessibilityLabel? | Min height 52 grouped list row with optional press feedback and web pointer cursor. |
+| ScreenHeader | title, subtitle?, showBack?, onBack?, backLabel?, onTitlePress?, left?, right? | Centered `maxWidth: 560` header on a `structure` surface, 64 pt tall, matching the tab headers. Supports optional back button (`showBack`) and tappable title. |
+| Card | children, tone (`surface` \| `structure`), style? | `radius.card`, 16 pt padding, 2 px `border`. `tone="structure"` is the balance card: `highlight` fill and `shadows.card`. |
+| ListRow | title, subtitle?, left?, right?, onPress?, accessibilityLabel? | Min height 56 grouped list row with optional press feedback and web pointer cursor. |
 | Avatar | userId?, name, size (`28`, `36`, `44`, `56`), emoji? | Circle with user initials hashed to one of 8 palette colours (`colors.avatarPalette`). Room emoji is no longer passed in, so room avatars show initials. |
 | Money | paise, tone (`neutral`, `positive`, `negative`, `muted`), direction? (`owe`, `getBack`, `settled`), prefix?, size? | Tabular INR amount with directional Lucide arrow (`ArrowDownLeft` / `ArrowUpRight` / `CheckCircle2`). Money state colours are always paired with words and arrows. |
-| Chip | label, selected, onPress, icon?, disabled? | Compact selectable pill. Unselected: `surfaceAlt` fill with `text`. Selected: `primary` fill with `onPrimary` text. |
+| Chip | label, selected, onPress, icon?, disabled? | Outlined chip. Unselected: `surface` fill. Selected: `primary` fill with `onPrimary` text. |
+| ActivityRow | message, roomName, amount?, first, last, onPress | History row on Home and Activity. Rows join into one outlined list: icon by kind, sentence, room and time, and the amount on the right (struck through when the bill is deleted or the payment rejected or cancelled). |
 | SegmentedControl | options, value, onChange | Tablist track with optional `locked` Crown indicator (used for Equal / Exact / Percent / Items and Spending date ranges). |
-| TextField | label, value, onChangeText, helper?, error?, valid?, ...TextInputProps | Label above input box (`minHeight: 48`, radius 10 = `radius.input`), `primary` border + 2 px web outline on focus, `danger` border and live error text on error. |
+| TextField | label, value, onChangeText, helper?, error?, valid?, ...TextInputProps | Label above input box (`minHeight: 48`, radius 10 = `radius.input`), `primary` border + web focus ring on focus, `danger` border and live error text on error. |
 | BottomSheet | open, onClose, title, children, scrollable? | Centred (`maxWidth: 560`) bottom sheet with handle, close `IconButton`, `shadows.sheet`, backdrop dismiss, and optional `ScrollView`. |
 | EmptyState | icon?, title, body, actionLabel?, onAction? | Centred empty card with icon, heading, body text, and single action button. |
 | Skeleton | width?, height?, borderRadius? | `surfaceAlt` loading placeholder block. |
@@ -177,12 +181,12 @@ Each screen is described top to bottom. "Calls" names the database function or A
 
 - **Header:** `ScreenHeader` (`Rooms`) with a `Crown` icon button opening `/pro`.
 - **Balance hero (`structure` card):** overall total across active rooms (`You get back` / `You owe` / `All settled` with arrow and display `Money`), plus active free-room count (`X of 3 free active rooms`) and a `Get Pro` button for Free users.
-- **List:** active room cards ordered by `last_message_at`, each showing an emoji avatar, room name up to two lines with full width, member count + role, and a bottom balance strip (words + arrow + tabular `Money`). Collapsible `Archived` rooms appear at the bottom.
+- **List:** active room cards ordered by `last_message_at`, each showing an initials avatar, room name up to two lines with full width, member count + role, and a bottom balance strip (words + arrow + tabular `Money`). Collapsible `Archived` rooms appear at the bottom.
 - **Bottom actions:** side-by-side `Create room` (primary) and `Join with code` (secondary) sticky above the bottom tab bar.
 
 ### Room chat (`/room/[id]`)
 
-- **Header & balance strip:** slim `ScreenHeader` (back to `/rooms`, tappable emoji/title opening `RoomInfoSheet`, and `UserPlus` invite button) paired with a `structure` balance strip (`You get back` / `You owe` / `All settled` + `Balances` action).
+- **Header & balance strip:** slim `ScreenHeader` (back to `/rooms`, tappable title opening `RoomInfoSheet`, and `UserPlus` invite button) paired with a `structure` balance strip (`You get back` / `You owe` / `All settled` + `Balances` action).
 - **Feed & composer:** inverted `FlatList` with day separators, chat bubbles, `BillCard`s (Lucide category icon, total, payer, and your share with arrow/words), `PaymentCard`s (`Got it`, `Not received`, `Cancel payment`), loading `Skeleton`, `EmptyState` (`Add bill`), and a thumb-reachable composer (`Add bill` primary button, `Message` input, and `SendHorizontal` icon button).
 
 ### Add bill and Edit bill (`/bill/new`, `/bill/[id]`)
@@ -324,19 +328,19 @@ Chat message pushes are grouped per room (Android notification `tag` = room id) 
 
 ## Accessibility
 
-- **Contrast:** use only the colour tokens; they were checked to pass WCAG AA in both themes.
+- **Contrast:** use only the colour tokens; the app is light only, and the pairs that fall short of WCAG AA are listed under Colour tokens.
 - **Screen readers:** every IconButton has a label ("Open balances", "Send message"). Amounts are read as words by giving the Text an `accessibilityLabel` like "You owe 333 rupees 33 paise". BillCard and PaymentCard are one focusable item each with a full sentence label ("Bill, Villa, 1000 rupees, paid by Asha, your share 333 rupees 33 paise").
 - **Text size:** all text scales with the phone setting up to 1.6x; layouts must wrap, not cut off. Test at the largest size.
 - **Touch:** 48 dp minimum targets, 8 dp minimum gap between targets.
 - **Not colour alone:** owe and get back always have words and an arrow; payment status always has a word and an icon.
-- **Focus on web:** visible focus ring (2 px primary outline, 2 px offset) on every pressable element, and everything reachable with Tab.
+- **Focus on web:** visible focus ring (3 px primary outline, 2 px offset, set in `app/+html.tsx`) on every pressable element, and everything reachable with Tab.
 - **Forms:** every field has a visible label; errors are announced (`accessibilityLiveRegion="polite"` on Android, `aria-live` on web).
 - **Motion:** respect reduce motion as described under Motion.
 - **Haptics:** only as an extra, never the only signal.
 
 ## Download site and iPhone web app
 
-The download site is plain HTML, CSS and JavaScript in separate files (`/site/index.html`, `/site/join.html`, `/site/styles.css`, `/site/app.js`, `/site/latest.json`, `/site/img/`), deployed as its own Vercel project. It uses the same colour tokens and Inter font as the app, written as CSS variables in `styles.css` with a `prefers-color-scheme: dark` block.
+The download site is plain HTML, CSS and JavaScript in separate files (`/site/index.html`, `/site/join.html`, `/site/styles.css`, `/site/app.js`, `/site/latest.json`, `/site/img/`), deployed as its own Vercel project. It uses the Inter font, with colour tokens as CSS variables in `css/site.css`. It has not yet been restyled to match the app: it keeps the earlier teal palette and a dark mode.
 
 ### Home page (`index.html`)
 
@@ -370,6 +374,6 @@ The app reads this once a day to show the update Banner, and the site reads it f
 ### iPhone web app (Expo web build)
 
 - Built with `npx expo export --platform web` and deployed as its own Vercel project (the one that also holds `/api`). Uses `output: "single"` in `app.json`'s `web` section so every route serves the app.
-- Home Screen setup in `app.json` `web`: `name` "Hisaab", `shortName` "Hisaab", `themeColor` "#0E7C66", `backgroundColor` "#F7F7F5", `display` "standalone", and a 512 px icon. Add `<meta name="apple-mobile-web-app-capable" content="yes">`, an `apple-touch-icon` (180 px) and the status bar style in `app/+html.tsx`.
+- Home Screen setup in `public/manifest.json`: `name` "Hisaab", `short_name` "Hisaab", `theme_color` "#E8E7F0", `background_color` "#F4F4F8", `display` "standalone", and a 512 px icon. Add `<meta name="apple-mobile-web-app-capable" content="yes">`, an `apple-touch-icon` (180 px) and the status bar style in `app/+html.tsx`.
 - Layout is the same as the Android app, centred at 560 px wide on large screens, and respects the iPhone notch with `react-native-safe-area-context`.
 - Differences from Android: no push notifications, no app-switch buttons on Pay, QR is saved by press and hold, and files from Export download instead of opening the share sheet.

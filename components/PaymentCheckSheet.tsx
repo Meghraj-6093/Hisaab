@@ -1,3 +1,4 @@
+import { buttonLook } from '@/styles/buttons';
 import { useMemo } from 'react';
 import {
   ActivityIndicator,
@@ -5,11 +6,10 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  useColorScheme,
   View,
 } from 'react-native';
 import { formatINR } from '@/lib/money';
-import { colors, radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
 
 type Props = {
   open: boolean;
@@ -37,6 +37,10 @@ function makeStyles(c: ThemeColors) {
       left: 0,
     },
     sheet: {
+      borderTopWidth: 2,
+      borderLeftWidth: 2,
+      borderRightWidth: 2,
+      borderColor: c.border,
       width: '100%',
       maxWidth: 560,
       backgroundColor: c.surface,
@@ -66,11 +70,7 @@ function makeStyles(c: ThemeColors) {
       color: c.danger,
     },
     primaryButton: {
-      backgroundColor: c.primary,
-      borderRadius: radius.button,
-      height: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonLook(c).primary,
     },
     primaryButtonPressed: {
       backgroundColor: c.primaryPressed,
@@ -85,13 +85,7 @@ function makeStyles(c: ThemeColors) {
     },
     secondaryButton: {
       flex: 1,
-      backgroundColor: c.surface,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.border,
-      height: 48,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonLook(c).secondary,
     },
     secondaryButtonText: {
       ...typography.label,
@@ -112,8 +106,7 @@ export function PaymentCheckSheet({
   onConfirmPaid,
   onClose,
 }: Props) {
-  const scheme = useColorScheme();
-  const c = scheme === 'dark' ? colors.dark : colors.light;
+  const c = useTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
 
   return (

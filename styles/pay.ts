@@ -1,5 +1,5 @@
 import { Platform, StyleSheet } from 'react-native';
-import { radius, shadows, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, tabularNums, typography, type ThemeColors } from '@/styles/theme';
 
 export function makePayStyles(c: ThemeColors) {
   return StyleSheet.create({
@@ -53,7 +53,7 @@ export function makePayStyles(c: ThemeColors) {
       ...typography.display,
       ...tabularNums,
       color: c.text,
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.primary,
       paddingVertical: 2,
       textAlign: 'left',
@@ -118,10 +118,9 @@ export function makePayStyles(c: ThemeColors) {
       flexGrow: 1,
       minHeight: 52,
       borderRadius: radius.button,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       backgroundColor: c.surface,
-      ...shadows.card,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: spacing.md,
@@ -146,7 +145,7 @@ export function makePayStyles(c: ThemeColors) {
       backgroundColor: c.qrBg,
       padding: spacing.lg,
       borderRadius: radius.card,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
     },
     qrActions: {

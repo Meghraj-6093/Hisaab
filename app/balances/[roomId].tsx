@@ -82,7 +82,7 @@ function netMeta(netPaise: number, isSelf: boolean): {
       direction: 'owe',
     };
   }
-  return { words: 'Settled', tone: 'muted', direction: 'settled' };
+  return { words: 'All settled', tone: 'muted', direction: 'settled' };
 }
 
 export default function BalancesScreen() {

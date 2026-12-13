@@ -13,7 +13,7 @@ import type { ComponentType } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Money, Skeleton } from '@/components/ui';
 import { formatINR } from '@/lib/money';
-import { fonts, radius, shadows, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
+import { fonts, radius, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
 import type { Expense, ExpenseCategory } from '@/types/db';
 
 type IconComponent = ComponentType<{ size?: number; strokeWidth?: number; color?: string }>;
@@ -54,12 +54,29 @@ function makeStyles(c: ThemeColors) {
     card: {
       backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       padding: spacing.md,
       gap: spacing.xs,
       minWidth: 230,
-      ...shadows.card,
+    },
+    deletedCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: 44,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.card,
+      borderWidth: 2,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+    },
+    deletedTitle: {
+      ...typography.label,
+      color: c.textMuted,
+      textDecorationLine: 'line-through',
+      flexShrink: 1,
     },
     cardPressed: {
       backgroundColor: c.surfaceAlt,
@@ -98,10 +115,6 @@ function makeStyles(c: ThemeColors) {
       ...typography.heading,
       color: c.text,
     },
-    titleDeleted: {
-      textDecorationLine: 'line-through',
-      color: c.textMuted,
-    },
     totalRow: {
       flexDirection: 'row',
       alignItems: 'baseline',
@@ -117,7 +130,7 @@ function makeStyles(c: ThemeColors) {
     shareRow: {
       marginTop: 2,
       paddingTop: spacing.xs,
-      borderTopWidth: 1,
+      borderTopWidth: 2,
       borderTopColor: c.border,
       flexDirection: 'row',
       alignItems: 'center',
@@ -186,14 +199,34 @@ export function BillCard({
 
   const lent = iPaid ? expense.amount_paise - myShare : 0;
   let accessibilitySummary = 'Not in this bill';
-  if (deleted) {
-    accessibilitySummary = 'Bill deleted';
-  } else if (iPaid && lent > 0) {
+  if (iPaid && lent > 0) {
     accessibilitySummary = `You lent ${formatINR(lent)}`;
   } else if (iPaid) {
     accessibilitySummary = 'Paid for yourself';
   } else if (myShare > 0) {
     accessibilitySummary = `Your share ${formatINR(myShare)}`;
+  }
+
+  if (deleted) {
+    return (
+      <View style={[styles.wrap, mine ? styles.wrapMine : styles.wrapOther]}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.deletedCard,
+            pressed && styles.cardPressed,
+            Platform.OS === 'web' && ({ cursor: 'pointer' } as object),
+          ]}
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`Bill, ${expense.title}, Bill deleted`}
+        >
+          <Text style={styles.deletedTitle} numberOfLines={1}>
+            {expense.title}
+          </Text>
+          <Text style={styles.mutedLine}>Deleted</Text>
+        </Pressable>
+      </View>
+    );
   }
 
   return (
@@ -223,23 +256,19 @@ export function BillCard({
           </View>
         </View>
 
-        <Text style={[styles.title, deleted && styles.titleDeleted]} numberOfLines={2}>
+        <Text style={styles.title} numberOfLines={2}>
           {expense.title}
         </Text>
 
-        {!deleted ? (
-          <View style={styles.totalRow}>
-            <Money paise={expense.amount_paise} tone="neutral" size="title" />
-            <Text style={styles.paidBy} numberOfLines={1}>
-              Paid by {iPaid ? 'you' : payerName}
-            </Text>
-          </View>
-        ) : null}
+        <View style={styles.totalRow}>
+          <Money paise={expense.amount_paise} tone="neutral" size="title" />
+          <Text style={styles.paidBy} numberOfLines={1}>
+            Paid by {iPaid ? 'you' : payerName}
+          </Text>
+        </View>
 
         <View style={styles.shareRow}>
-          {deleted ? (
-            <Text style={styles.mutedLine}>Bill deleted</Text>
-          ) : iPaid && lent > 0 ? (
+          {iPaid && lent > 0 ? (
             <>
               <Text style={styles.shareLabelPositive}>You lent</Text>
               <Money paise={lent} tone="positive" direction="getBack" size="label" />

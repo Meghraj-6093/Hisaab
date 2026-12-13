@@ -28,10 +28,9 @@ export function makeSettingsStyles(c: ThemeColors) {
       color: c.text,
     },
     sectionLabel: {
-      ...typography.caption,
-      color: c.textMuted,
+      ...typography.heading,
+      color: c.text,
       marginBottom: -spacing.sm,
-      paddingHorizontal: spacing.xs,
     },
     profileHeader: {
       flexDirection: 'row',
@@ -53,6 +52,7 @@ export function makeSettingsStyles(c: ThemeColors) {
     },
     rowsCard: {
       padding: 0,
+      gap: 0,
       overflow: 'hidden',
     },
     rowItem: {
@@ -65,7 +65,7 @@ export function makeSettingsStyles(c: ThemeColors) {
       gap: spacing.md,
     },
     rowDivider: {
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.border,
     },
     rowLeft: {
@@ -126,7 +126,7 @@ export function makeSettingsStyles(c: ThemeColors) {
       maxWidth: 420,
       backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       padding: spacing.xl,
       gap: spacing.md,

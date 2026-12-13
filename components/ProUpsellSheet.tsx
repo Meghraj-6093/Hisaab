@@ -1,8 +1,9 @@
+import { buttonLook } from '@/styles/buttons';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Modal, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ProFeature } from '@/lib/errors';
-import { colors, radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
 
 const FEATURE_COPY: Record<ProFeature, { title: string; body: string }> = {
   general: {
@@ -61,6 +62,10 @@ function makeStyles(c: ThemeColors) {
       left: 0,
     },
     sheet: {
+      borderTopWidth: 2,
+      borderLeftWidth: 2,
+      borderRightWidth: 2,
+      borderColor: c.border,
       width: '100%',
       maxWidth: 560,
       backgroundColor: c.surface,
@@ -100,22 +105,15 @@ function makeStyles(c: ThemeColors) {
       color: c.text,
     },
     primaryBtn: {
-      minHeight: 48,
-      borderRadius: radius.button,
-      backgroundColor: c.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
       marginTop: spacing.xs,
+      ...buttonLook(c).primary,
     },
     primaryBtnText: {
       ...typography.label,
       color: c.onPrimary,
     },
     secondaryBtn: {
-      minHeight: 48,
-      borderRadius: radius.button,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonLook(c).secondary,
     },
     secondaryBtnText: {
       ...typography.label,
@@ -125,8 +123,7 @@ function makeStyles(c: ThemeColors) {
 }
 
 export function ProUpsellSheet({ open, feature, onClose }: Props) {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const c = colors[scheme];
+  const c = useTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
 
   const copy = feature ? FEATURE_COPY[feature] : FEATURE_COPY.general;

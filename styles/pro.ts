@@ -57,13 +57,14 @@ export function makeProStyles(c: ThemeColors) {
     },
     rowsCard: {
       padding: 0,
+      gap: 0,
       overflow: 'hidden',
     },
     listHeader: {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.lg,
       paddingBottom: spacing.sm,
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.border,
     },
     sectionHeading: {
@@ -77,7 +78,7 @@ export function makeProStyles(c: ThemeColors) {
       minHeight: 52,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.md,
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.border,
       gap: spacing.md,
     },
@@ -110,7 +111,7 @@ export function makeProStyles(c: ThemeColors) {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.lg,
       paddingBottom: spacing.sm,
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.border,
     },
     compareHeading: {
@@ -154,7 +155,7 @@ export function makeProStyles(c: ThemeColors) {
     noticeBox: {
       backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       padding: spacing.md,
       flexDirection: 'row',
@@ -189,7 +190,7 @@ export function makeProStyles(c: ThemeColors) {
       maxWidth: 420,
       backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       padding: spacing.xl,
       gap: spacing.md,

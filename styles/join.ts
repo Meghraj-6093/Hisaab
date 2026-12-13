@@ -25,7 +25,7 @@ export function makeJoinStyles(c: ThemeColors) {
     previewCard: {
       backgroundColor: c.structure,
       borderRadius: radius.card,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       padding: spacing.lg,
       flexDirection: 'row',

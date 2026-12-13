@@ -94,7 +94,7 @@ function WebTabBar({ state, emitter, navigateToTab, insets }: TabBarProps) {
       style={[
         styles.outer,
         {
-          backgroundColor: c.structure,
+          backgroundColor: c.surface,
           borderTopColor: c.border,
           paddingBottom: Math.max(insets.bottom, spacing.xs),
         },
@@ -105,7 +105,7 @@ function WebTabBar({ state, emitter, navigateToTab, insets }: TabBarProps) {
           if (!isTabKey(route.name)) return null;
           const { label, Icon } = TAB_META[route.name];
           const focused = state.index === index;
-          const tint = focused ? c.primary : c.textMuted;
+          const tint = c.text;
 
           const onPress = () => {
             const event = emitter.emit({
@@ -132,7 +132,14 @@ function WebTabBar({ state, emitter, navigateToTab, insets }: TabBarProps) {
                 { cursor: 'pointer' } as object,
               ]}
             >
-              <Icon size={24} strokeWidth={2} color={tint} />
+              <View
+                style={[
+                  styles.iconPill,
+                  focused && { backgroundColor: c.primary, borderColor: c.border },
+                ]}
+              >
+                <Icon size={22} strokeWidth={2} color={focused ? c.onPrimary : c.text} />
+              </View>
               <Text
                 style={[
                   styles.label,
@@ -152,7 +159,7 @@ function WebTabBar({ state, emitter, navigateToTab, insets }: TabBarProps) {
 
 const styles = StyleSheet.create({
   outer: {
-    borderTopWidth: 1,
+    borderTopWidth: 2,
     width: '100%',
   },
   inner: {
@@ -169,6 +176,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: spacing.xs,
     gap: 2,
+  },
+  iconPill: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 2,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
   label: {
     fontSize: 12,

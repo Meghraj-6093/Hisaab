@@ -22,7 +22,7 @@ export function makeIndexStyles(c: ThemeColors) {
       padding: spacing.xl,
       borderRadius: radius.card,
       backgroundColor: c.structure,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       gap: spacing.xs,
     },

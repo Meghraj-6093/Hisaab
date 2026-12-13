@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useUpdateCheck } from '@/lib/update';
-import { colors, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
 
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     banner: {
       backgroundColor: c.bubbleMine,
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.primary,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.sm,
@@ -45,8 +45,7 @@ function makeStyles(c: ThemeColors) {
 }
 
 export function UpdateBanner() {
-  const scheme = useColorScheme();
-  const c = scheme === 'dark' ? colors.dark : colors.light;
+  const c = useTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
   const update = useUpdateCheck();
   const [dismissed, setDismissed] = useState(false);

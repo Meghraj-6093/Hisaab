@@ -1,6 +1,6 @@
 import { Crown } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { radius, shadows, spacing, typography, useTheme } from '@/styles/theme';
+import { radius, spacing, typography, useTheme } from '@/styles/theme';
 
 export type SegmentOption<T extends string> = {
   value: T;
@@ -25,7 +25,7 @@ export function SegmentedControl<T extends string>({
     <View
       style={[
         styles.track,
-        { backgroundColor: c.surfaceAlt, borderColor: c.border },
+        { backgroundColor: c.surface, borderColor: c.border },
       ]}
       accessibilityRole="tablist"
     >
@@ -41,25 +41,24 @@ export function SegmentedControl<T extends string>({
             style={({ pressed }) => [
               styles.segment,
               active && {
-                backgroundColor: c.surface,
+                backgroundColor: c.primary,
                 borderColor: c.border,
-                borderWidth: 1,
+                borderWidth: 2,
               },
-              active && shadows.card,
-              pressed && !active && { backgroundColor: c.structure },
+              pressed && !active && { backgroundColor: c.surfaceAlt },
             ]}
           >
             <Text
               style={[
                 typography.label,
-                { color: active ? c.primary : c.textMuted },
+                { color: active ? c.onPrimary : c.textMuted },
               ]}
               numberOfLines={1}
             >
               {opt.label}
             </Text>
             {opt.locked ? (
-              <Crown size={14} strokeWidth={2} color={active ? c.primary : c.warning} />
+              <Crown size={14} strokeWidth={2} color={active ? c.onPrimary : c.warning} />
             ) : null}
           </Pressable>
         );
@@ -72,7 +71,7 @@ const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
     borderRadius: radius.button,
-    borderWidth: 1,
+    borderWidth: 2,
     padding: spacing.xs,
     gap: spacing.xs,
   },

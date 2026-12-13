@@ -1,3 +1,6 @@
+import { buttonLook } from '@/styles/buttons';
+import { X } from 'lucide-react-native';
+import { IconButton } from '@/components/ui/IconButton';
 import * as Clipboard from 'expo-clipboard';
 import { useMemo, useState } from 'react';
 import {
@@ -7,10 +10,9 @@ import {
   Share,
   StyleSheet,
   Text,
-  useColorScheme,
   View,
 } from 'react-native';
-import { colors, radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
 import type { Room } from '@/types/db';
 
 type Props = {
@@ -35,6 +37,10 @@ function makeStyles(c: ThemeColors) {
       left: 0,
     },
     sheet: {
+      borderTopWidth: 2,
+      borderLeftWidth: 2,
+      borderRightWidth: 2,
+      borderColor: c.border,
       width: '100%',
       maxWidth: 560,
       backgroundColor: c.surface,
@@ -59,16 +65,6 @@ function makeStyles(c: ThemeColors) {
       ...typography.title,
       color: c.text,
     },
-    closeBtn: {
-      minWidth: 48,
-      minHeight: 48,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    closeText: {
-      ...typography.label,
-      color: c.textMuted,
-    },
     subtitle: {
       ...typography.body,
       color: c.textMuted,
@@ -76,7 +72,7 @@ function makeStyles(c: ThemeColors) {
     codeBox: {
       backgroundColor: c.surfaceAlt,
       borderRadius: radius.card,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       paddingVertical: spacing.xl,
       paddingHorizontal: spacing.lg,
@@ -101,12 +97,7 @@ function makeStyles(c: ThemeColors) {
     },
     primaryButton: {
       flex: 1,
-      backgroundColor: c.primary,
-      borderRadius: radius.button,
-      height: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
+      ...buttonLook(c).primary,
     },
     primaryButtonPressed: {
       backgroundColor: c.primaryPressed,
@@ -117,23 +108,14 @@ function makeStyles(c: ThemeColors) {
     },
     secondaryButton: {
       flex: 1,
-      backgroundColor: c.surface,
-      borderRadius: radius.button,
-      borderWidth: 1,
-      borderColor: c.border,
-      height: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
+      ...buttonLook(c).secondary,
     },
     secondaryButtonText: {
       ...typography.label,
       color: c.text,
     },
     openRoomButton: {
-      height: 48,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonLook(c).secondary,
     },
     openRoomText: {
       ...typography.label,
@@ -148,8 +130,7 @@ function makeStyles(c: ThemeColors) {
 }
 
 export function InviteSheet({ room, onClose, onOpenRoom }: Props) {
-  const scheme = useColorScheme();
-  const c = scheme === 'dark' ? colors.dark : colors.light;
+  const c = useTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
 
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -199,9 +180,7 @@ export function InviteSheet({ room, onClose, onOpenRoom }: Props) {
           <View style={styles.handle} />
           <View style={styles.headerRow}>
             <Text style={styles.title}>Invite friends</Text>
-            <Pressable style={styles.closeBtn} onPress={onClose} accessibilityLabel="Close">
-              <Text style={styles.closeText}>Close</Text>
-            </Pressable>
+            <IconButton icon={<X size={24} strokeWidth={2} color={c.textMuted} />} label="Close" onPress={onClose} />
           </View>
 
           <Text style={styles.subtitle}>

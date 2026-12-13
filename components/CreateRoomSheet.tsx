@@ -1,3 +1,6 @@
+import { buttonLook } from '@/styles/buttons';
+import { X } from 'lucide-react-native';
+import { IconButton } from '@/components/ui/IconButton';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -8,12 +11,11 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  useColorScheme,
   View,
 } from 'react-native';
 import { dbErrorText, proFeatureFromError, type ProFeature } from '@/lib/errors';
 import { useCreateRoom } from '@/lib/mutations';
-import { colors, radius, spacing, typography, type ThemeColors } from '@/styles/theme';
+import { radius, spacing, typography, useTheme, type ThemeColors } from '@/styles/theme';
 import type { Room } from '@/types/db';
 
 // Rooms no longer show an emoji. The API still expects one, so save this default.
@@ -42,6 +44,10 @@ function makeStyles(c: ThemeColors) {
       left: 0,
     },
     sheet: {
+      borderTopWidth: 2,
+      borderLeftWidth: 2,
+      borderRightWidth: 2,
+      borderColor: c.border,
       width: '100%',
       maxWidth: 560,
       backgroundColor: c.surface,
@@ -66,16 +72,6 @@ function makeStyles(c: ThemeColors) {
       ...typography.title,
       color: c.text,
     },
-    closeBtn: {
-      minWidth: 48,
-      minHeight: 48,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    closeText: {
-      ...typography.label,
-      color: c.textMuted,
-    },
     fieldGroup: {
       gap: spacing.xs,
     },
@@ -95,7 +91,7 @@ function makeStyles(c: ThemeColors) {
     input: {
       height: 52,
       borderRadius: radius.input,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       backgroundColor: c.surface,
       paddingHorizontal: spacing.md,
@@ -107,11 +103,7 @@ function makeStyles(c: ThemeColors) {
       color: c.danger,
     },
     primaryButton: {
-      backgroundColor: c.primary,
-      borderRadius: radius.button,
-      height: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonLook(c).primary,
     },
     primaryButtonPressed: {
       backgroundColor: c.primaryPressed,
@@ -127,8 +119,7 @@ function makeStyles(c: ThemeColors) {
 }
 
 export function CreateRoomSheet({ open, onClose, onCreated, onProRequired }: Props) {
-  const scheme = useColorScheme();
-  const c = scheme === 'dark' ? colors.dark : colors.light;
+  const c = useTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
 
   const [name, setName] = useState('');
@@ -173,9 +164,7 @@ export function CreateRoomSheet({ open, onClose, onCreated, onProRequired }: Pro
           <View style={styles.handle} />
           <View style={styles.headerRow}>
             <Text style={styles.title}>New room</Text>
-            <Pressable style={styles.closeBtn} onPress={handleClose} accessibilityLabel="Close">
-              <Text style={styles.closeText}>Close</Text>
-            </Pressable>
+            <IconButton icon={<X size={24} strokeWidth={2} color={c.textMuted} />} label="Close" onPress={handleClose} />
           </View>
 
           <View style={styles.fieldGroup}>

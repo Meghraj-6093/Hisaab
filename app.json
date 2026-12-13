@@ -6,13 +6,13 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "hisaab",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.meghraj.hisaab",
       "icon": "./assets/expo.icon"
     },
     "android": {
-      "backgroundColor": "#F7F7FB",
+      "backgroundColor": "#F4F4F8",
       "package": "com.meghraj.hisaab",
       "versionCode": 1,
       "adaptiveIcon": {
@@ -33,7 +33,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F7F7FB",
+          "backgroundColor": "#F4F4F8",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }

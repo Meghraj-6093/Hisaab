@@ -26,9 +26,9 @@ export function Chip({ label, selected, onPress, icon, disabled = false, style }
         styles.chip,
         {
           backgroundColor: selected ? c.primary : c.surface,
-          borderColor: selected ? c.primary : c.border,
+          borderColor: c.border,
         },
-        pressed && !disabled && { opacity: 0.8, transform: [{ scale: 0.98 }] },
+        pressed && !disabled && { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },
         disabled && { opacity: 0.45 },
         style,
       ]}
@@ -37,7 +37,7 @@ export function Chip({ label, selected, onPress, icon, disabled = false, style }
       <Text
         style={[
           typography.label,
-          { color: selected ? c.onPrimary : c.textMuted },
+          { color: selected ? c.onPrimary : c.text },
         ]}
         numberOfLines={1}
       >
@@ -56,6 +56,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.input,
-    borderWidth: 1,
+    borderWidth: 2,
   },
 });

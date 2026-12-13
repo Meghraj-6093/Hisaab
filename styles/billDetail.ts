@@ -26,7 +26,7 @@ export function makeBillDetailStyles(c: ThemeColors) {
     deletedBanner: {
       backgroundColor: c.surfaceAlt,
       borderRadius: radius.card,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.danger,
       padding: spacing.md,
     },
@@ -67,7 +67,7 @@ export function makeBillDetailStyles(c: ThemeColors) {
       flexWrap: 'wrap',
       gap: spacing.sm,
       paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.border,
     },
     metaRowLast: {
@@ -86,7 +86,7 @@ export function makeBillDetailStyles(c: ThemeColors) {
     },
     noteWrap: {
       paddingTop: spacing.sm,
-      borderTopWidth: 1,
+      borderTopWidth: 2,
       borderTopColor: c.border,
       gap: 4,
     },
@@ -103,7 +103,7 @@ export function makeBillDetailStyles(c: ThemeColors) {
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.border,
       gap: spacing.sm,
     },
@@ -133,7 +133,7 @@ export function makeBillDetailStyles(c: ThemeColors) {
     },
     itemBlock: {
       paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
+      borderBottomWidth: 2,
       borderBottomColor: c.border,
       gap: 4,
     },
@@ -195,7 +195,7 @@ export function makeBillDetailStyles(c: ThemeColors) {
       maxWidth: 420,
       backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
       padding: spacing.xl,
       gap: spacing.lg,
@@ -226,7 +226,7 @@ export function makeBillDetailStyles(c: ThemeColors) {
       zIndex: 2,
       backgroundColor: c.surface,
       borderRadius: radius.card,
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: c.border,
     },
     receiptFull: {

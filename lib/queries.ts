@@ -1,5 +1,5 @@
 import { useAuth } from '@clerk/expo';
-import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { INVITE_CODE_RE } from '@/lib/ids';
 import { useSupabase } from '@/lib/supabase';
 import type { Expense, Message, MyRoom, Payment, PlanInfo, Profile, RecurringBill, Room, RoomBalance, RoomPerson } from '@/types/db';
@@ -353,6 +353,57 @@ export function useRoomActivity(roomIds: string[]) {
         return (data ?? []) as Message[];
       },
     })),
+  });
+}
+
+export type ActivityAmount = {
+  paise: number;
+  /** The bill was deleted, or the payment was rejected or cancelled. */
+  cancelled: boolean;
+};
+
+/**
+ * Amounts for history rows, keyed by bill or payment id. A change to a bill or
+ * payment posts a new message, so the newest message id keeps this fresh.
+ */
+export function useActivityAmounts(messages: Message[]) {
+  const { isSignedIn } = useAuth();
+  const supabase = useSupabase();
+  const expenseIds = [...new Set(messages.flatMap((m) => m.expense_id ?? []))].sort();
+  const paymentIds = [...new Set(messages.flatMap((m) => m.payment_id ?? []))].sort();
+  const newest = messages.reduce((max, m) => Math.max(max, m.id), 0);
+
+  return useQuery<Record<string, ActivityAmount>>({
+    queryKey: ['activity-amounts', expenseIds, paymentIds, newest],
+    enabled: Boolean(isSignedIn && (expenseIds.length > 0 || paymentIds.length > 0)),
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const map: Record<string, ActivityAmount> = {};
+      if (expenseIds.length > 0) {
+        const { data, error } = await supabase
+          .from('expenses')
+          .select('id, amount_paise, deleted_at')
+          .in('id', expenseIds);
+        if (error) throw error;
+        for (const row of data ?? []) {
+          map[row.id] = { paise: Number(row.amount_paise), cancelled: Boolean(row.deleted_at) };
+        }
+      }
+      if (paymentIds.length > 0) {
+        const { data, error } = await supabase
+          .from('payments')
+          .select('id, amount_paise, status')
+          .in('id', paymentIds);
+        if (error) throw error;
+        for (const row of data ?? []) {
+          map[row.id] = {
+            paise: Number(row.amount_paise),
+            cancelled: row.status === 'rejected' || row.status === 'cancelled',
+          };
+        }
+      }
+      return map;
+    },
   });
 }
 
